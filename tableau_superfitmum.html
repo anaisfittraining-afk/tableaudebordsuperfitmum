@@ -1490,7 +1490,7 @@ body.hub-on.hub-fab #dmFab { display: block; }
 #dmQuick .dm-q { background: #F7F1E6; width: 100%; max-width: 560px; border-radius: 22px 22px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 30px rgba(0,0,0,.25); }
 @media (min-width: 700px) { #dmQuick { align-items: center; } #dmQuick .dm-q { border-radius: 22px; } }
 #dmQuick h2 { font-family: 'Fraunces', serif; font-size: 22px; margin: 0 0 8px; color: #2C4432; }
-#dmPop { position: fixed; z-index: 9600; background: #fff; border: 1px solid #D6CFB8; border-radius: 12px; box-shadow: 0 8px 24px rgba(38,49,42,.25); padding: 6px; min-width: 210px; max-width: 86vw; font-family: 'Karla', sans-serif; }
+#dmPop { max-height: 72vh; overflow-y: auto; position: fixed; z-index: 9600; background: #fff; border: 1px solid #D6CFB8; border-radius: 12px; box-shadow: 0 8px 24px rgba(38,49,42,.25); padding: 6px; min-width: 210px; max-width: 86vw; font-family: 'Karla', sans-serif; }
 #dmPop.open { display: block; }
 #dmPop .dm-pt { font-size: 11px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; color: #8C9686; padding: 6px 10px 4px; }
 #dmPop button { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 10px; border-radius: 8px; font: 600 14px 'Karla', sans-serif; color: #26312A; cursor: pointer; }
@@ -32903,7 +32903,7 @@ function formPageEdit(fid) {
     ['Cadeau', 'Ton cadeau de Noël', '']
   ];
   var D_PRO_EXTRA = { 18: { lienLabel: 'Je m’inscris à la masterclass' }, 11: { video: VID + 'presentation_foyer.mp4', lien: TUN + '?f=foyer', lienLabel: 'Voir l’offre co-NAÎTRE son foyer' }, 14: { video: VID + 'presentation_mouvement.mp4', lien: TUN + '?f=mouvement', lienLabel: 'Voir l’offre co-NAÎTRE en mouvement' }, 8: { video: VID + 'presentation_espace.mp4', lien: TUN + '?f=bilan', lienLabel: 'Réserver mon Bilan Forme Santé offert' } };
-  var D_CLI = [
+  var D_CLI_PREV = [
     // Parcours clientes : 24 missions douceur (2 à 5 minutes). [rubrique, titre, texte]
     ['Mini-pause', 'Trois grandes respirations', 'Ta mission du jour : pose ce que tu tiens, inspire par le nez en gonflant le ventre, puis souffle longtemps par la bouche. Trois fois, c’est tout. Ton calendrier est commencé.'],
     ['Pour moi', 'Une chose de moins sur ta liste', 'Aujourd’hui, barre une tâche qui n’est pas indispensable avant Noël. Pas la repousser : la supprimer. Note-la ici, et respire.'],
@@ -32929,6 +32929,33 @@ function formPageEdit(fid) {
     ['Mini-pause', 'Les cinq sens', 'Nomme cinq choses que tu vois, quatre que tu touches, trois que tu entends, deux que tu sens, une que tu goûtes. Tu reviens ici et maintenant.'],
     ['Corps', 'Se détendre avant de dormir', 'Au lit, une main sur le ventre : quatre respirations lentes, puis relâche chaque partie du corps, des pieds à la tête. Protège ta nuit de fête.'],
     ['Guidance', 'Ta guidance personnelle d’Anaïs', '']
+  ];
+  var D_CLI = [
+    // Parcours clientes : « 24 jours pour se libérer » (petites actions, douceur et gratitude). [rubrique, titre, texte]
+    ['Regarder 2026', 'Trois respirations, une intention', 'Ta mission du jour : trois grandes respirations, la main sur le cœur. Puis choisis un mot pour ce mois de décembre, par exemple « douceur » ou « légèreté ». Merci à toi d’avoir ouvert cette première case.'],
+    ['Regarder 2026', 'Trois choses qui ont tenu bon', 'Pense à trois choses de cette année qui ont tenu bon, même quand c’était difficile. Une personne, une habitude, un moment. Dis-leur merci, dans ta tête ou à voix haute.'],
+    ['Regarder 2026', 'La météo de mon année', 'Si ton année 2026 était une météo (orage, brume, éclaircie, grand vent…), laquelle serait-ce ? Écris-la en une phrase, sans la juger. Ce soir, accorde-toi quelque chose de chaud : une tisane, un plaid.'],
+    ['Regarder 2026', 'Un merci à la femme de janvier', 'Écris trois lignes à la femme que tu étais en janvier : « Merci d’avoir… ». Elle a fait de son mieux avec ce qu’elle savait alors. Relis-les doucement.'],
+    ['Regarder 2026', 'Ce qui est né en moi', 'Note une chose nouvelle qui est née en toi cette année : une limite, une envie, une confiance toute petite. Puis dis-toi « bravo », vraiment, comme à une amie.'],
+    ['Ce qui pèse', 'Un poids qui n’est pas à moi', 'Aujourd’hui, nomme une seule chose que tu portes et qui n’est peut-être pas à toi : une responsabilité, une culpabilité, une attente. Juste la nommer. Tu n’as rien à régler, et tu peux souffler après.'],
+    ['Ce qui pèse', 'Pourquoi je le porte encore', 'Reprends ce poids d’hier et demande-toi, avec bienveillance : « Qu’est-ce que je protège en le gardant ? » Par loyauté, par peur de décevoir, par habitude ? Il y a toujours une bonne raison. Remercie-la.'],
+    ['Ce qui pèse', 'Du « je dois » au « je choisis »', 'Repère aujourd’hui un « je dois » dans ta tête et réécris-le en « je peux » ou « je choisis ». Écoute ce que ça change dans ton corps. Pose ensuite tes épaules.'],
+    ['Ce qui pèse', 'Alléger une obligation de 10 %', 'Choisis une obligation et allège-la, même un petit peu : plus court, plus simple, plus tard, ou confié à quelqu’un. Pas besoin de tout lâcher. Dix pour cent suffisent pour aujourd’hui.'],
+    ['Ce qui pèse', 'Demander un petit coup de main', 'Être forte, ce n’est pas tout porter seule. Demande aujourd’hui une petite aide à quelqu’un, avec une phrase simple. Et dis merci en face : ça fait du bien des deux côtés.'],
+    ['Ce qui pèse', 'Ce que je garde d’amour', 'Se libérer n’est pas abandonner. Écris ce que tu gardes d’amour, de tendresse ou de beau dans ce que tu déposes peu à peu. Tu as le droit d’alléger sans cesser d’aimer.'],
+    ['Déposer', 'Un seul tiroir', 'Ouvre un seul tiroir, ou une seule pochette. Garde ce qui te sert ou te fait sourire, et remercie le reste avant de le laisser partir. Dix minutes, pas plus.'],
+    ['Déposer', 'Un petit « non » tout doux', 'Aujourd’hui, dis un petit « non » doux à quelque chose : une invitation, une tâche, une demande. « Cette fois, ça ne va pas être possible. » Tu n’as pas à te justifier.'],
+    ['Déposer', 'Le papier que je laisse partir', 'Écris sur un papier ce qui t’a fait mal ou ce qui te pèse sur le cœur. Puis déchire-le, ou range-le dans une enveloppe fermée. Souffle longuement, comme si tu posais un sac.'],
+    ['Déposer', 'Pardonner, à mon rythme', 'Écris « Je me pardonne de… ». Si tu le sens, ajoute « Je pardonne à… sans avoir à renouer ». Si ce n’est pas le moment, ce n’est pas grave : essayer, c’est déjà beaucoup.'],
+    ['Déposer', 'Alléger mon téléphone', 'Désabonne-toi de deux choses qui t’encombrent, ou mets en silence une conversation qui t’épuise. Moins de bruit, plus de place pour toi. Merci à toi d’avoir pris soin de ton espace.'],
+    ['Déposer', 'Une attente que je lâche', 'Il y a peut-être une réponse que tu attends encore, d’une personne ou d’une situation. Écris : « J’accepte qu’elle ne vienne peut-être pas. » Puis offre-toi quelque chose de doux : une musique, un bain, une marche.'],
+    ['Décembre en douceur', 'Ne pas ramasser ce que j’ai déposé', 'Repère un schéma qui revient (« je dis oui trop vite », « je m’excuse pour tout »). Aujourd’hui, choisis une autre réponse, même minuscule. Un petit pas suffit.'],
+    ['Décembre en douceur', 'Chacun son rythme', 'Quand tu changes, ceux qui t’entourent ne changent pas toujours au même rythme. Ce n’est pas grave. Rapproche-toi aujourd’hui de quelqu’un qui te soutient : un message, un appel, un câlin.'],
+    ['Décembre en douceur', 'Quinze minutes de silence', 'Quinze minutes sans rien produire : pas de liste, pas d’écran, pas de but. Assise ou allongée, tu laisses simplement mûrir ce que tu as commencé. Une graine ne pousse pas plus vite quand on tire dessus.'],
+    ['Décembre en douceur', 'Fermer un petit dossier', 'Choisis une toute petite chose restée en suspens (un message, un rendez-vous, un papier) et ferme-la. Quand c’est fait, remercie-toi pour ce petit pas.'],
+    ['Passage vers 2027', 'Ce que j’emporte avec moi', 'Écris trois choses que tu choisis d’emporter en 2027 : une qualité, une habitude, une personne. Puis choisis un mot d’intention pour la nouvelle année.'],
+    ['Passage vers 2027', 'En 2027, je suis une femme qui…', 'Complète cette phrase, sans chercher la bonne réponse : « En 2027, je suis une femme qui… ». Puis fais un petit geste qui l’incarne dès aujourd’hui, par exemple te redresser, sourire ou t’habiller comme elle.'],
+    ['Passage vers 2027', 'Une cérémonie toute douce', 'Allume une bougie. Remercie 2026, remercie la femme que tu es devenue, et offre-toi un petit cadeau, même simple. Tu as fait un beau chemin, merci d’être venue jusqu’ici. Ta guidance personnelle d’Anaïs t’attend dans cette case.']
   ];
 
   // ── Petits outils ──────────────────────────────────────────────────────────────────────────────
@@ -33241,7 +33268,7 @@ function formPageEdit(fid) {
       var n = i + 1, c = cur[n], r = { rubrique: x[0], titre: x[1] };
       var vide = !c || (!c.titre && !c.texte && !c.video && !c.lien);
       var ancien = c && c.titre === AV_OLD_T[par][i] && !c.texte;
-      var pvs = (par === 'prospect') ? [D_PRO_PREV[i], D_PRO_PREV2[i]] : [], pv = null;
+      var pvs = (par === 'prospect') ? [D_PRO_PREV[i], D_PRO_PREV2[i]] : [D_CLI_PREV[i]], pv = null;
       pvs.forEach(function (q) { if (q && c && c.titre === q[1] && String(c.texte || '') === String(q[2] || '')) { ancien = true; pv = q; } });
       var dejaNeuf = c && c.titre === x[1] && !(pv && (pv[0] !== x[0] || String(pv[2] || '') !== String(x[2] || '')));
       if (dejaNeuf) { return; }
@@ -36525,7 +36552,7 @@ getH().then(function(h){CUR=h;});
     }
     return '<div class="dm-it"><div class="dm-tx" role="button" tabindex="0" title="Cliquer pour modifier" onclick="dmEdit(\'' + id + '\')" onkeydown="if(event.key===\'Enter\'){dmEdit(\'' + id + '\')}">' + esc(it.text) + '</div>' +
       '<button type="button" class="dm-ic" title="Déplacer vers un autre espace" aria-label="Déplacer vers un autre espace" onclick="dmMenu(event,\'mv\',\'' + id + '\')">⇄</button>' +
-      '<button type="button" class="dm-ic" title="Envoyer dans mes tâches (perso ou pro)" aria-label="Envoyer dans mes tâches" onclick="dmMenu(event,\'send\',\'' + id + '\')">➡️</button>' +
+      '<button type="button" class="dm-ic" title="Envoyer dans mes tâches (perso ou pro) ou dans Mon Histoire" aria-label="Envoyer dans mes tâches ou dans Mon Histoire" onclick="dmMenu(event,\'send\',\'' + id + '\')">➡️</button>' +
       '<button type="button" class="dm-ic" title="Supprimer" aria-label="Supprimer la note" onclick="dmDel(\'' + id + '\')">🗑</button></div>';
   }
   function zoneHTML() {
@@ -36574,6 +36601,8 @@ getH().then(function(h){CUR=h;});
     } else {
       h += '<div class="dm-pt">Envoyer dans mes tâches</div><button type="button" role="menuitem" onclick="dmSend(\'' + id + '\',\'perso\')">🏡 Tâches perso</button>';
       POLES.forEach(function (p) { h += '<button type="button" role="menuitem" onclick="dmSend(\'' + id + '\',\'pro\',\'' + p + '\')">🏢 Mes priorités pro · ' + p + '</button>'; });
+      h += '<div class="dm-pt">Envoyer dans Mon Histoire (Perso)</div>';
+      [['idee', '💡 Idée'], ['souvenir', '🧠 Souvenir'], ['phrase', '✨ Phrase'], ['question', '❓ Question']].forEach(function (t) { h += '<button type="button" role="menuitem" onclick="dmSendHist(\'' + id + '\',\'' + t[0] + '\')">📖 Mes idées · ' + t[1] + '</button>'; });
     }
     openPop(btn, h);
   };
@@ -36605,6 +36634,23 @@ getH().then(function(h){CUR=h;});
         if (typeof savePriorities === 'function') savePriorities(b); else localStorage.setItem('sfm_priorities', JSON.stringify(b));
         try { if (typeof renderPriorities === 'function') renderPriorities(); } catch (e) {}
       }
+      var d2 = load(); d2.items.splice(Math.min(i, d2.items.length), 0, gone); save(d2); renderZones(); updateCount();
+    });
+  };
+
+  // ── Envoyer une note dans « Mon Histoire » (Perso) > Ma matière > Mes idées ──
+  function histRefresh() { try { var r = document.getElementById('histRoot'); if (r && r.innerHTML && typeof histRender === 'function') histRender(); } catch (e) {} }
+  function histReload() { try { if (typeof histFlush === 'function') histFlush(); histLoad(); } catch (e) {} }
+  window.dmSendHist = function (id, type) {
+    closePop(); var d = load(), i = find(d, id); if (i < 0) return;
+    if (typeof histLoad !== 'function' || typeof histSaveNow !== 'function' || typeof histMat !== 'function') { toast('Mon Histoire n’est pas disponible pour le moment : recharge la page.'); return; }
+    var it = d.items[i], mid = 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ty = (typeof HIST_IDEA_T !== 'undefined' && HIST_IDEA_T[type]) ? type : 'idee';
+    histReload();
+    histMat().unshift({ id: mid, kind: 'idee', type: ty, titre: '', texte: it.text, partHint: 'p1', createdAt: Date.now() });
+    histSaveNow(); histRefresh();
+    var gone = d.items.splice(i, 1)[0]; save(d); renderZones(); updateCount();
+    toast('📖 Envoyé dans « Mon Histoire · Mes idées »', 'Annuler', function () {
+      histReload(); HIST.matiere = histMat().filter(function (x) { return x.id !== mid; }); histSaveNow(); histRefresh();
       var d2 = load(); d2.items.splice(Math.min(i, d2.items.length), 0, gone); save(d2); renderZones(); updateCount();
     });
   };
