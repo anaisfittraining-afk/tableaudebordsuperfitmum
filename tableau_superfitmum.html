@@ -1422,6 +1422,83 @@ window.EXERCISE_LIBRARY = [
     .sync-lock-card button[type="submit"]:disabled { opacity: 0.6; cursor: default; }
     .sync-lock-card .sync-gate-error { display: none; background: #fff5f5; border: 1px solid #fed7d7; color: #922b21; font-size: 12px; border-radius: 8px; padding: 9px 12px; margin-bottom: 12px; }
   </style>
+<style id="hub-style">
+/* ═══ 🧠 Accueil « Pro · Perso · Décharge mentale » (réservé à la propriétaire) ═══ */
+#hubBar, #hubPane, #dmFab, #dmQuick, #dmPop, #dmToast { display: none; }
+body.hub-on { padding-top: 48px; }
+body.hub-on #hubBar { display: flex; }
+#hubBar { position: fixed; top: 0; left: 0; right: 0; height: 48px; z-index: 9000; align-items: stretch; gap: 4px; padding: 6px 8px; background: #2C4432; box-shadow: 0 2px 10px rgba(38,49,42,.25); font-family: 'Karla', sans-serif; }
+#hubBar button { flex: 1 1 0; min-width: 0; border: 0; border-radius: 10px; background: rgba(255,255,255,.10); color: #EFE9D8; font: 700 13px 'Karla', sans-serif; cursor: pointer; padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#hubBar button.home { flex: 0 0 44px; font-size: 18px; padding: 0; }
+#hubBar button:hover { background: rgba(255,255,255,.18); }
+#hubBar button.on { background: #F7F1E6; color: #2C4432; }
+#hubBar button:focus-visible, .dm-ic:focus-visible, .dm-zchip:focus-visible, .dm-btn:focus-visible, #dmFab:focus-visible { outline: 3px solid #E9B44C; outline-offset: 2px; }
+#hubBar .lg { display: none; }
+@media (min-width: 720px) { #hubBar .lg { display: inline; } #hubBar .sm { display: none; } #hubBar { padding: 6px 14px; } }
+#hubPane { position: fixed; top: 48px; left: 0; right: 0; bottom: 0; z-index: 8900; overflow-y: auto; -webkit-overflow-scrolling: touch; background: #F7F1E6; font-family: 'Karla', sans-serif; color: #26312A; }
+body.hub-pane #hubPane { display: block; }
+body.hub-pane { overflow: hidden; }
+body.hub-pane #sfmBkBtn, body.hub-pane #pushBell, body.dm-q-open #sfmBkBtn, body.dm-q-open #pushBell { display: none !important; }
+.dm-wrap { max-width: 920px; margin: 0 auto; padding: 22px 16px 120px; }
+.dm-hero { font-family: 'Fraunces', serif; font-size: 30px; line-height: 1.15; color: #2C4432; margin: 6px 0 4px; }
+.dm-sub { font-size: 14.5px; color: #66735F; margin-bottom: 20px; }
+.dm-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 22px; }
+.dm-card { display: flex; align-items: center; gap: 14px; text-align: left; border: 0; border-radius: 16px; padding: 18px; cursor: pointer; color: #fff; background: linear-gradient(135deg, #3F5D46, #2C4432); font-family: 'Karla', sans-serif; box-shadow: 0 4px 14px rgba(44,68,50,.18); }
+.dm-card.perso { background: linear-gradient(135deg, #8A6F4D, #6B5338); }
+.dm-card.dech { background: linear-gradient(135deg, #5B6C8F, #3F4E6E); }
+.dm-card:hover { filter: brightness(1.06); }
+.dm-card:focus-visible { outline: 3px solid #E9B44C; outline-offset: 2px; }
+.dm-card-ic { font-size: 30px; line-height: 1; }
+.dm-card-t { font-size: 17px; font-weight: 800; }
+.dm-card-s { font-size: 12.5px; opacity: .88; margin-top: 2px; }
+.dm-box { background: #fff; border: 1px solid #E2DCC8; border-radius: 18px; padding: 18px; margin-bottom: 16px; }
+.dm-box h2 { font-family: 'Fraunces', serif; font-size: 20px; margin: 0 0 4px; color: #2C4432; }
+.dm-box p.dm-help { margin: 0 0 12px; font-size: 13px; color: #66735F; line-height: 1.5; }
+.dm-ta { width: 100%; box-sizing: border-box; min-height: 110px; resize: vertical; border: 1.5px solid #D9D2BC; border-radius: 12px; padding: 12px; font: 16px/1.5 'Karla', sans-serif; color: #26312A; background: #FFFDF8; }
+.dm-ta:focus { outline: none; border-color: #3F5D46; box-shadow: 0 0 0 3px rgba(63,93,70,.18); }
+.dm-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.dm-btn { border: 1.5px solid #3F5D46; background: #fff; color: #3F5D46; border-radius: 12px; padding: 10px 16px; font: 700 14px 'Karla', sans-serif; cursor: pointer; }
+.dm-btn.dm-go { background: #3F5D46; color: #fff; }
+.dm-btn.dm-soft { border-color: #D6CFB8; color: #66735F; }
+.dm-btn:hover { filter: brightness(.96); }
+.dm-mic { border: 1.5px solid #3F5D46; background: #EEF3EA; color: #2C4432; border-radius: 12px; padding: 10px 16px; font: 700 14px 'Karla', sans-serif; cursor: pointer; }
+.dm-mic.rec { background: #B23B3B; border-color: #B23B3B; color: #fff; animation: dmPulse 1.4s ease-in-out infinite; }
+@keyframes dmPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(178,59,59,.45); } 50% { box-shadow: 0 0 0 8px rgba(178,59,59,0); } }
+@media (prefers-reduced-motion: reduce) { .dm-mic.rec { animation: none; } }
+.dm-zchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.dm-zchip { border: 1.5px solid #D6CFB8; background: #fff; color: #55584F; border-radius: 99px; padding: 6px 12px; font: 700 12.5px 'Karla', sans-serif; cursor: pointer; }
+.dm-zchip.on { background: #2C4432; border-color: #2C4432; color: #fff; }
+.dm-hint { font-size: 12px; color: #8C9686; margin-top: 8px; line-height: 1.5; }
+.dm-zones { display: grid; grid-template-columns: 1fr; gap: 14px; }
+@media (min-width: 760px) { .dm-zones { grid-template-columns: 1fr 1fr; } }
+.dm-zone { background: #fff; border: 1px solid #E2DCC8; border-radius: 18px; padding: 16px 16px 12px; min-height: 150px; }
+.dm-zone h3 { font-family: 'Fraunces', serif; font-size: 19px; margin: 0; color: #26312A; }
+.dm-zone .dm-zs { font-size: 13px; color: #66735F; margin: 3px 0 10px; }
+.dm-zone .dm-warn { font-size: 12.5px; background: #FFF6E5; border: 1px solid #F0D9A6; color: #5A4511; border-radius: 10px; padding: 7px 10px; margin: 0 0 8px; }
+.dm-it { display: flex; align-items: flex-start; gap: 4px; padding: 8px 0; border-top: 1px solid #EFEBDD; }
+.dm-it:first-of-type { border-top: 0; }
+.dm-tx { flex: 1; min-width: 0; font-size: 15px; line-height: 1.45; cursor: text; overflow-wrap: anywhere; white-space: pre-wrap; padding-top: 5px; }
+.dm-edit { flex: 1; min-width: 0; box-sizing: border-box; border: 1.5px solid #3F5D46; border-radius: 10px; padding: 7px 9px; font: 15px/1.4 'Karla', sans-serif; resize: vertical; min-height: 44px; }
+.dm-ic { flex: none; width: 38px; height: 38px; border: 0; background: transparent; border-radius: 10px; font-size: 18px; cursor: pointer; color: #55584F; }
+.dm-ic:hover { background: #F3EFE3; }
+.dm-empty { font-size: 13.5px; color: #8C9686; padding: 4px 0 8px; }
+#dmFab { position: fixed; left: 16px; bottom: 112px; z-index: 8950; width: 58px; height: 58px; border-radius: 50%; border: 0; background: linear-gradient(135deg, #5B6C8F, #3F4E6E); color: #fff; font-size: 26px; cursor: pointer; box-shadow: 0 6px 18px rgba(38,49,70,.35); }
+body.hub-on.hub-fab #dmFab { display: block; }
+#dmFab:hover { filter: brightness(1.08); }
+#dmQuick { position: fixed; inset: 0; z-index: 9500; background: rgba(38,49,42,.55); align-items: flex-end; justify-content: center; padding: 0; font-family: 'Karla', sans-serif; }
+#dmQuick.open { display: flex; }
+#dmQuick .dm-q { background: #F7F1E6; width: 100%; max-width: 560px; border-radius: 22px 22px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 30px rgba(0,0,0,.25); }
+@media (min-width: 700px) { #dmQuick { align-items: center; } #dmQuick .dm-q { border-radius: 22px; } }
+#dmQuick h2 { font-family: 'Fraunces', serif; font-size: 22px; margin: 0 0 8px; color: #2C4432; }
+#dmPop { position: fixed; z-index: 9600; background: #fff; border: 1px solid #D6CFB8; border-radius: 12px; box-shadow: 0 8px 24px rgba(38,49,42,.25); padding: 6px; min-width: 210px; max-width: 86vw; font-family: 'Karla', sans-serif; }
+#dmPop.open { display: block; }
+#dmPop .dm-pt { font-size: 11px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; color: #8C9686; padding: 6px 10px 4px; }
+#dmPop button { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 10px; border-radius: 8px; font: 600 14px 'Karla', sans-serif; color: #26312A; cursor: pointer; }
+#dmPop button:hover, #dmPop button:focus-visible { background: #EEF3EA; outline: none; }
+#dmToast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 2147483001; background: #26312A; color: #fff; border-radius: 12px; padding: 10px 14px; font: 600 14px 'Karla', sans-serif; align-items: center; gap: 12px; max-width: 92vw; }
+#dmToast.open { display: flex; }
+#dmToast button { border: 0; background: transparent; color: #E9B44C; font: 800 14px 'Karla', sans-serif; cursor: pointer; padding: 4px 6px; }
+</style>
 </head>
 <body>
 
@@ -3812,6 +3889,30 @@ window.EXERCISE_LIBRARY = [
   </div>
 </div>
 
+<!-- ═══ 🧠 Accueil Pro · Perso · Décharge mentale (propriétaire uniquement — code dans le script hub-script, en bas de page) ═══ -->
+<nav id="hubBar" aria-label="Navigation principale">
+  <button type="button" class="home" id="hubTabHome" onclick="hubGo('home')" title="Mon accueil" aria-label="Mon accueil">🏠</button>
+  <button type="button" id="hubTabPro" onclick="hubGo('pro')">🏢 <span class="lg">Espace </span>Pro</button>
+  <button type="button" id="hubTabPerso" onclick="hubGo('perso')">🏡 <span class="lg">Espace </span>Perso</button>
+  <button type="button" id="hubTabDech" onclick="hubGo('decharge')">🧠 <span class="lg">Décharge mentale</span><span class="sm">Décharge</span></button>
+</nav>
+<main id="hubPane" aria-live="polite"></main>
+<button type="button" id="dmFab" onclick="dmQuickOpen()" title="Je décharge : dicte ou écris ce qui tourne dans ta tête" aria-label="Décharge mentale rapide">🧠</button>
+<div id="dmQuick" role="dialog" aria-modal="true" aria-label="Décharge rapide" onclick="if(event.target===this)dmQuickClose(true)">
+  <div class="dm-q">
+    <h2>Je décharge 🧠</h2>
+    <textarea class="dm-ta" id="dmTquick" placeholder="Parle ou écris : ce qui tourne dans ta tête…" aria-label="Ce qui tourne dans ma tête"></textarea>
+    <div class="dm-zchips" id="dmQChips" role="group" aria-label="Où ranger cette note"></div>
+    <div class="dm-row">
+      <button type="button" class="dm-mic" id="histMic_dmTquick" onclick="histDictToggle('dmTquick')">🎙️ Dicter</button>
+      <button type="button" class="dm-btn dm-go" onclick="dmDeposit('dmTquick',true)">✔ Déposer</button>
+      <button type="button" class="dm-btn dm-soft" onclick="dmQuickClose(true)">Fermer</button>
+    </div>
+    <div class="dm-hint">Dis « nouvelle idée » entre deux pensées pour en faire deux notes. Si tu fermes sans déposer, ton texte est rangé dans l’espace choisi (par défaut « Déposer ») : rien ne se perd.</div>
+  </div>
+</div>
+<div id="dmPop" role="menu"></div>
+<div id="dmToast" role="status"><span id="dmToastT"></span><button type="button" id="dmToastB" style="display:none"></button></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -36296,6 +36397,265 @@ getH().then(function(h){CUR=h;});
   };
 })();
 
+</script>
+<script id="hub-script">
+/* ═══ 🧠 Accueil Pro · Perso · Décharge mentale — propriétaire uniquement ═══
+   - Barre du haut : 🏠 Accueil · 🏢 Espace pro · 🏡 Espace perso · 🧠 Décharge mentale.
+   - Pro / Perso ouvrent l'accueil actuel du mode correspondant (setDashboardMode + showView('accueil')).
+   - Décharge mentale : 4 espaces (Sécuriser · Concrétiser · Faire mûrir · Déposer), dictée vocale (moteur de « Mon Histoire »),
+     déplacement d'une note d'un espace à l'autre, envoi vers « Tâches perso » ou « Mes priorités » (pro), suppression avec « Annuler ».
+   - Bouton 🧠 flottant dans les espaces Pro et Perso : un clic, on dicte, on dépose.
+   - Données : clé sfm_decharge_v1 (sauvegardée dans le cloud comme le reste du tableau de bord).
+   - Invisible pour l'équipe et pour « Voir comme… » : tout dépend de window.accRole() === 'owner'. */
+(function () {
+  'use strict';
+  var KEY = 'sfm_decharge_v1', STK = 'sfm_hub_state_v1';
+  var ZONES = [
+    { id: 'securiser', n: 1, t: 'Sécuriser', sub: 'Ce qui protège ma stabilité.' },
+    { id: 'concretiser', n: 2, t: 'Concrétiser', sub: 'Mes projets actifs. Trois maximum, idéalement.' },
+    { id: 'murir', n: 3, t: 'Faire mûrir', sub: 'Les projets importants, mais pas maintenant.' },
+    { id: 'deposer', n: 4, t: 'Déposer', sub: 'Les idées libres, sans obligation.' }
+  ];
+  var POLES = ['Marketing', 'Vente', 'Livraison coaching', 'Administratif'];
+  var SEED = [['securiser', 'Sécuriser le dossier CAF et URSSAF'], ['securiser', 'Clarifier le dossier de l’avocate'], ['concretiser', 'Finaliser ma propre application'], ['murir', 'Créer les oracles co-NAÎTRE'], ['murir', 'Développer mon livre']];
+  var owner = false, state = null, capZone = 'deposer', editId = null, toastTimer = null;
+
+  function $(id) { return document.getElementById(id); }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function isOwner() { try { return typeof window.accRole === 'function' && window.accRole() === 'owner'; } catch (e) { return false; } }
+  function zoneOf(id) { for (var i = 0; i < ZONES.length; i++) if (ZONES[i].id === id) return ZONES[i]; return ZONES[3]; }
+  function newId() { return 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+  // Tant que rien n'a été modifié, les 5 projets de départ restent en mémoire seulement (rien n'est écrit, donc rien n'écrase une autre machine).
+  function load() {
+    try { var raw = localStorage.getItem(KEY); if (raw) { var d = JSON.parse(raw); if (d && Array.isArray(d.items)) return d; } } catch (e) {}
+    return { v: 1, items: SEED.map(function (x, i) { return { id: 'seed' + (i + 1), zone: x[0], text: x[1], ts: 0 }; }) };
+  }
+  function save(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { toast('⚠️ Enregistrement impossible sur cet appareil.'); } }
+
+  function toast(msg, undoLabel, undoFn) {
+    var t = $('dmToast'), b = $('dmToastB'); if (!t) return;
+    $('dmToastT').textContent = msg;
+    if (undoLabel && undoFn) { b.style.display = ''; b.textContent = undoLabel; b.onclick = function () { clearTimeout(toastTimer); t.classList.remove('open'); undoFn(); }; }
+    else { b.style.display = 'none'; b.onclick = null; }
+    t.classList.add('open'); clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('open'); }, undoFn ? 8000 : 3000);
+  }
+
+  // ── Fenêtre de choix (⇄ déplacer, ➡️ envoyer) ──
+  function closePop() { var p = $('dmPop'); if (p) p.classList.remove('open'); }
+  function openPop(btn, html) {
+    var p = $('dmPop'); p.innerHTML = html; p.classList.add('open');
+    var r = btn.getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight;
+    var left = Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8)), top = r.bottom + 4;
+    if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 4);
+    p.style.left = left + 'px'; p.style.top = top + 'px';
+    var f = p.querySelector('button'); if (f) f.focus();
+  }
+  document.addEventListener('click', function (e) { var p = $('dmPop'); if (p && p.classList.contains('open') && !p.contains(e.target) && !(e.target.closest && e.target.closest('.dm-ic'))) closePop(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || !owner) return;
+    var q = $('dmQuick'); if (q && q.classList.contains('open')) { window.dmQuickClose(true); return; }
+    closePop(); if (editId) { editId = null; renderZones(); }
+  });
+
+  // ── Capture (dictée + dépôt) ──
+  function chipsHTML() {
+    return ZONES.map(function (z) { return '<button type="button" class="dm-zchip' + (capZone === z.id ? ' on' : '') + '" aria-pressed="' + (capZone === z.id) + '" onclick="dmZone(\'' + z.id + '\')">' + z.n + '. ' + z.t + '</button>'; }).join('');
+  }
+  window.dmZone = function (id) {
+    capZone = id;
+    document.querySelectorAll('.dm-zchips').forEach(function (c) { c.innerHTML = chipsHTML(); });
+  };
+  function captureBox(taId, title, help) {
+    return '<section class="dm-box"><h2>' + title + '</h2><p class="dm-help">' + help + '</p>' +
+      '<textarea class="dm-ta" id="' + taId + '" placeholder="Parle ou écris : ce qui tourne dans ta tête…" aria-label="Ce qui tourne dans ma tête"></textarea>' +
+      '<div class="dm-zchips" role="group" aria-label="Où ranger cette note">' + chipsHTML() + '</div>' +
+      '<div class="dm-row"><button type="button" class="dm-mic" id="histMic_' + taId + '" onclick="histDictToggle(\'' + taId + '\')">🎙️ Dicter</button>' +
+      '<button type="button" class="dm-btn dm-go" onclick="dmDeposit(\'' + taId + '\')">✔ Déposer</button></div>' +
+      '<div class="dm-hint">Dis « nouvelle idée » entre deux pensées pour en faire deux notes. Ponctuation à la voix : « virgule », « point », « à la ligne ».</div></section>';
+  }
+  function dictRunning() { try { return typeof HIST_DICT !== 'undefined' && HIST_DICT.on; } catch (e) { return false; } }
+  function stopDict() { try { if (dictRunning() && typeof histDictStop === 'function') histDictStop(); } catch (e) {} }
+  function splitNotes(raw) {
+    return raw.split(/\n\s*\n|\bnouvelle id[ée]e\b[\s,.:;!?]*/i).map(function (x) { return x.replace(/^[\s,.;:]+/, '').trim(); }).filter(Boolean);
+  }
+  window.dmDeposit = function (taId, fromQuick) {
+    var ta = $(taId); if (!ta) return;
+    stopDict();
+    var raw = (ta.value || '').trim();
+    if (!raw) { toast('Rien à déposer pour l’instant.'); return; }
+    var parts = splitNotes(raw), d = load(), z = zoneOf(capZone), now = Date.now();
+    parts.forEach(function (p, i) { d.items.push({ id: newId(), zone: z.id, text: p, ts: now + i }); });
+    save(d); ta.value = ''; capZone = 'deposer'; document.querySelectorAll('.dm-zchips').forEach(function (c) { c.innerHTML = chipsHTML(); });
+    toast('✓ ' + parts.length + (parts.length > 1 ? ' notes déposées' : ' note déposée') + ' dans « ' + z.t + ' »');
+    if (fromQuick) closeQuickPanel();
+    renderZones(); updateCount();
+  };
+  function updateCount() {
+    var n = load().items.length, e = $('dmCount'); if (e) e.textContent = n + (n > 1 ? ' notes rangées' : ' note rangée');
+  }
+
+  // ── Bouton 🧠 flottant : un clic, on dicte, on dépose ──
+  function closeQuickPanel() { var q = $('dmQuick'); if (q) q.classList.remove('open'); document.body.classList.remove('dm-q-open'); }
+  window.dmQuickOpen = function () {
+    if (!owner) return;
+    closePop(); capZone = 'deposer'; var q = $('dmQuick'); q.classList.add('open'); document.body.classList.add('dm-q-open');
+    $('dmQChips').innerHTML = chipsHTML();
+    var ta = $('dmTquick'); ta.focus();
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SR && typeof histDictToggle === 'function' && !(dictRunning() && HIST_DICT.id === 'dmTquick')) histDictToggle('dmTquick');
+  };
+  window.dmQuickClose = function (save) {
+    var q = $('dmQuick'); if (!q || !q.classList.contains('open')) return;
+    var ta = $('dmTquick'); stopDict();
+    if (save && ta && ta.value.trim()) { window.dmDeposit('dmTquick', true); return; }
+    closeQuickPanel();
+  };
+  document.addEventListener('keydown', function (e) {
+    if (!owner || !(e.metaKey || e.ctrlKey) || e.key !== 'Enter') return;
+    var a = document.activeElement; if (a && /^dmT/.test(a.id || '')) { e.preventDefault(); window.dmDeposit(a.id, a.id === 'dmTquick'); }
+  });
+
+  // ── Les 4 espaces ──
+  function itemRow(it) {
+    var id = it.id;
+    if (editId === id) {
+      return '<div class="dm-it"><textarea class="dm-edit" id="dmE_' + id + '" aria-label="Modifier la note" onblur="dmEditSave(\'' + id + '\')" onkeydown="dmEditKey(event,\'' + id + '\')">' + esc(it.text) + '</textarea></div>';
+    }
+    return '<div class="dm-it"><div class="dm-tx" role="button" tabindex="0" title="Cliquer pour modifier" onclick="dmEdit(\'' + id + '\')" onkeydown="if(event.key===\'Enter\'){dmEdit(\'' + id + '\')}">' + esc(it.text) + '</div>' +
+      '<button type="button" class="dm-ic" title="Déplacer vers un autre espace" aria-label="Déplacer vers un autre espace" onclick="dmMenu(event,\'mv\',\'' + id + '\')">⇄</button>' +
+      '<button type="button" class="dm-ic" title="Envoyer dans mes tâches (perso ou pro)" aria-label="Envoyer dans mes tâches" onclick="dmMenu(event,\'send\',\'' + id + '\')">➡️</button>' +
+      '<button type="button" class="dm-ic" title="Supprimer" aria-label="Supprimer la note" onclick="dmDel(\'' + id + '\')">🗑</button></div>';
+  }
+  function zoneHTML() {
+    var items = load().items;
+    return ZONES.map(function (z) {
+      var list = items.filter(function (i) { return i.zone === z.id; });
+      var h = '<section class="dm-zone" aria-label="' + z.t + '"><h3>' + z.n + '. ' + z.t + '</h3><p class="dm-zs">' + z.sub + '</p>';
+      if (z.id === 'concretiser' && list.length > 3) h += '<div class="dm-warn">Plus de trois projets actifs : lequel peut passer en « Faire mûrir » ?</div>';
+      h += list.length ? list.map(itemRow).join('') : '<div class="dm-empty">Espace disponible</div>';
+      return h + '</section>';
+    }).join('');
+  }
+  function renderZones() {
+    var z = $('dmZones'); if (!z) return;
+    z.innerHTML = zoneHTML();
+    if (editId) { var e = $('dmE_' + editId); if (e) { e.focus(); e.setSelectionRange(e.value.length, e.value.length); } }
+  }
+  function find(d, id) { for (var i = 0; i < d.items.length; i++) if (d.items[i].id === id) return i; return -1; }
+  window.dmEdit = function (id) { editId = id; renderZones(); };
+  window.dmEditKey = function (ev, id) {
+    if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); ev.target.blur(); }
+    else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); editId = null; renderZones(); }
+  };
+  window.dmEditSave = function (id) {
+    if (editId !== id) return;
+    var ta = $('dmE_' + id), v = ta ? ta.value.trim() : null; editId = null;
+    if (v) { var d = load(), i = find(d, id); if (i >= 0 && d.items[i].text !== v) { d.items[i].text = v; save(d); } }
+    renderZones();
+  };
+  window.dmMove = function (id, zid) {
+    closePop(); var d = load(), i = find(d, id); if (i < 0) return;
+    d.items[i].zone = zid; save(d); renderZones();
+    toast('⇄ Déplacé vers « ' + zoneOf(zid).t + ' »');
+  };
+  window.dmDel = function (id) {
+    closePop(); var d = load(), i = find(d, id); if (i < 0) return;
+    var gone = d.items.splice(i, 1)[0]; save(d); renderZones(); updateCount();
+    toast('🗑 Note supprimée', 'Annuler', function () { var d2 = load(); d2.items.splice(Math.min(i, d2.items.length), 0, gone); save(d2); renderZones(); updateCount(); });
+  };
+  window.dmMenu = function (ev, kind, id) {
+    ev.stopPropagation(); var btn = ev.currentTarget, d = load(), i = find(d, id); if (i < 0) return;
+    var h = '';
+    if (kind === 'mv') {
+      h += '<div class="dm-pt">Déplacer vers…</div>';
+      ZONES.forEach(function (z) { if (z.id !== d.items[i].zone) h += '<button type="button" role="menuitem" onclick="dmMove(\'' + id + '\',\'' + z.id + '\')">' + z.n + '. ' + z.t + '</button>'; });
+    } else {
+      h += '<div class="dm-pt">Envoyer dans mes tâches</div><button type="button" role="menuitem" onclick="dmSend(\'' + id + '\',\'perso\')">🏡 Tâches perso</button>';
+      POLES.forEach(function (p) { h += '<button type="button" role="menuitem" onclick="dmSend(\'' + id + '\',\'pro\',\'' + p + '\')">🏢 Mes priorités pro · ' + p + '</button>'; });
+    }
+    openPop(btn, h);
+  };
+  function readLS(k, fb) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return Array.isArray(v) ? v : fb; } catch (e) { return fb; } }
+  window.dmSend = function (id, target, pole) {
+    closePop(); var d = load(), i = find(d, id); if (i < 0) return;
+    var it = d.items[i], tid, label;
+    if (target === 'perso') {
+      tid = 'pt' + Date.now(); label = 'Tâches perso';
+      var l = typeof getPersoTaches === 'function' ? getPersoTaches() : readLS('sfm_perso_taches_v1', []);
+      l.push({ id: tid, text: it.text, level: 'important', due: '', done: false });
+      if (typeof savePersoTaches === 'function') savePersoTaches(l); else localStorage.setItem('sfm_perso_taches_v1', JSON.stringify(l));
+      try { if (typeof renderPersoTaches === 'function') renderPersoTaches(); } catch (e) {}
+    } else {
+      tid = 'p' + Date.now(); label = 'Mes priorités pro · ' + pole;
+      var l2 = typeof getPriorities === 'function' ? getPriorities() : readLS('sfm_priorities', []);
+      l2.push({ id: tid, text: it.text, pole: pole, level: 'important', due: '', done: false });
+      if (typeof savePriorities === 'function') savePriorities(l2); else localStorage.setItem('sfm_priorities', JSON.stringify(l2));
+      try { if (typeof renderPriorities === 'function') renderPriorities(); } catch (e) {}
+    }
+    var gone = d.items.splice(i, 1)[0]; save(d); renderZones(); updateCount();
+    toast('➡️ Envoyé dans « ' + label + ' »', 'Annuler', function () {
+      if (target === 'perso') {
+        var a = (typeof getPersoTaches === 'function' ? getPersoTaches() : readLS('sfm_perso_taches_v1', [])).filter(function (x) { return x.id !== tid; });
+        if (typeof savePersoTaches === 'function') savePersoTaches(a); else localStorage.setItem('sfm_perso_taches_v1', JSON.stringify(a));
+        try { if (typeof renderPersoTaches === 'function') renderPersoTaches(); } catch (e) {}
+      } else {
+        var b = (typeof getPriorities === 'function' ? getPriorities() : readLS('sfm_priorities', [])).filter(function (x) { return x.id !== tid; });
+        if (typeof savePriorities === 'function') savePriorities(b); else localStorage.setItem('sfm_priorities', JSON.stringify(b));
+        try { if (typeof renderPriorities === 'function') renderPriorities(); } catch (e) {}
+      }
+      var d2 = load(); d2.items.splice(Math.min(i, d2.items.length), 0, gone); save(d2); renderZones(); updateCount();
+    });
+  };
+
+  // ── Pages du hub ──
+  function card(st, ic, t, s, cls, subId) {
+    return '<button type="button" class="dm-card ' + cls + '" onclick="hubGo(\'' + st + '\')"><span class="dm-card-ic" aria-hidden="true">' + ic + '</span><span><span class="dm-card-t">' + t + '</span><br><span class="dm-card-s"' + (subId ? ' id="' + subId + '"' : '') + '>' + s + '</span></span></button>';
+  }
+  function renderHome() {
+    var n = load().items.length;
+    $('hubPane').innerHTML = '<div class="dm-wrap"><div class="dm-hero">Bonjour Anaïs 👋</div><div class="dm-sub">Où veux-tu aller ?</div>' +
+      '<div class="dm-cards">' + card('pro', '🏢', 'Espace pro', 'Ton activité de coach', '') + card('perso', '🏡', 'Espace perso', 'Ta vie à toi', 'perso') +
+      card('decharge', '🧠', 'Décharge mentale', n + (n > 1 ? ' notes rangées' : ' note rangée'), 'dech', 'dmCount') + '</div>' +
+      captureBox('dmTmain', 'Là, tout de suite, qu’est-ce qui tourne dans ta tête ?', 'Clique sur « Dicter », parle, puis « Déposer » : c’est rangé, tu n’as plus à y penser.') + '</div>';
+    $('hubPane').scrollTop = 0;
+  }
+  function renderDech() {
+    $('hubPane').innerHTML = '<div class="dm-wrap"><div class="dm-hero">Ma décharge mentale 🧠</div><div class="dm-sub">Quatre espaces plutôt qu’une immense liste de tâches. Tu peux ajouter et déplacer tes idées sans avoir à les réaliser tout de suite.</div>' +
+      captureBox('dmTmain', 'Une nouvelle idée…', 'Dicte ou écris, choisis l’espace, dépose. Tu pourras la déplacer (⇄) ou l’envoyer dans tes tâches (➡️) quand tu veux.') +
+      '<div class="dm-zones" id="dmZones"></div></div>';
+    renderZones(); $('hubPane').scrollTop = 0;
+  }
+
+  window.hubGo = function (st, soft) {
+    if (!owner) return;
+    if (['home', 'pro', 'perso', 'decharge'].indexOf(st) < 0) st = 'home';
+    closePop(); stopDict(); closeQuickPanel(); editId = null;
+    state = st; try { sessionStorage.setItem(STK, st); } catch (e) {}
+    var b = document.body;
+    b.classList.add('hub-on'); b.classList.toggle('hub-pane', st === 'home' || st === 'decharge'); b.classList.toggle('hub-fab', st === 'pro' || st === 'perso');
+    [['hubTabHome', 'home'], ['hubTabPro', 'pro'], ['hubTabPerso', 'perso'], ['hubTabDech', 'decharge']].forEach(function (x) {
+      var el = $(x[0]); if (!el) return; var on = x[1] === st; el.classList.toggle('on', on); if (on) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current');
+    });
+    if (st === 'home') renderHome();
+    else if (st === 'decharge') renderDech();
+    else {
+      try { if (typeof setDashboardMode === 'function') setDashboardMode(st); } catch (e) {}
+      if (!soft) { try { showView('accueil', document.querySelector('.nav-tab[data-view="accueil"]')); } catch (e) {} window.scrollTo(0, 0); }
+    }
+  };
+  function activate() {
+    var st = 'home'; try { st = sessionStorage.getItem(STK) || 'home'; } catch (e) {}
+    window.hubGo(st, true);
+  }
+  function deactivate() {
+    closePop(); stopDict(); closeQuickPanel();
+    document.body.classList.remove('hub-on', 'hub-pane', 'hub-fab'); state = null;
+  }
+  function tick() { var o = isOwner(); if (o !== owner) { owner = o; if (o) activate(); else deactivate(); } }
+  tick(); setInterval(tick, 700);
+})();
 </script>
 </body>
 </html>
