@@ -9362,7 +9362,7 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
     var list = getPriorities().filter(function (it) { return prioritiesFilter === 'Tous' || it.pole === prioritiesFilter; });
     list.sort(function (a, b) {
       if (!!a.done !== !!b.done) return a.done ? 1 : -1;
-      var lv = (LEVEL_ORDER[a.level] || 9) - (LEVEL_ORDER[b.level] || 9);
+      var lv = (LEVEL_ORDER[a.level] == null ? 9 : LEVEL_ORDER[a.level]) - (LEVEL_ORDER[b.level] == null ? 9 : LEVEL_ORDER[b.level]);
       if (lv !== 0) return lv;
       return (a.due || '9999').localeCompare(b.due || '9999');
     });
@@ -9429,7 +9429,7 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
     var list = getPersoTaches();
     list.sort(function (a, b) {
       if (!!a.done !== !!b.done) return a.done ? 1 : -1;
-      var lv = (LEVEL_ORDER[a.level] || 9) - (LEVEL_ORDER[b.level] || 9);
+      var lv = (LEVEL_ORDER[a.level] == null ? 9 : LEVEL_ORDER[a.level]) - (LEVEL_ORDER[b.level] == null ? 9 : LEVEL_ORDER[b.level]);
       if (lv !== 0) return lv;
       return (a.due || '9999').localeCompare(b.due || '9999');
     });
@@ -20297,6 +20297,7 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
   KEYSYNC_EXCLUDE[ASSO_ADHERENTS_KEY] = true;
   KEYSYNC_EXCLUDE[ASSO_ADHERENTS_LAST_APPLIED_KEY] = true;
   KEYSYNC_EXCLUDE[KEYSYNC_META_KEY] = true;
+  KEYSYNC_EXCLUDE['sfm_ks_base_v1'] = true;
   KEYSYNC_EXCLUDE['sfm_acces_device_v1'] = true;
   KEYSYNC_EXCLUDE['sfm_dev_id'] = true; KEYSYNC_EXCLUDE['sfm_coach_device'] = true; // propres à chaque appareil
   KEYSYNC_EXCLUDE['sfm_acces_v1'] = true; KEYSYNC_EXCLUDE['sfm_acces_cloud_t'] = true; // réglages d'équipe : sauvegarde cloud dédiée (dash_team/config)
@@ -20319,6 +20320,57 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
     meta[key] = ts;
     try { keysyncOriginalSetItem(KEYSYNC_META_KEY, JSON.stringify(meta)); } catch (e) {}
   }
+
+  // ── v31 : les listes de la décharge mentale, de « Mes priorités » et des tâches perso se FUSIONNENT entre appareils ──
+  // Avant, chaque clé était remplacée en bloc par la dernière enregistrée : une note ajoutée sur le téléphone pouvait
+  // effacer celle ajoutée sur l'ordinateur (et inversement), et l'écran ne se rafraîchissait pas. Maintenant on compare avec la
+  // dernière version commune (« base ») : ce qui est ajouté d'un côté est gardé, ce qui est supprimé d'un côté reste supprimé.
+  var KS_MERGE = { 'sfm_decharge_v1': 'obj', 'sfm_priorities': 'arr', 'sfm_perso_taches_v1': 'arr' };
+  var KS_BASE_KEY = 'sfm_ks_base_v1';
+  function ksGetBase(k) { try { var b = JSON.parse(localStorage.getItem(KS_BASE_KEY) || '{}'); return b[k] == null ? null : b[k]; } catch (e) { return null; } }
+  function ksSetBase(k, str) {
+    try { var b = {}; try { b = JSON.parse(localStorage.getItem(KS_BASE_KEY) || '{}') || {}; } catch (e0) {} b[k] = str; (keysyncOriginalSetItem || localStorage.setItem.bind(localStorage))(KS_BASE_KEY, JSON.stringify(b)); } catch (e) {}
+  }
+  function ksItems(str, kind) { try { var x = JSON.parse(str); if (kind === 'obj') return (x && Array.isArray(x.items)) ? x.items : null; return Array.isArray(x) ? x : null; } catch (e) { return null; } }
+  function ksMerge(key, localStr, remoteStr) {
+    var kind = KS_MERGE[key];
+    var R = ksItems(remoteStr, kind); if (!R) return remoteStr;
+    var L = localStr == null ? null : ksItems(localStr, kind); if (!L) return remoteStr;
+    var baseStr = ksGetBase(key), B = baseStr == null ? null : ksItems(baseStr, kind);
+    var ix = function(a) { var m = {}; (a || []).forEach(function(it) { if (it && it.id != null) m[it.id] = it; }); return m; };
+    var Lm = ix(L), Rm = ix(R), Bm = B ? ix(B) : null, out = [], seen = {};
+    var J = function(o) { try { return JSON.stringify(o); } catch (e) { return ''; } };
+    R.forEach(function(r) {
+      if (!r || r.id == null) { out.push(r); return; }
+      var l = Lm[r.id], b = Bm ? Bm[r.id] : null;
+      if (l) {
+        var pick = r;
+        if (J(l) !== J(r)) {
+          if (b) { var lc = J(l) !== J(b), rc = J(r) !== J(b); pick = (lc && !rc) ? l : r; }
+          else if (typeof l.ts === 'number' && typeof r.ts === 'number') pick = l.ts > r.ts ? l : r;
+        }
+        out.push(pick); seen[r.id] = 1;
+      } else if (b) { /* supprimée ici : reste supprimée */ }
+      else { out.push(r); seen[r.id] = 1; }
+    });
+    L.forEach(function(l) {
+      if (!l || l.id == null || seen[l.id] || Rm[l.id]) return;
+      if (Bm && Bm[l.id]) return; /* supprimée ailleurs */
+      out.push(l);
+    });
+    var res;
+    if (kind === 'obj') { try { res = JSON.parse(remoteStr) || {}; } catch (e) { res = {}; } res.items = out; }
+    else res = out;
+    return JSON.stringify(res);
+  }
+  function ksRefresh(key) {
+    try {
+      if (key === 'sfm_decharge_v1' && window.dmRefresh) window.dmRefresh();
+      else if (key === 'sfm_priorities' && typeof renderPriorities === 'function') renderPriorities();
+      else if (key === 'sfm_perso_taches_v1' && typeof renderPersoTaches === 'function') renderPersoTaches();
+      else if (key === 'sfm_daily_tasks' && typeof renderDailyTasks === 'function') renderDailyTasks();
+    } catch (e) {}
+  }
   function keysyncSchedule(key, value) {
     if (KEYSYNC_EXCLUDE[key]) return;
     try { if (window.accTrackEdit) window.accTrackEdit(key); } catch (eT) {}
@@ -20329,7 +20381,7 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
     if (!initSyncFirebase()) return;
     var now = Date.now();
     dashFbDB.ref(KEYSYNC_FB_PATH + '/' + keysyncSafeKey(key)).set({ v: value, t: now }).then(function() {
-      keysyncSetMetaTs(key, now);
+      keysyncSetMetaTs(key, now); if (KS_MERGE[key]) ksSetBase(key, value);
     }).catch(function(err) { console.error('Sauvegarde cloud de "' + key + '" impossible :', err); });
   }
   function keysyncPushRemove(key) {
@@ -20454,9 +20506,12 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
         else if (rawKey === 'sfm2_bilan_data') { var mg = bilanMergeData(localStorage.getItem(rawKey), v.v); val = mg.str; pushBack = mg.changed; }
         else if (rawKey === 'sfm2_custom_logos') { var ml = logosUnion(localStorage.getItem(rawKey), v.v); val = ml.str; pushBack = ml.changed; }
         else if (rawKey === 'sfm_asso_saved_docs_v1') { val = assoDocsUnion(localStorage.getItem(rawKey), v.v); pushBack = val !== v.v; }
+        else if (KS_MERGE[rawKey]) { val = ksMerge(rawKey, localStorage.getItem(rawKey), v.v); pushBack = val !== v.v; }
       } catch (em) { val = v.v; pushBack = false; }
       keysyncOriginalSetItem(rawKey, val);
       keysyncSetMetaTs(rawKey, v.t);
+      if (KS_MERGE[rawKey]) ksSetBase(rawKey, val);
+      ksRefresh(rawKey);
       if (pushBack) setTimeout(function() { try { localStorage.setItem(rawKey, val); } catch (e2) {} }, 80);
       if (rawKey === 'sfm2_bilan_data') { try { renderToday(); renderHistory(); } catch (e3) {} }
  if (rawKey === 'sfm2_mealplan_templates_v1' || rawKey === 'sfm2_mealplan_extra_seen_v2') { setTimeout(function() { try { if (document.getElementById('mealPlanTemplatesContent')) renderMealPlanTemplates(); } catch (e6) {} }, 150); }
@@ -25933,7 +25988,7 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
     if (!all.length) return '';
     var tags = {}; all.forEach(function(id) { (HLC[id].tags || []).forEach(function(t) { tags[t] = (tags[t] || 0) + 1; }); });
     var nC = all.filter(function(id) { return HLC[id].type === 'cliente' || HLC[id].type === 'adherente'; }).length;
-    var out = '<details id="hliList"' + (HLI.listOpen ? ' open' : '') + ' ontoggle="HLI.listOpen=this.open" style="max-width:820px;margin-bottom:16px;background:#fff;border:1.5px solid #E2DCC8;border-radius:14px;padding:12px 16px"><summary style="cursor:pointer;font-weight:700;font-size:14px;color:#3F5D46">📇 Contacts importés (' + all.length + ') · ' + (all.length - nC) + ' prospectes · ' + nC + ' adhérentes / clientes <span style="font-weight:400;font-size:11.5px;color:#8A907F">· triés du plus récent · ' + all.filter(function(i) { return !hliTs((HLC[i] || {}).createdHL); }).length + ' sans date d\'arrivée · v30</span></summary>'
+    var out = '<details id="hliList"' + (HLI.listOpen ? ' open' : '') + ' ontoggle="HLI.listOpen=this.open" style="max-width:820px;margin-bottom:16px;background:#fff;border:1.5px solid #E2DCC8;border-radius:14px;padding:12px 16px"><summary style="cursor:pointer;font-weight:700;font-size:14px;color:#3F5D46">📇 Contacts importés (' + all.length + ') · ' + (all.length - nC) + ' prospectes · ' + nC + ' adhérentes / clientes <span style="font-weight:400;font-size:11.5px;color:#8A907F">· triés du plus récent · ' + all.filter(function(i) { return !hliTs((HLC[i] || {}).createdHL); }).length + ' sans date d\'arrivée · v31</span></summary>'
       + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:center"><input type="text" placeholder="🔍 Nom, e-mail, téléphone" value="' + esc(HLI.q) + '" oninput="HLI.q=this.value;HLI.max=60;hliRefreshList()" style="padding:8px 12px;border:1.5px solid #E2DCC8;border-radius:10px;font-size:13px;min-width:200px">'
       + '<select onchange="HLI.type=this.value;HLI.max=60;hliRefreshList()" style="padding:8px;border:1.5px solid #E2DCC8;border-radius:10px;font-size:13px"><option value="">Tous</option><option value="prospecte"' + (HLI.type === 'prospecte' ? ' selected' : '') + '>Prospectes</option><option value="adherente"' + (HLI.type === 'adherente' ? ' selected' : '') + '>Adhérentes</option><option value="cliente"' + (HLI.type === 'cliente' ? ' selected' : '') + '>Clientes</option></select>'
       + '<select onchange="HLI.tag=this.value;HLI.max=60;hliRefreshList()" style="padding:8px;border:1.5px solid #E2DCC8;border-radius:10px;font-size:13px;max-width:210px"><option value="">Toutes les étiquettes</option>' + Object.keys(tags).sort().map(function(t) { return '<option value="' + esc(t) + '"' + (HLI.tag === t ? ' selected' : '') + '>' + esc(t) + ' (' + tags[t] + ')</option>'; }).join('') + '</select>'
@@ -36902,6 +36957,7 @@ getH().then(function(h){CUR=h;});
     if (editId) { var e = $('dmE_' + editId); if (e) { e.focus(); e.setSelectionRange(e.value.length, e.value.length); } }
   }
   function find(d, id) { for (var i = 0; i < d.items.length; i++) if (d.items[i].id === id) return i; return -1; }
+  window.dmRefresh = function () { if (editId) return; renderZones(); updateCount(); };
   window.dmEdit = function (id) { editId = id; renderZones(); };
   window.dmEditKey = function (ev, id) {
     if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); ev.target.blur(); }
