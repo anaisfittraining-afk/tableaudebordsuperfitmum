@@ -25194,9 +25194,9 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
     var hlLead = {}; Object.keys(HLC || {}).forEach(function(id) { if ((HLC[id] || {}).leadId) hlLead[HLC[id].leadId] = true; }); window.__hlLead = hlLead;
     var items = [], leads = acqLeadList(), hls = acqHlProspects();
     leads.forEach(function(d) { items.push({ k: 'lead', d: d, t: d.createdAt || '' }); });
-    hls.forEach(function(h) { items.push({ k: 'hl', d: h, t: h.createdHL || '' }); });
+    hls.forEach(function(h) { items.push({ k: 'hl', d: h, t: h.createdHL || h.importedAt || '' }); });
     if (!items.length) return '<div style="background:#E7EEE1;border:1px solid #CFE0C9;border-radius:12px;padding:16px;font-size:13.5px;color:#2C4432">Aucune prospecte ne correspond. Elles arrivent ici dès qu\'elles passent par un tunnel, ou quand tu importes tes contacts HighLevel (rubrique « Contacts HighLevel »).</div>';
-    items.sort(function(a, b) { return String(b.t).localeCompare(String(a.t)); });
+    items.sort(function(a, b) { return (hliTs(b.t) || Date.parse(b.t) || 0) - (hliTs(a.t) || Date.parse(a.t) || 0); });
     return '<div style="font-size:12.5px;color:#66735F;margin-bottom:8px">' + items.length + ' prospecte' + (items.length > 1 ? 's' : '') + ' · ' + leads.length + ' via un tunnel · ' + hls.length + ' via HighLevel</div><div style="display:grid;gap:12px;max-width:820px">'
       + items.slice(0, ACQ_MAX).map(function(it) { return it.k === 'lead' ? acqLeadCardHtml(it.d) : acqHlCardHtml(it.d); }).join('') + '</div>'
       + (items.length > ACQ_MAX ? '<div style="text-align:center;margin-top:12px"><button onclick="acqMore()" style="padding:9px 18px;border:1.5px solid #E2DCC8;background:#fff;border-radius:10px;font-size:13px;cursor:pointer;font-weight:600">Voir 100 de plus (' + (items.length - ACQ_MAX) + ' restantes)</button></div>' : '');
@@ -25700,7 +25700,27 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
     if (HLC_LISTENING || !dashFbDB) return; HLC_LISTENING = true;
     dashFbDB.ref('acquisition/contacts_hl').on('value', function(sn) { HLC = sn.val() || {}; hliRender(); if (ACQ_SCOPE === 'all') { try { acqRefresh(); } catch (e) {} } });
   }
-  function hliDate(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? m[3] + '/' + m[2] + '/' + m[1] : String(iso || ''); }
+  // Date d'un export HighLevel : accepte 2026-11-28 14:32, 28/11/2026 14:32, Nov 28th 2026 2:32 pm, 28 nov. 2026… (renvoie 0 si illisible)
+  function hliTs(s, mode) {
+    s = String(s || '').trim(); if (!s) return 0; var m, t;
+    if ((m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{1,2}):(\d{2}))?/.exec(s))) { t = Date.parse(s.replace(' ', 'T')); return isNaN(t) ? new Date(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)).getTime() : t; }
+    if ((m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})(?:[ ,T]+(\d{1,2})[:h](\d{2})\s*([ap]m)?)?/i.exec(s))) {
+      var x = +m[1], y = +m[2], md = mode || (x > 12 ? 'dmy' : (y > 12 ? 'mdy' : (m[6] ? 'mdy' : 'dmy'))), hh = +(m[4] || 0), ap = (m[6] || '').toLowerCase();
+      if (ap === 'pm' && hh < 12) hh += 12; if (ap === 'am' && hh === 12) hh = 0;
+      return md === 'mdy' ? new Date(+m[3], x - 1, y, hh, +(m[5] || 0)).getTime() : new Date(+m[3], y - 1, x, hh, +(m[5] || 0)).getTime();
+    }
+    var FR = { janv: 'Jan', janvier: 'Jan', fevr: 'Feb', févr: 'Feb', février: 'Feb', mars: 'Mar', avr: 'Apr', avril: 'Apr', mai: 'May', juin: 'Jun', juil: 'Jul', juillet: 'Jul', aout: 'Aug', août: 'Aug', sept: 'Sep', septembre: 'Sep', oct: 'Oct', octobre: 'Oct', nov: 'Nov', novembre: 'Nov', dec: 'Dec', déc: 'Dec', décembre: 'Dec' };
+    if ((m = /^(\d{1,2})\s+([A-Za-zéûà]+)\.?\s+(\d{4})(.*)$/.exec(s)) && FR[m[2].toLowerCase()]) s = FR[m[2].toLowerCase()] + ' ' + m[1] + ' ' + m[3] + m[4];
+    t = Date.parse(s.replace(/(\d)(st|nd|rd|th)\b/g, '$1')); return isNaN(t) ? 0 : t;
+  }
+  // Dans un export, le même ordre jour/mois vaut pour toutes les lignes : on le déduit de l'ensemble de la colonne
+  function hliDateMode(vals) {
+    var dmy = 0, mdy = 0, ap = 0;
+    vals.forEach(function (v) { var m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-]\d{4}(.*)$/.exec(String(v || '').trim()); if (!m) return; if (+m[1] > 12) dmy++; else if (+m[2] > 12) mdy++; if (/[ap]m\s*$/i.test(m[3])) ap++; });
+    return dmy > mdy ? 'dmy' : (mdy > dmy ? 'mdy' : (ap ? 'mdy' : 'dmy'));
+  }
+  function hliIso(s) { var t = hliTs(s); return t ? new Date(t).toISOString() : String(s || ''); }
+  function hliDate(iso) { var t = hliTs(iso); if (!t) return String(iso || ''); var d = new Date(t), p = function (n) { return (n < 10 ? '0' : '') + n; }; return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear(); }
   function hliParseCsv(text) {
     text = String(text || '').replace(/^﻿/, '');
     var first = text.split(/\r?\n/)[0] || '', delim = (first.split(';').length > first.split(',').length) ? ';' : ',';
@@ -25727,15 +25747,16 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
   function hliRows(raw) {
     if (!raw || raw.length < 2) return { error: 'Le fichier est vide ou illisible.' };
     var head = raw[0], c = {
-      id: hliCol(head, ['contact id', 'id', 'contactid']), fn: hliCol(head, ['first name', 'prenom', 'firstname']), ln: hliCol(head, ['last name', 'nom de famille', 'lastname']),
-      nm: hliCol(head, ['name', 'nom', 'contact name', 'nom complet', 'full name']), ph: hliCol(head, ['phone', 'telephone', 'tel', 'mobile', 'numero de telephone']),
-      em: hliCol(head, ['email', 'e mail', 'courriel', 'adresse e mail']), cr: hliCol(head, ['created', 'date created', 'date de creation', 'created at']), tg: hliCol(head, ['tags', 'etiquettes', 'tag'])
+      id: hliCol(head, ['contact id', 'id du contact', 'id', 'contactid']), fn: hliCol(head, ['first name', 'prenom', 'firstname']), ln: hliCol(head, ['last name', 'nom de famille', 'lastname']),
+      nm: hliCol(head, ['name', 'nom', 'contact name', 'nom du contact', 'nom complet', 'full name']), ph: hliCol(head, ['phone', 'telephone', 'tel', 'mobile', 'numero de telephone']),
+      em: hliCol(head, ['email', 'e mail', 'courriel', 'adresse e mail']), cr: hliCol(head, ['created', 'date created', 'date de creation', 'created at', 'cree', 'cree le', 'date de creation du contact', 'date d ajout']), tg: hliCol(head, ['tags', 'etiquettes', 'tag', 'mots cles', 'mot cle'])
     };
     if (c.em < 0 && c.ph < 0) return { error: 'Je ne trouve ni colonne « Email » ni colonne « Phone » dans ce fichier. Est-ce bien l\'export de contacts HighLevel ?' };
     var g = function(r, i) { return i >= 0 && r[i] != null ? String(r[i]).trim() : ''; };
+    var dMode = hliDateMode(raw.slice(1).map(function(r) { return g(r, c.cr); }));
     var out = raw.slice(1).map(function(r) {
       var nom = (g(r, c.fn) + ' ' + g(r, c.ln)).trim() || g(r, c.nm);
-      return { hlId: g(r, c.id), nom: nom, email: hliEmail(g(r, c.em)), telephone: g(r, c.ph), created: g(r, c.cr), tags: g(r, c.tg).split(',').map(function(t) { return t.trim(); }).filter(Boolean) };
+      return { hlId: g(r, c.id), nom: nom, email: hliEmail(g(r, c.em)), telephone: g(r, c.ph), created: (function(v) { var t = hliTs(v, dMode); return t ? new Date(t).toISOString() : v; })(g(r, c.cr)), tags: g(r, c.tg).split(',').map(function(t) { return t.trim(); }).filter(Boolean) };
     });
     return { rows: out };
   }
@@ -25763,16 +25784,17 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
   function hliKey(r) { return (r.hlId && /^[A-Za-z0-9_-]{6,}$/.test(r.hlId)) ? r.hlId : 'e_' + String(r.email || r.telephone || r.nom).toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 60); }
   function hliTagCliente(tags) { return tags.some(function(t) { var n = hliNorm(t); return n === 'client' || n === 'cliente' || n === 'ancien client' || n === 'cliente superfitmum' || n === 'ancienne cliente'; }); }
   function hliAnalyse() {
-    var ix = hliIndex(), seenE = {}, seenP = {}, p = { total: HLI.rows.length, vides: 0, doublons: 0, adh: [], cliente: [], lead: [], deja: [], nouveau: [], items: [] };
+    var ix = hliIndex(), seenE = {}, seenP = {}, p = { total: HLI.rows.length, recent: 0, sansDate: 0, vides: 0, doublons: 0, adh: [], cliente: [], lead: [], deja: [], nouveau: [], items: [] };
     // Une personne est reconnue par son e-mail, son téléphone, ou son nom complet (seulement si la fiche n'a pas d'e-mail, pour ne pas confondre deux personnes).
-    var find = function(g, he, hp, nm) { var m = (he && g.e[he]) || (hp && g.p[hp]) || null; if (!m && nm.indexOf(' ') > 0 && g.n[nm] && !hliEmail(g.n[nm].email)) m = g.n[nm]; return m; };
+    var find = function(g, he, hp, nm) { var m = (he && g.e[he]) || null; if (!m && hp && g.p[hp] && (!he || !hliEmail(g.p[hp].email))) m = g.p[hp]; if (!m && nm.indexOf(' ') > 0 && g.n[nm] && !hliEmail(g.n[nm].email)) m = g.n[nm]; return m; };
     HLI.rows.forEach(function(r) {
-      var he = r.email, hp = hliPhone(r.telephone);
+      var he = r.email, hp = hliPhone(r.telephone), ts0 = hliTs(r.created); if (ts0) { if (ts0 > p.recent) p.recent = ts0; } else p.sansDate++;
+
       if (!he && !hp) { p.vides++; return; }
       if ((he && seenE[he]) || (!he && hp && seenP[hp])) { p.doublons++; return; }
       if (he) seenE[he] = true; if (hp) seenP[hp] = true;
-      var nm = hliNorm(r.nom), it = { r: r, key: hliKey(r), ad: find(ix.ad, he, hp, nm), cl: find(ix.cl, he, hp, nm), fp: find(ix.fp, he, hp, nm), ld: (he && ix.ld.e[he]) || (hp && ix.ld.p[hp]) || null };
-      var ct = (r.hlId && ix.ct.h[hliKey(r)] ? hliKey(r) : '') || (he && ix.ct.e[he]) || (hp && ix.ct.p[hp]) || '';
+      var nm = hliNorm(r.nom), it = { r: r, key: hliKey(r), ad: find(ix.ad, he, hp, nm), cl: find(ix.cl, he, hp, nm), fp: find(ix.fp, he, hp, nm), ld: (he && ix.ld.e[he]) || ((hp && ix.ld.p[hp] && (!he || !hliEmail(ix.ld.p[hp].email))) ? ix.ld.p[hp] : null) || null };
+      var ctP = (hp && ix.ct.p[hp]) || '', ct = (r.hlId && ix.ct.h[hliKey(r)] ? hliKey(r) : '') || (he && ix.ct.e[he]) || ((ctP && (!he || !hliEmail((ix.ct.h[ctP] || {}).email))) ? ctP : '') || '';
       if (ct) it.key = ct;
       if (it.ad) p.adh.push(it);
       if (it.cl || it.fp) p.cliente.push(it);
@@ -25783,6 +25805,34 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
     });
     return p;
   }
+  // Retrouve un contact (e-mail, nom ou téléphone) et explique où il est rangé et pourquoi il est visible ou non
+  function hliWhere() {
+    var inp = document.getElementById('hliWhereQ'), q = inp ? inp.value.trim() : (HLI.whereQ || ''); HLI.whereQ = q;
+    var nq = hliNorm(q), pq = hliPhone(q), found = [], lines = [];
+    if (!nq && !pq) { HLI.whereHtml = ''; hliRender(true); return; }
+    var hit = function(d) { return (nq && hliNorm((d.nom || '') + ' ' + (d.email || '')).indexOf(nq) >= 0) || (pq && hliPhone(d.telephone) === pq); };
+    var vis = [], items = [];
+    try { acqLeadList().forEach(function(d) { items.push({ k: 'lead', id: d._id, t: d.createdAt || '' }); }); acqHlProspects().forEach(function(h) { items.push({ k: 'hl', id: h._id, t: h.createdHL || h.importedAt || '' }); }); items.sort(function(a, b) { return (hliTs(b.t) || Date.parse(b.t) || 0) - (hliTs(a.t) || Date.parse(a.t) || 0); }); } catch (e) {}
+    Object.keys(HLC || {}).forEach(function(id) { var d = HLC[id] || {}; if (hit(d)) found.push({ k: 'hl', id: id, d: d }); });
+    Object.keys(ACQ_LEADS || {}).forEach(function(id) { var d = ACQ_LEADS[id] || {}; if (hit(d)) found.push({ k: 'lead', id: id, d: d }); });
+    var pos = function(k, id) { for (var i = 0; i < items.length; i++) if (items[i].k === k && items[i].id === id) return i + 1; return 0; };
+    found.slice(0, 6).forEach(function(f) {
+      var d = f.d, head = '<b>' + esc(d.nom || '(sans nom)') + '</b> · ' + esc(d.email || 'pas d\'e-mail') + ' · ' + esc(d.telephone || 'pas de téléphone'), why;
+      if (f.k === 'hl') {
+        head += '<br>Importée de HighLevel · date de création : ' + (hliTs(d.createdHL) ? hliDate(d.createdHL) : '<b style="color:#a4302a">non lue</b>') + ' · type : ' + esc(d.type || 'prospecte') + (d.tags && d.tags.length ? ' · étiquettes : ' + esc(d.tags.join(', ')) : '');
+        if (d.type === 'cliente' || d.type === 'adherente') why = '👉 Classée <b>' + (d.type === 'cliente' ? 'cliente' : 'adhérente') + '</b> : elle n\'apparaît donc pas dans les prospectes (voir Pôle Livraison / Association).';
+        else if (d.leadId) why = '👉 Rattachée à une fiche prospecte de tunnel : cherche-la dans « Toutes les prospectes » sous cette fiche-là (pas en double).';
+        else { var n = pos('hl', f.id); why = n ? '👉 Visible dans <b>Acquisition › Toutes les prospectes</b>, en position <b>' + n + '</b> sur ' + items.length + (n > ACQ_MAX ? ' : la liste n\'en affiche que ' + ACQ_MAX + ', clique « Voir plus » en bas.' : ' (page 1).') : '👉 Enregistrée, mais masquée par un filtre actif de la liste (statut, tunnel, suivi, recherche) : remets « Tous » partout.'; }
+      } else {
+        head += '<br>Fiche de tunnel · créée le ' + esc(hliDate(d.createdAt || '')) + ' · statut : ' + esc(d.status || '—');
+        var n2 = pos('lead', f.id); why = n2 ? '👉 Visible dans <b>Acquisition › Toutes les prospectes</b>, en position <b>' + n2 + '</b> sur ' + items.length + '.' : '👉 Enregistrée, mais masquée (filtre actif ou rendez-vous déjà pris en charge).';
+      }
+      lines.push('<div style="border-top:1px solid #EFEBDD;padding:8px 0;font-size:12.5px;line-height:1.55">' + head + '<br>' + why + '</div>');
+    });
+    HLI.whereHtml = '<div style="margin-top:8px">' + (lines.length ? lines.join('') : '<div style="font-size:12.5px;color:#a4302a">Aucun contact trouvé avec « ' + esc(q) + ' » : il n\'a pas été importé. Vérifie qu\'il est bien dans le fichier choisi.</div>') + (found.length > 6 ? '<div style="font-size:12px;color:#66735F">… et ' + (found.length - 6) + ' autres : précise ta recherche.</div>' : '') + '</div>';
+    hliRender(true);
+  }
+  window.hliWhere = hliWhere;
   function hliRender(force) {
     var b = document.getElementById('hliBody'); if (!b) return;
     var a = document.activeElement;
@@ -25802,7 +25852,7 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
   }
   function hliCancel() { HLI.rows = null; HLI.plan = null; HLI.file = ''; hliRender(true); }
   function hliRun() {
-    var p = HLI.plan; if (!p || HLI.busy) return;
+    var p = HLI.plan, p0 = p; if (!p || HLI.busy) return;
     if (!dashFbDB) { alert('Pas de connexion à la base en ligne : rien n\'a été importé.'); return; }
     var n = p.items.length; if (!n) { showToast('Rien à importer'); return; }
     if (!window.confirm('Importer ' + n + ' contact' + (n > 1 ? 's' : '') + ' ?\n\n• ' + p.nouveau.length + ' nouveaux, rangés dans « Contacts importés »\n• ' + p.adh.length + ' adhérentes (Association) déjà connues : on ajoute le téléphone s\'il manque\n• ' + p.cliente.length + ' clientes (Pôle Livraison) déjà connues : on ajoute le téléphone s\'il manque\n• ' + p.lead.length + ' prospectes déjà connues : on complète ce qui manque\n• ' + p.deja.length + ' déjà importés : mis à jour\n\nRien n\'est effacé ni écrasé.')) return;
@@ -25813,7 +25863,7 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
       var r = it.r, id = it.key, ex = HLC[id] || null, type = it.ad ? 'adherente' : ((it.cl || it.fp || hliTagCliente(r.tags)) ? 'cliente' : ((ex && ex.type) || 'prospecte'));
       var set = function(f, v) { if (v !== '' && v != null && (!ex || ex[f] !== v)) cts[id + '/' + f] = v; };
       if (!ex) cts[id + '/importedAt'] = now;
-      set('hlId', r.hlId); set('nom', r.nom); set('email', r.email); set('telephone', r.telephone); set('createdHL', r.created); set('type', type); set('source', 'highlevel');
+      set('hlId', r.hlId); set('nom', r.nom); set('email', r.email); set('telephone', r.telephone); (function() { var ci = hliIso(r.created); if (ci && (!ex || !ex.createdHL || hliTs(ci) > hliTs(ex.createdHL))) set('createdHL', ci); })(); set('type', type); set('source', 'highlevel');
       if (r.tags.length && JSON.stringify(r.tags) !== JSON.stringify(ex && ex.tags)) cts[id + '/tags'] = r.tags;
       if (Object.keys(cts).some(function(k) { return k.indexOf(id + '/') === 0; })) cts[id + '/updatedAt'] = now;
       if (it.cl) { cts[id + '/clientKey'] = it.cl.key; if (it.cl.sk && !it.cl.tel && r.telephone) { mans[it.cl.sk + '/telephone'] = r.telephone; nCl++; } }
@@ -25838,6 +25888,8 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
         HLI.busy = false; HLI.rows = null; HLI.plan = null; HLI.file = '';
         var bits = [n + ' contacts importés']; if (nAd) bits.push(nAd + ' téléphone' + (nAd > 1 ? 's' : '') + ' ajouté' + (nAd > 1 ? 's' : '') + ' aux adhérentes'); if (nCl) bits.push(nCl + ' aux clientes'); if (nLeadFix) bits.push(nLeadFix + ' info' + (nLeadFix > 1 ? 's' : '') + ' aux prospectes');
         showToast('✅ ' + bits.join(' · ')); hliRender(true);
+        try { var nCl2 = 0, nAd2 = 0, nPr2 = 0, nLd2 = 0; Object.keys(p0.items || []).forEach(function() {}); (p0.items || []).forEach(function(it) { var t = it.ad ? 'a' : ((it.cl || it.fp || hliTagCliente(it.r.tags)) ? 'c' : (it.ld ? 'l' : 'p')); if (t === 'a') nAd2++; else if (t === 'c') nCl2++; else if (t === 'l') nLd2++; else nPr2++; });
+          alert('Import terminé : ' + n + ' contacts traités.\n\n• ' + nPr2 + ' prospectes, visibles dans Acquisition › Toutes les prospectes (les plus récentes en premier)\n• ' + nLd2 + ' déjà connues par un tunnel (visibles via leur fiche)\n• ' + nCl2 + ' reconnues comme clientes et ' + nAd2 + ' comme adhérentes : elles ne sont PAS dans les prospectes\n\nContact le plus récent du fichier : ' + (p0.recent ? hliDate(new Date(p0.recent).toISOString()) : 'date non lue') + '\nSi un contact te manque, utilise « Où est passé un contact ? » juste en dessous.'); } catch (e) {}
         try { renderAssoAdherents(); } catch (e) {}
       })
       .catch(function(err) {
@@ -25856,10 +25908,11 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
     h += '<div style="color:#66735F;margin-bottom:10px;line-height:1.5">Dans HighLevel : <b>Contacts → Exporter</b> (le fichier arrive par e-mail ou en téléchargement). Puis choisis ce fichier ici. Tu vois un aperçu avant que quoi que ce soit soit enregistré. Les <b>adhérentes</b> (Association), les <b>clientes</b> (Pôle Livraison) et les prospectes déjà connues sont <b>complétées</b> (on ajoute le téléphone qui manque, jamais d\'écrasement), les autres sont rangées dans « Contacts importés » ci-dessous, sans toucher à tes alertes du jour.</div>';
     if (HLI.busy) return h + '<div style="font-weight:700;color:#8a5a00">⏳ Import en cours… ne ferme pas la page.</div></div></details>';
     h += '<label style="display:inline-block;padding:9px 14px;background:#E7EEE1;color:#2C4432;border-radius:10px;font-weight:700;cursor:pointer">📂 Choisir un fichier<input type="file" accept=".csv,text/csv,.txt" onchange="hliPick(this)" style="display:none"></label>';
+    h += '<div style="margin-top:14px;padding-top:12px;border-top:1px dashed #E2DCC8"><div style="font-weight:700;margin-bottom:6px">🔎 Où est passé un contact ?</div><div style="display:flex;gap:8px;flex-wrap:wrap"><input type="text" id="hliWhereQ" placeholder="e-mail, nom ou téléphone" value="' + esc(HLI.whereQ || '') + '" onkeydown="if(event.key===\'Enter\')hliWhere()" style="flex:1;min-width:200px;padding:8px 10px;border:1.5px solid #E2DCC8;border-radius:10px;font-size:13px"><button onclick="hliWhere()" style="padding:8px 14px;border:none;border-radius:10px;background:#E7EEE1;color:#2C4432;font-weight:700;cursor:pointer">Chercher</button></div>' + (HLI.whereHtml || '') + '</div>';
     var p = HLI.plan;
     if (p) {
       var card = function(n, l, c) { return '<div style="background:#f7f5ee;border-radius:10px;padding:8px 12px;min-width:110px"><div style="font-size:20px;font-weight:700;color:' + c + '">' + n + '</div><div style="font-size:11.5px;color:#66735F">' + l + '</div></div>'; };
-      h += '<div style="margin-top:12px;font-weight:700">Fichier : ' + esc(HLI.file) + ' — ' + p.total + ' lignes lues</div>'
+      h += '<div style="margin-top:12px;font-weight:700">Fichier : ' + esc(HLI.file) + ' — ' + p.total + ' lignes lues' + (p.recent ? ' · contact le plus récent du fichier : ' + hliDate(new Date(p.recent).toISOString()) : ' · aucune date de création lue') + (p.sansDate && p.recent ? ' · ' + p.sansDate + ' sans date' : '') + '</div>'
         + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">' + card(p.nouveau.length, 'nouveaux contacts', '#3F5D46') + card(p.adh.length, 'adhérentes (Association) déjà connues', '#1F4E8C') + card(p.cliente.length, 'clientes (Pôle Livraison) déjà connues', '#1F4E8C') + card(p.lead.length, 'prospectes déjà connues', '#8a5a00') + card(p.deja.length, 'déjà importés (mis à jour)', '#66735F') + card(p.vides, 'sans e-mail ni téléphone (ignorés)', '#a4302a') + (p.doublons ? card(p.doublons, 'doublons dans le fichier', '#a4302a') : '') + '</div>'
         + hliSample(p.adh, '👩 Adhérentes (Association) reconnues — téléphone ajouté s\'il manque', '#1F4E8C') + hliSample(p.cliente, '🌿 Clientes (Pôle Livraison) reconnues — téléphone ajouté s\'il manque', '#1F4E8C') + hliSample(p.lead, '🎯 Prospectes reconnues', '#8a5a00') + hliSample(p.nouveau, '🆕 Nouveaux contacts', '#3F5D46')
         + '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button onclick="hliRun()" style="padding:10px 18px;border:none;border-radius:10px;background:linear-gradient(135deg,#3F5D46,#2C4432);color:#fff;font-weight:700;font-size:13.5px;cursor:pointer">✅ Importer ces ' + p.items.length + ' contacts</button><button onclick="hliCancel()" style="padding:10px 16px;border:1.5px solid #E2DCC8;border-radius:10px;background:#fff;font-size:13px;cursor:pointer">Annuler</button></div>';
@@ -25873,14 +25926,14 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
       if (HLI.tag && (d.tags || []).indexOf(HLI.tag) < 0) return false;
       if (q && hliNorm((d.nom || '') + ' ' + (d.email || '') + ' ' + (d.telephone || '')).indexOf(q) < 0 && String(d.telephone || '').replace(/\D/g, '').indexOf(q.replace(/\s/g, '')) < 0) return false;
       return true;
-    }).sort(function(a, b) { return String(b.createdHL || '').localeCompare(String(a.createdHL || '')); });
+    }).sort(function(a, b) { return (hliTs(b.createdHL) || hliTs(b.importedAt)) - (hliTs(a.createdHL) || hliTs(a.importedAt)); });
   }
   function hliListHtml() {
     var all = Object.keys(HLC);
     if (!all.length) return '';
     var tags = {}; all.forEach(function(id) { (HLC[id].tags || []).forEach(function(t) { tags[t] = (tags[t] || 0) + 1; }); });
     var nC = all.filter(function(id) { return HLC[id].type === 'cliente' || HLC[id].type === 'adherente'; }).length;
-    var out = '<details id="hliList"' + (HLI.listOpen ? ' open' : '') + ' ontoggle="HLI.listOpen=this.open" style="max-width:820px;margin-bottom:16px;background:#fff;border:1.5px solid #E2DCC8;border-radius:14px;padding:12px 16px"><summary style="cursor:pointer;font-weight:700;font-size:14px;color:#3F5D46">📇 Contacts importés (' + all.length + ') · ' + (all.length - nC) + ' prospectes · ' + nC + ' adhérentes / clientes</summary>'
+    var out = '<details id="hliList"' + (HLI.listOpen ? ' open' : '') + ' ontoggle="HLI.listOpen=this.open" style="max-width:820px;margin-bottom:16px;background:#fff;border:1.5px solid #E2DCC8;border-radius:14px;padding:12px 16px"><summary style="cursor:pointer;font-weight:700;font-size:14px;color:#3F5D46">📇 Contacts importés (' + all.length + ') · ' + (all.length - nC) + ' prospectes · ' + nC + ' adhérentes / clientes <span style="font-weight:400;font-size:11.5px;color:#8A907F">· triés du plus récent · ' + all.filter(function(i) { return !hliTs((HLC[i] || {}).createdHL); }).length + ' sans date d\'arrivée · v30</span></summary>'
       + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:center"><input type="text" placeholder="🔍 Nom, e-mail, téléphone" value="' + esc(HLI.q) + '" oninput="HLI.q=this.value;HLI.max=60;hliRefreshList()" style="padding:8px 12px;border:1.5px solid #E2DCC8;border-radius:10px;font-size:13px;min-width:200px">'
       + '<select onchange="HLI.type=this.value;HLI.max=60;hliRefreshList()" style="padding:8px;border:1.5px solid #E2DCC8;border-radius:10px;font-size:13px"><option value="">Tous</option><option value="prospecte"' + (HLI.type === 'prospecte' ? ' selected' : '') + '>Prospectes</option><option value="adherente"' + (HLI.type === 'adherente' ? ' selected' : '') + '>Adhérentes</option><option value="cliente"' + (HLI.type === 'cliente' ? ' selected' : '') + '>Clientes</option></select>'
       + '<select onchange="HLI.tag=this.value;HLI.max=60;hliRefreshList()" style="padding:8px;border:1.5px solid #E2DCC8;border-radius:10px;font-size:13px;max-width:210px"><option value="">Toutes les étiquettes</option>' + Object.keys(tags).sort().map(function(t) { return '<option value="' + esc(t) + '"' + (HLI.tag === t ? ' selected' : '') + '>' + esc(t) + ' (' + tags[t] + ')</option>'; }).join('') + '</select>'
@@ -27884,7 +27937,9 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
     lien_foyer: { t: '🏡 Ouvrir co-NAÎTRE son foyer', main: true },
     lien_mouvement: { t: '🤸 Ouvrir co-NAÎTRE en mouvement', main: true },
     lien_agenda: { t: '📅 Ajouter à mon agenda', main: false },
-    lien_guide: { t: '📘 Télécharger mon guide (PDF)', main: false }
+    lien_guide: { t: '📘 Télécharger mon guide (PDF)', main: false },
+    lien_avent: { t: '🎄 Je prends mon calendrier', main: true },
+    lien_avent_ouvrir: { t: '🎄 Ouvrir mon calendrier', main: true }
   };
   function acqMailEsc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function acqMailLogoUrl() { return acqBase().replace(/[?#].*$/, '').replace(/[^\/]*$/, '') + 'logo-conaitre-mail.png'; }
@@ -27962,11 +28017,21 @@ function coMailBrand(o) {
     paras.splice(at + 1, 0, 'Ton lien de visio (Google Meet) : {{lien_visio}}');
     return paras.join('\n\n');
   }
+  // Habillage en plus : visuel cliquable en haut du mail et petite phrase de désinscription en bas (utilisés par le calendrier de l'Avent)
+  function acqMailPost(html, v) {
+    v = v || {};
+    if (v.banner_img && html.indexOf('<h1') >= 0) {
+      var img = '<div style="margin:0 0 22px;text-align:center"><a href="' + acqMailEsc(v.banner_link || '#') + '" target="_blank" style="text-decoration:none"><img src="' + acqMailEsc(v.banner_img) + '" alt="' + acqMailEsc(v.banner_alt || '') + '" width="520" style="display:block;border:0;width:100%;max-width:520px;height:auto;border-radius:12px;margin:0 auto"></a></div>';
+      html = html.replace('<h1', function () { return img + '<h1'; });
+    }
+    if (v.footer_note) html = html.replace('</table></td></tr></table></body></html>', function () { return '<tr><td align="center" style="padding:0 30px 24px"><div style="font-family:Karla,Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#8A907F">' + acqMailEsc(v.footer_note) + '</div></td></tr></table></td></tr></table></body></html>'; });
+    return html;
+  }
   function acqMailRaw(to, sujet, corps, vars) {
     var e = ACQ_MAIL.ejs || {};
     corps = acqVisioInject(corps, vars);
     if (!e.pub || !e.service || !e.template) return Promise.reject(new Error('EmailJS pas encore configuré'));
-    return fetch('https://api.emailjs.com/api/v1.0/email/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ service_id: e.service, template_id: e.template, user_id: e.pub, template_params: { to_email: to, subject: acqMailFill(sujet, vars || {}), message: acqMailFill(corps, vars || {}), html: acqMailBranded(corps, vars || {}, acqMailFill(sujet, vars || {})), from_name: e.fromName || 'Anaïs — co-NAÎTRE', reply_to: e.replyTo || e.coachEmail || '' } }) })
+    return fetch('https://api.emailjs.com/api/v1.0/email/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ service_id: e.service, template_id: e.template, user_id: e.pub, template_params: { to_email: to, subject: acqMailFill(sujet, vars || {}), message: acqMailFill(corps, vars || {}), html: acqMailPost(acqMailBranded(corps, vars || {}, acqMailFill(sujet, vars || {})), vars || {}), from_name: e.fromName || 'Anaïs — co-NAÎTRE', reply_to: e.replyTo || e.coachEmail || '' } }) })
       .then(function(r) { if (!r.ok) return r.text().then(function(t) { throw new Error(t || ('erreur ' + r.status)); }); return true; });
   }
   function acqMailVars(d, extra) {
@@ -32999,14 +33064,14 @@ function formPageEdit(fid) {
   // ── Rendu général ──────────────────────────────────────────────────────────────────────────────
   function avRender() {
     var root = $a('avRoot'); if (!root) return;
-    var c = cfg(), on = c.publie === true, auto = c.ouvertureAuto ? Date.parse(c.ouvertureAuto) : NaN, autoOn = !on && !isNaN(auto) && Date.now() >= auto, sched = !on && !isNaN(auto) && Date.now() < auto, tabs = [['liens', '🔗 Liens et aperçu'], ['reglages', '⚙️ Réglages'], ['cases', '🗓️ Les 24 cases'], ['dossier', '📁 Dossier prospectes'], ['cadeaux', '🎁 Cadeaux']];
+    var c = cfg(), on = c.publie === true, auto = c.ouvertureAuto ? Date.parse(c.ouvertureAuto) : NaN, autoOn = !on && !isNaN(auto) && Date.now() >= auto, sched = !on && !isNaN(auto) && Date.now() < auto, tabs = [['liens', '🔗 Liens et aperçu'], ['reglages', '⚙️ Réglages'], ['cases', '🗓️ Les 24 cases'], ['dossier', '📁 Dossier prospectes'], ['mails', '✉️ Envoyer les mails'], ['cadeaux', '🎁 Cadeaux']];
     var dOpen = on || autoOn, fmt = function (t) { return new Date(t).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); };
     var h = '<div class="avbox ' + (dOpen ? 'on' : 'off') + '"><div><b>' + (dOpen ? '✅ Calendrier ouvert' : sched ? '🕒 Ouverture programmée : ' + esc(fmt(auto)) : '🚧 Calendrier fermé') + '</b><div class="avs">' + (dOpen ? 'Les mamans qui cliquent sur le lien peuvent payer et ouvrir leur calendrier, et les clientes entrer avec leur code.' : 'Tant que c’est fermé, personne ne peut payer ni entrer (clientes comprises) : les mamans voient « Préviens-moi de l’ouverture » et sont enregistrées. Toi, tu peux toujours voir le calendrier avec les aperçus.') + '</div></div>' + btn(dOpen ? 'Fermer le calendrier' : '🚀 Ouvrir maintenant', 'avTogglePublie(' + (dOpen ? 'false' : 'true') + ')', dOpen ? 'line' : 'main') + '</div>';
     h += '<div class="avcard"><h3>Ouverture automatique <span class="avs">(facultatif)</span></h3><p class="avs">Publie tout à l’avance, puis choisis le jour et l’heure (heure de France) : le calendrier s’ouvrira tout seul, sans que tu aies à revenir ici.</p><div class="avrow"><input type="datetime-local" id="avAutoDt" value="' + esc(c.ouvertureAuto || '') + '" style="padding:8px 10px;border:1.5px solid #E2DCC8;border-radius:8px;font-size:14px">' + btn('Programmer', 'avSetAuto()', 'main') + (c.ouvertureAuto ? btn('Annuler la programmation', 'avClearAuto()', 'line') : '') + '</div></div>';
     var nbCases = Object.keys((AV.cases && AV.cases.prospect) || {}).length + Object.keys((AV.cases && AV.cases.cliente) || {}).length;
     if (AV.loaded && (!Object.keys(c).length || !nbCases)) h += '<div class="avcard" style="border:1.5px solid #E9C46A;background:#FFFAF0"><h3>🔁 Remettre le calendrier en place</h3><p class="avs">Les réglages ou les cases semblent vides. Ce bouton remet les 24 cases (titres, vidéos et liens des présentations), les 3 essais offerts, le bon de 89 € et la guidance du jour 24, <b>sans rien écraser de ce qui est déjà rempli</b>. Tu n\'auras plus qu\'à saisir ton lien Stripe, ton numéro WhatsApp, ton code promo et ton lien de guidance.</p><div class="avrow">' + btn('🔁 Tout remettre en place', 'avRestoreAll()', 'main') + '</div></div>';
     h += '<div class="avtabs">' + tabs.map(function (t) { return '<button class="avtab' + (AV.tab === t[0] ? ' on' : '') + '" onclick="avTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('') + '</div>';
-    h += '<div id="avBody">' + ({ liens: avLiens, reglages: avReglages, cases: avCases, dossier: avDossier, cadeaux: avCadeaux }[AV.tab] || avLiens)() + '</div>';
+    h += '<div id="avBody">' + ({ liens: avLiens, reglages: avReglages, cases: avCases, dossier: avDossier, mails: avMails, cadeaux: avCadeaux }[AV.tab] || avLiens)() + '</div>';
     root.innerHTML = h;
     avAccRender();
   }
@@ -33385,6 +33450,272 @@ function formPageEdit(fid) {
     var out = ['Prénom,Mail,Téléphone,Lien,Statut,Origine du paiement,Date,Clics,Essai co-NAÎTRE,Essai Foyer,Essai Mouvement'].concat(rows.map(function (v) { var es = v.essais || {}, f = function (a) { return es[a] ? new Date(es[a].debut).toISOString() : ''; }; return [v.prenom, v.email, v.tel, v.source, avStatut(v), v.via, v.createdAt, v.clics, f('conaitre'), f('foyer'), f('mouvement')].map(q).join(','); })).join('\n');
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + out], { type: 'text/csv;charset=utf-8' })); a.download = 'calendrier-avent-2026-prospectes.csv'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   };
+
+  // ── Onglet Envoyer les mails (invitation + remerciement) ───────────────────────────────────────
+  // Rien ne part tout seul : chaque envoi se déclenche par un clic, avec confirmation, journal anti-doublon et arrêt possible.
+  var MM = 'dash_avent2026/mails';
+  var AV_MAIL_DEF = {
+    invit: {
+      sujet: '{{prenom}}, 24 jours pour souffler avant Noël',
+      corps: [
+        'Bonjour {{prenom}},',
+        'Décembre arrive, et avec lui la liste qui ne finit jamais : les cadeaux, les repas, les enfants, les invitations. Et toi, dans tout ça ?',
+        'Cette année, j’ai préparé quelque chose pour toi : le calendrier de l’Avent des mamans.',
+        'Une case par jour, du 1er au 24 décembre. Chaque jour, un petit moment à vivre en quelques minutes pour bouger, respirer, mieux manger et alléger ta tête.',
+        'Ce que tu y trouves :\n• une case par jour, qui s’ouvre à sa date ;\n• des vidéos et des petits rituels pensés pour les mamans ;\n• un rendez-vous bilan avec moi, offert, autour du {{jour_bilan}} décembre ;\n• trois essais offerts de mes applis ;\n• le 24, mon cadeau de Noël : {{reduc}} € de réduction sur ton premier mois de l’appli co-NAÎTRE.',
+        'Le tout pour {{prix}} €, une seule fois. Même pas 1 € par jour.',
+        'Clique ici pour prendre ton calendrier :\n{{lien_avent}}',
+        'Tu peux aussi l’offrir à une amie : le bouton est dans le calendrier.',
+        'À très vite,',
+        'Anaïs'
+      ].join('\n\n')
+    },
+    merci: {
+      sujet: 'Merci {{prenom}}, voici ton calendrier de l’Avent',
+      corps: [
+        'Bonjour {{prenom}},',
+        'Merci ! Ton paiement est bien reçu et ton calendrier t’attend.',
+        'Ouvre ton calendrier :\n{{lien_avent_ouvrir}}',
+        'Entre l’adresse mail utilisée pour le paiement ({{email}}) et ton code d’accès personnel :\n{{code}}',
+        'Les cases s’ouvrent une par jour à partir du {{debut_txt}}. Tu peux revenir quand tu veux : les cases déjà ouvertes restent là. Ton code fonctionne sur un seul appareil ; si tu changes de téléphone, écris-moi et je libère l’ancien.',
+        'Une dernière chose, importante : enregistre mon numéro de téléphone dans tes contacts.\n{{whatsapp}}\nC’est indispensable pour que tu sois redirigée vers le groupe WhatsApp du calendrier de l’Avent, où on partage les cases du jour. Sans mon numéro dans tes contacts, WhatsApp ne pourra pas te rediriger vers le groupe.',
+        'Si tu as une question, réponds simplement à ce mail.',
+        'Tu peux aussi offrir le calendrier à une amie : le bouton est dans ton calendrier.',
+        'À très vite,',
+        'Anaïs'
+      ].join('\n\n')
+    }
+  };
+  var AV_MAIL_NOTE = 'Tu ne souhaites plus recevoir mes messages ? Réponds simplement « stop » à cet e-mail et je te retire de ma liste.';
+  AV.mm = { ready: false, loading: false, err: '', hl: {}, leads: {}, tpl: {}, log: {}, stop: {}, seg: { prosp: true, clie: false }, which: 'invit', draft: {}, run: null, prev: false, chk: null };
+
+  function avMmLoad() {
+    var m = AV.mm; if (m.loading || m.ready || !dashFbDB) return; m.loading = true; m.err = '';
+    var need = !(typeof ACQ_MAIL === 'object' && ACQ_MAIL && ACQ_MAIL.ejs && ACQ_MAIL.ejs.pub);
+    Promise.all([R('acquisition/contacts_hl').once('value'), R('acquisition/leads').once('value'), R(MM + '/tpl').once('value'), R(MM + '/log').once('value'), R(MM + '/stop').once('value'), need ? R('acquisition/emails').once('value') : Promise.resolve(null)])
+      .then(function (r) {
+        m.hl = r[0].val() || {}; m.leads = r[1].val() || {}; m.tpl = r[2].val() || {}; m.log = r[3].val() || {}; m.stop = r[4].val() || {};
+        if (r[5]) { try { ACQ_MAIL = r[5].val() || {}; } catch (e) {} }
+        m.ready = true; m.loading = false; if (!AV.secLoaded) avLoadSecure(); avMmDraw();
+      })
+      .catch(function (e) { m.loading = false; m.err = (e && e.message) || 'lecture impossible'; avMmDraw(); });
+  }
+  function avMmDraw() { if (AV.tab !== 'mails') return; var c = $a('avBody'); if (c) c.innerHTML = avMails(); }
+  function avMmPrenom(nom) {
+    var t = String(nom || '').trim().split(/[\s,;]+/)[0] || '';
+    if (!/^[A-Za-zÀ-ÿ'’\-]{2,}$/.test(t)) return '';
+    return t.toLowerCase().replace(/(^|[-'’])([a-zà-ÿ])/g, function (x, a, b) { return a + b.toUpperCase(); });
+  }
+  function avMmDebutTxt() { var d = String(cfg().debut || '2026-12-01').split('-'), t = new Date(+d[0], (+d[1] || 12) - 1, +d[2] || 1).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }); return t.replace(/^1 /, '1er '); }
+  function avMmTpl(w) {
+    var m = AV.mm, d = m.draft[w]; if (d) return d;
+    var t = m.tpl[w], df = AV_MAIL_DEF[w];
+    return { sujet: (t && t.sujet != null) ? t.sujet : df.sujet, corps: (t && t.corps != null) ? t.corps : df.corps };
+  }
+  // remplit {{prenom}}, {{prix}}… mais laisse les {{lien_…}} : ils deviennent de vrais boutons dans le mail
+  function avMmFill(s, v) {
+    return String(s || '').replace(/\{\{(\w+)\}\}/g, function (x, k) { return /^lien_/.test(k) ? x : (v[k] == null ? '' : v[k]); }).replace(/[ \t]+,/g, ',').replace(/^[ \t]*,[ \t]*/, '').replace(/[ \t]{2,}/g, ' ');
+  }
+  function avMmVars(w, r) {
+    var c = cfg(), pre = avMmPrenom(r.nom), v = { prenom: pre, nom: r.nom || '', email: r.email };
+    var src = w === 'invit' ? (r.kind === 'c' ? 'anciennes' : 'mail') : 'merci';
+    var url = PAGE + '?s=' + src + (pre ? '&prenom=' + encodeURIComponent(pre) : '') + '&email=' + encodeURIComponent(r.email);
+    v.lien_avent = url; v.lien_avent_ouvrir = url;
+    v.prix = c.prix || '19,90'; v.reduc = c.promoMontant || '89'; v.jour_bilan = String(c.rdvJour || 5); v.debut_txt = avMmDebutTxt();
+    v.whatsapp = c.whatsappTel || ''; v.code = r.code || '';
+    v.banner_img = PAGE.replace(/avent\.html$/, 'avent_visuel.jpg'); v.banner_link = url; v.banner_alt = 'Calendrier de l’Avent des mamans co-NAÎTRE';
+    v.footer_note = w === 'invit' ? AV_MAIL_NOTE : '';
+    return v;
+  }
+  function avMmBuildMail(w, r) {
+    var t = avMmTpl(w), v = avMmVars(w, r), sujet = avMmFill(t.sujet, v), corps = avMmFill(t.corps, v);
+    return { v: v, sujet: sujet, corps: corps, html: acqMailPost(acqMailBranded(corps, v, sujet), v) };
+  }
+  // Les gens qu'on peut écrire : contacts HighLevel, prospectes des tunnels, dossier du calendrier. Une seule fois chacune.
+  function avMmBuild() {
+    var m = AV.mm, map = {}, bad = 0, DND = /d[ée]sabonn|unsub|\bdnd\b|\bstop\b|ne pas (contacter|d[ée]ranger)|opt.?out/i;
+    function add(email, nom, kind, tags) {
+      var e = String(email || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) { if (e) bad++; return; }
+      var k = ekey(e), x = map[k] || (map[k] = { k: k, email: e, nom: '', kind: 'p', dnd: false });
+      if (!x.nom && nom) x.nom = nom; if (kind === 'c') x.kind = 'c';
+      (tags || []).forEach(function (t) { if (DND.test(String(t))) x.dnd = true; });
+    }
+    Object.keys(m.hl).forEach(function (id) { var d = m.hl[id] || {}; add(d.email, d.nom, (d.type === 'cliente' || d.type === 'adherente') ? 'c' : 'p', d.tags); });
+    Object.keys(m.leads).forEach(function (id) { var d = m.leads[id] || {}; add(d.email, d.nom, (d.status === 'paye' || d.status === 'converti') ? 'c' : 'p', []); });
+    Object.keys(AV.prospects || {}).forEach(function (k) { var d = AV.prospects[k] || {}; add(d.email, d.prenom, 'p', []); });
+    return { list: Object.keys(map).map(function (k) { return map[k]; }), bad: bad };
+  }
+  function avMmPlan(w) {
+    var m = AV.mm, o = { todo: [], sent: 0, paid: 0, stop: 0, seg: 0, nocode: [], total: 0, bad: 0 };
+    if (w === 'invit') {
+      var b = avMmBuild(), paidSet = {}; o.total = b.list.length; o.bad = b.bad;
+      Object.keys(AV.prospects || {}).forEach(function (k) { var d = AV.prospects[k] || {}; if (d.paye === true && d.email) paidSet[ekey(String(d.email).toLowerCase())] = 1; });
+      var ach0 = ((AV.sec || {}).achats) || {}; Object.keys(ach0).forEach(function (id) { var a = ach0[id] || {}; if (a.email && a.type !== 'cadeau') paidSet[ekey(String(a.email).toLowerCase())] = 1; });
+      b.list.forEach(function (r) {
+        if (r.kind === 'c' ? !m.seg.clie : !m.seg.prosp) { o.seg++; return; }
+        if (m.stop[r.k] || r.dnd) { o.stop++; return; }
+        if ((m.log[r.k] || {}).invit) { o.sent++; return; }
+        if (paidSet[r.k]) { o.paid++; return; }
+        o.todo.push(r);
+      });
+      o.todo.sort(function (a, b2) { return a.email < b2.email ? -1 : 1; });
+      return o;
+    }
+    var map = {}, ach = ((AV.sec || {}).achats) || {};
+    Object.keys(AV.prospects || {}).forEach(function (k) { var d = AV.prospects[k] || {}; if (d.paye === true && d.via !== 'cadeau' && d.email) map[ekey(d.email)] = { k: ekey(d.email), email: String(d.email).toLowerCase(), nom: d.prenom || '', code: '' }; });
+    Object.keys(ach).forEach(function (id) {
+      var a = ach[id] || {}; if (!a.email || a.type === 'cadeau') return; var k = ekey(a.email), x = map[k] || (map[k] = { k: k, email: String(a.email).toLowerCase(), nom: a.nom || '', code: '' });
+      if (!x.nom && a.nom) x.nom = a.nom; if (a.code && (!x.code || String(a.createdAt || '') > String(x._at || ''))) { x.code = a.code; x._at = a.createdAt; }
+    });
+    var all = Object.keys(map).map(function (k) { return map[k]; }); o.total = all.length;
+    all.forEach(function (r) {
+      if (m.stop[r.k]) { o.stop++; return; }
+      if ((m.log[r.k] || {}).merci) { o.sent++; return; }
+      if (!r.code) { o.nocode.push(r); return; }
+      o.todo.push(r);
+    });
+    return o;
+  }
+  function avGenCode() { var al = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', b = crypto.getRandomValues(new Uint8Array(10)), c = '', i; for (i = 0; i < 10; i++) c += al[b[i] % al.length]; return c.slice(0, 5) + '-' + c.slice(5); }
+  window.avMmMakeCodes = function () {
+    var pl = avMmPlan('merci'), rows = pl.nocode; if (!rows.length) return;
+    if (!window.confirm('Créer un code d’accès pour ' + rows.length + ' maman(s) qui ont payé mais n’en ont pas encore ?')) return;
+    var upd = {}, now = Date.now(), mx = parseInt((AV.sec && AV.sec.config && AV.sec.config.maxCalendrier), 10) || 1;
+    Promise.all(rows.map(function (r, i) {
+      var c = avGenCode(), id = 'manuel_' + now.toString(36) + i;
+      return secHash(c).then(function (h) { upd['avent_secure/achats/' + id] = { type: 'achat', manuel: true, nom: r.nom || '', email: r.email, code: c, createdAt: new Date().toISOString(), max: mx }; upd['avent_secure/codes/' + h] = id; });
+    })).then(function () { return dashFbDB.ref().update(upd); })
+      .then(function () { showToast('✅ ' + rows.length + ' code(s) créé(s)'); AV.secLoaded = false; AV.sec = null; return R('avent_secure').once('value'); })
+      .then(function (sn) { AV.sec = sn.val() || {}; AV.secLoaded = true; avMmDraw(); })
+      .catch(function (e) { alert('Erreur : ' + ((e && e.message) || 'inconnue')); });
+  };
+  function avMmMe() { var e = (typeof ACQ_MAIL === 'object' && ACQ_MAIL && ACQ_MAIL.ejs) || {}; return e.coachEmail || e.replyTo || cfg().contactMail || ''; }
+  function avMmSendOne(w, r) {
+    var ref = R(MM + '/log/' + r.k + '/' + w), x = avMmBuildMail(w, r), at = new Date().toISOString();
+    return ref.transaction(function (c) { return c ? undefined : at; }).then(function (res) {
+      if (!res.committed) return 'déjà';
+      return acqMailRaw(r.email, x.sujet, x.corps, x.v).then(function () { var l = AV.mm.log; l[r.k] = l[r.k] || {}; l[r.k][w] = at; return 'ok'; }).catch(function (e) { try { ref.remove(); } catch (e2) {} throw e; });
+    });
+  }
+  window.avMmSend = function (w) {
+    var m = AV.mm; if (m.run && m.run.on) return;
+    var e = (typeof ACQ_MAIL === 'object' && ACQ_MAIL && ACQ_MAIL.ejs) || {};
+    if (!e.pub || !e.service || !e.template) { alert('L’envoi par e-mail n’est pas encore branché (EmailJS). Va dans « E-mails automatiques » pour le brancher une fois.'); return; }
+    var pl = avMmPlan(w), n = Math.min(pl.todo.length, parseInt(val('avMmMax'), 10) || pl.todo.length);
+    if (!n) { showToast('Personne à qui envoyer pour l’instant'); return; }
+    if (w === 'merci' && !cfg().whatsappTel) { alert('Renseigne d’abord ton numéro WhatsApp (onglet Réglages) : il est dans le mail de remerciement.'); return; }
+    if (w === 'invit' && !cfg().lienPaiement) { if (!window.confirm('Le lien de paiement Stripe n’est pas encore enregistré (onglet Réglages). Les mamans ne pourraient pas payer. Envoyer quand même ?')) return; }
+    if (!window.confirm((w === 'invit' ? 'Envoyer l’invitation à ' : 'Envoyer le remerciement à ') + n + ' personne(s) ?\n\nLes mails partent un par un, depuis ton adresse. Tu peux arrêter à tout moment, et ceux déjà envoyés ne seront jamais renvoyés.')) return;
+    var list = pl.todo.slice(0, n), i = 0, run = m.run = { on: true, w: w, total: n, done: 0, fail: 0, errs: [], strike: 0, stop: false, last: '' };
+    avMmDraw();
+    (function next() {
+      if (run.stop || i >= list.length) { run.on = false; avMmDraw(); showToast(run.done + ' mail(s) envoyé(s)' + (run.fail ? ', ' + run.fail + ' en erreur' : '')); return; }
+      var r = list[i++]; run.last = r.email;
+      avMmSendOne(w, r).then(function () { run.done++; run.strike = 0; })
+        .catch(function (er) { var t = (er && er.message) || String(er); run.fail++; run.strike++; run.errs.push(r.email + ' : ' + t.slice(0, 140)); if (run.strike >= 3 || /quota|limit|429|too many/i.test(t)) run.stop = true; })
+        .then(function () { avMmProg(); setTimeout(next, 1200); });
+    })();
+  };
+  function avMmProg() { var r = AV.mm.run, el = $a('avMmProg'); if (!r || !el) return; el.innerHTML = avMmProgHtml(r); }
+  function avMmProgHtml(r) {
+    var pc = r.total ? Math.round(100 * (r.done + r.fail) / r.total) : 0;
+    return '<div style="height:10px;background:#EFE9D8;border-radius:6px;overflow:hidden;margin:8px 0"><div style="height:10px;width:' + pc + '%;background:#3F5D46"></div></div>'
+      + '<p class="avs"><b>' + r.done + '</b> envoyé(s) sur ' + r.total + (r.fail ? ' · <b style="color:#B23B3B">' + r.fail + ' en erreur</b>' : '') + (r.on ? ' · en cours : ' + esc(r.last || '') + ' (garde cet onglet ouvert)' : (r.stop && r.fail ? ' · arrêté' : ' · terminé')) + '</p>'
+      + (r.errs.length ? '<p class="avs" style="color:#B23B3B">' + r.errs.slice(-4).map(esc).join('<br>') + (r.stop && r.fail ? '<br>Envoi arrêté : vérifie ta connexion EmailJS (et le quota gratuit de 200 mails par mois), puis relance : personne ne recevra deux fois le même mail.' : '') + '</p>' : '')
+      + (r.on ? '<div class="avrow">' + btn('⏹ Arrêter', 'avMmStop()', 'line') + '</div>' : '');
+  }
+  window.avMmStop = function () { if (AV.mm.run) AV.mm.run.stop = true; };
+  window.avMmWhich = function (w) { AV.mm.which = w; AV.mm.prev = false; avMmDraw(); };
+  window.avMmSeg = function (k, on) { AV.mm.seg[k] = !!on; avMmDraw(); };
+  window.avMmEdit = function () { var w = AV.mm.which; AV.mm.draft[w] = { sujet: val('avMmS'), corps: ($a('avMmC') || {}).value || '' }; };
+  window.avMmSaveTpl = function () {
+    var w = AV.mm.which; avMmEdit(); var d = AV.mm.draft[w];
+    R(MM + '/tpl/' + w).set({ sujet: d.sujet, corps: d.corps }).then(function () { AV.mm.tpl[w] = { sujet: d.sujet, corps: d.corps }; delete AV.mm.draft[w]; showToast('✅ Texte enregistré'); avMmDraw(); }).catch(function (e) { alert('Erreur : ' + ((e && e.message) || 'inconnue')); });
+  };
+  window.avMmReset = function () { var w = AV.mm.which; if (!window.confirm('Remettre le texte proposé ? Tes modifications seront perdues.')) return; R(MM + '/tpl/' + w).remove().then(function () { delete AV.mm.tpl[w]; delete AV.mm.draft[w]; avMmDraw(); }); };
+  window.avMmPrev = function () { avMmEdit(); AV.mm.prev = !AV.mm.prev; avMmDraw(); };
+  window.avMmTest = function () {
+    avMmEdit(); var w = AV.mm.which, to = avMmMe();
+    if (!to) { alert('Indique ton adresse mail de contact dans Réglages, ou dans « E-mails automatiques », pour recevoir le test.'); return; }
+    var x = avMmBuildMail(w, avMmSample(w));
+    acqMailRaw(to, '[TEST] ' + x.sujet, x.corps, x.v).then(function () { showToast('✉️ Test envoyé à ' + to); }).catch(function (e) { alert('Le test a échoué : ' + ((e && e.message) || 'erreur')); });
+  };
+  function avMmSample(w) { return { k: 'test', email: avMmMe() || 'maman@exemple.fr', nom: 'Camille', kind: 'p', code: 'K7M2P-9XQ4R' }; }
+  window.avMmCopyAddr = function () { var pl = avMmPlan(AV.mm.which), a = pl.todo.map(function (r) { return r.email; }); if (!a.length) return; copyTxt(a.join(', '), '📋 ' + a.length + ' adresses copiées (à coller en Cci)'); };
+  window.avMmMarkSent = function () {
+    var w = AV.mm.which, pl = avMmPlan(w); if (!pl.todo.length) return;
+    if (!window.confirm('Marquer ces ' + pl.todo.length + ' personnes comme « déjà écrit » (si tu leur as envoyé le mail autrement, par exemple avec Gmail) ? Elles n’apparaîtront plus dans la liste à envoyer.')) return;
+    var upd = {}, at = new Date().toISOString(); pl.todo.forEach(function (r) { upd[r.k + '/' + w] = at; });
+    R(MM + '/log').update(upd).then(function () { pl.todo.forEach(function (r) { AV.mm.log[r.k] = AV.mm.log[r.k] || {}; AV.mm.log[r.k][w] = at; }); showToast('✅ Noté'); avMmDraw(); });
+  };
+  window.avMmStopAdd = function () {
+    var a = (val('avMmStopT')).split(/[\s,;]+/).map(function (x) { return x.trim().toLowerCase(); }).filter(function (x) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(x); });
+    if (!a.length) { alert('Aucune adresse valide.'); return; }
+    var upd = {}; a.forEach(function (e) { upd[ekey(e)] = e; });
+    R(MM + '/stop').update(upd).then(function () { Object.keys(upd).forEach(function (k) { AV.mm.stop[k] = upd[k]; }); showToast('✅ ' + a.length + ' adresse(s) ne recevront plus rien'); avMmDraw(); });
+  };
+  window.avMmStopDel = function (k) { R(MM + '/stop/' + k).remove().then(function () { delete AV.mm.stop[k]; avMmDraw(); }); };
+  window.avMmCheck = function () {
+    var m = AV.mm; m.chk = { page: '…', img: '…' }; avMmDraw();
+    fetch(PAGE + '?v=' + Date.now(), { cache: 'no-store' }).then(function (r) { m.chk.page = r.ok ? 'ok' : 'non'; }).catch(function () { m.chk.page = 'non'; }).then(function () { avMmDraw(); });
+    var im = new Image(); im.onload = function () { m.chk.img = 'ok'; avMmDraw(); }; im.onerror = function () { m.chk.img = 'non'; avMmDraw(); }; im.src = PAGE.replace(/avent\.html$/, 'avent_visuel.jpg') + '?v=' + Date.now();
+  };
+  function avMails() {
+    var m = AV.mm; if (!dashFbDB) return '<p class="avs">Connexion cloud indisponible.</p>';
+    if (!m.ready) { avMmLoad(); return '<div class="avcard"><p class="avs">' + (m.err ? '⚠️ Lecture impossible : ' + esc(m.err) + '. ' + btn('Réessayer', 'AV.mm.loading=false;avMmLoad()', 'main') : 'Chargement de tes contacts…') + '</p></div>'; }
+    var c = cfg(), w = m.which, e = (typeof ACQ_MAIL === 'object' && ACQ_MAIL && ACQ_MAIL.ejs) || {}, ejsOk = !!(e.pub && e.service && e.template);
+    var auto = c.ouvertureAuto ? Date.parse(c.ouvertureAuto) : NaN, ouvert = c.publie === true || (!isNaN(auto) && Date.now() >= auto), prog = !isNaN(auto) && Date.now() < auto && c.publie !== true;
+    var ok = function (b, t, bad) { return '<li style="margin:3px 0">' + (b ? '✅ ' : (bad || '⚠️ ')) + t + '</li>'; };
+    var h = '<div class="avcard"><h3>Avant d’envoyer : ta liste de contrôle</h3><ul style="list-style:none;padding:0;margin:0;font-size:13.5px">'
+      + ok(ejsOk, ejsOk ? 'L’envoi des e-mails est branché (EmailJS).' : 'L’envoi des e-mails n’est pas branché : va dans « E-mails automatiques » (une seule fois).')
+      + ok(!!c.lienPaiement, c.lienPaiement ? 'Le lien de paiement Stripe est enregistré.' : 'Le lien de paiement Stripe manque (onglet Réglages).')
+      + ok(!!c.whatsappTel, c.whatsappTel ? 'Ton numéro WhatsApp est enregistré (' + esc(c.whatsappTel) + ').' : 'Ton numéro WhatsApp manque (onglet Réglages) : il est dans le mail de remerciement.')
+      + ok(ouvert || prog, ouvert ? 'Le calendrier est ouvert aux ventes.' : prog ? 'Ouverture programmée : ' + esc(new Date(auto).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })) + '.' : 'Le calendrier est encore fermé : ouvre-le (en haut de l’onglet) ou programme son ouverture avant d’envoyer.')
+      + '<li style="margin:3px 0">' + (m.chk ? (m.chk.page === 'ok' ? '✅ La page avent.html est en ligne. ' : m.chk.page === 'non' ? '⚠️ La page avent.html n’est pas encore en ligne : publie-la sur GitHub. ' : '… ') + (m.chk.img === 'ok' ? '✅ Le visuel est en ligne.' : m.chk.img === 'non' ? '⚠️ Le visuel avent_visuel.jpg n’est pas encore en ligne (il s’affichera en haut du mail).' : '…') : '🔎 Page et visuel en ligne ? ') + ' ' + btn('Vérifier', 'avMmCheck()', 'line') + '</li>'
+      + '</ul><p class="avs" style="margin-top:8px">Rien ne part tout seul : chaque envoi se déclenche par ton clic, après confirmation.</p></div>';
+    h += '<div class="avrow" style="margin:6px 0 10px">' + btn('1 · Invitation (lancement)', 'avMmWhich(\'invit\')', w === 'invit' ? 'main' : '') + btn('2 · Remerciement après paiement', 'avMmWhich(\'merci\')', w === 'merci' ? 'main' : '') + '</div>';
+    var pl = avMmPlan(w), t = avMmTpl(w), nMax = pl.todo.length;
+    h += '<div class="avcard"><h3>' + (w === 'invit' ? 'À qui écrire ?' : 'Qui a payé ?') + '</h3>';
+    if (w === 'invit') {
+      h += '<label style="display:flex;gap:8px;align-items:center;font-size:13.5px;margin:4px 0"><input type="checkbox"' + (m.seg.prosp ? ' checked' : '') + ' onchange="avMmSeg(\'prosp\',this.checked)"> Mes prospectes (contacts HighLevel, tunnels, dossier du calendrier)</label>'
+        + '<label style="display:flex;gap:8px;align-items:center;font-size:13.5px;margin:4px 0"><input type="checkbox"' + (m.seg.clie ? ' checked' : '') + ' onchange="avMmSeg(\'clie\',this.checked)"> Mes anciennes clientes et adhérentes <span class="avs">(à cocher seulement si ce ne sont pas des clientes actuelles, qui ont déjà leur propre calendrier)</span></label>';
+    }
+    h += '<div class="avstats" style="margin-top:10px"><div><b>' + nMax + '</b><span>à écrire maintenant</span></div><div><b>' + pl.sent + '</b><span>déjà reçu ce mail</span></div>'
+      + (w === 'invit' ? '<div><b>' + pl.paid + '</b><span>ont déjà payé</span></div>' : '<div><b>' + pl.nocode.length + '</b><span>sans code d’accès</span></div>') + '<div><b>' + pl.stop + '</b><span>désinscrites</span></div></div>';
+    if (w === 'invit') h += '<p class="avs">' + pl.total + ' adresses valides trouvées au total' + (pl.seg ? ', dont ' + pl.seg + ' non retenues (type de contact décoché)' : '') + (pl.bad ? ' · ' + pl.bad + ' adresse(s) invalide(s) ignorée(s)' : '') + '. Chaque adresse n’apparaît qu’une fois, même si elle est dans plusieurs listes.</p>';
+    else {
+      h += '<p class="avs">Ce mail donne le lien, le code d’accès personnel et la consigne pour le groupe WhatsApp. Il part vers les mamans marquées « payées » (paiement Stripe ou ajout manuel) qui ne l’ont pas encore reçu.</p>';
+      if (pl.nocode.length) h += '<p class="avs" style="color:#8a4a2a"><b>' + pl.nocode.length + ' maman(s) ont payé mais n’ont pas de code</b> (' + esc(pl.nocode.slice(0, 3).map(function (r) { return r.email; }).join(', ')) + (pl.nocode.length > 3 ? '…' : '') + ').</p><div class="avrow">' + btn('🔑 Créer les codes manquants', 'avMmMakeCodes()', 'main') + '</div>';
+      if (!AV.secLoaded) h += '<p class="avs">Chargement des codes d’accès…</p>';
+    }
+    h += '</div>';
+    h += '<div class="avcard"><h3>Le message</h3><p class="avs">Tu peux écrire {{prenom}}, {{prix}}, {{reduc}}' + (w === 'merci' ? ', {{code}}, {{whatsapp}}, {{debut_txt}}' : ', {{jour_bilan}}') + ' : ils se remplissent tout seuls. La ligne {{' + (w === 'invit' ? 'lien_avent' : 'lien_avent_ouvrir') + '}} devient un bouton vert' + (w === 'invit' ? ' ; le visuel du calendrier s’affiche en haut du mail et une phrase de désinscription en bas' : ' ; le visuel du calendrier s’affiche en haut du mail') + '.</p>'
+      + '<label class="avf"><span>Objet</span><input type="text" id="avMmS" value="' + esc(t.sujet) + '" oninput="avMmEdit()"></label>'
+      + '<label class="avf" style="margin-top:8px"><span>Texte du mail</span><textarea id="avMmC" rows="16" oninput="avMmEdit()" style="width:100%;box-sizing:border-box;padding:9px;border:1.5px solid #E2DCC8;border-radius:8px;font-family:inherit;font-size:13.5px;line-height:1.5">' + esc(t.corps) + '</textarea></label>'
+      + '<div class="avrow" style="margin-top:8px">' + btn('💾 Enregistrer le texte', 'avMmSaveTpl()', 'main') + btn(m.prev ? 'Masquer l’aperçu' : '👁 Voir l’aperçu', 'avMmPrev()') + btn('✉️ M’envoyer un test' + (avMmMe() ? ' (' + esc(avMmMe()) + ')' : ''), 'avMmTest()') + btn('Remettre le texte proposé', 'avMmReset()', 'line') + '</div>';
+    if (m.prev) { var x = avMmBuildMail(w, avMmSample(w)); h += '<p class="avs" style="margin-top:10px"><b>Objet :</b> ' + esc(x.sujet) + '</p><iframe id="avMmFrame" title="Aperçu du mail" style="width:100%;max-width:640px;height:760px;border:1px solid #E2DCC8;border-radius:12px;background:#fff" srcdoc="' + esc(x.html) + '"></iframe>'; }
+    h += '</div>';
+    var r = m.run;
+    h += '<div class="avcard"><h3>Envoyer</h3>';
+    if (!nMax && !(r && r.on)) h += '<p class="avs">' + (w === 'invit' ? 'Personne à qui écrire pour l’instant : tout le monde a déjà reçu ce mail, ou a déjà payé.' : 'Aucun remerciement en attente.') + '</p>';
+    else {
+      h += '<p class="avs">Ton forfait gratuit EmailJS permet environ <b>200 e-mails par mois</b> : compte-les avant de lancer un gros envoi. Pour une première fois, commence par un petit paquet.</p>'
+        + '<div class="avrow" style="align-items:flex-end"><label class="avf" style="max-width:220px"><span>Combien envoyer maintenant ?</span><input type="text" id="avMmMax" value="' + Math.min(nMax, 150) + '"></label>' + btn('📨 Envoyer maintenant', 'avMmSend(\'' + w + '\')', 'main') + '</div>'
+        + '<p class="avs" style="margin-top:8px">Les mails partent un par un (environ 1 par seconde), depuis ton adresse. Garde cet onglet ouvert pendant l’envoi ; si tu le fermes, relance simplement : personne ne reçoit deux fois le même mail.</p>';
+    }
+    h += '<div id="avMmProg">' + (r ? avMmProgHtml(r) : '') + '</div>';
+    if (nMax) h += '<p class="avs" style="margin-top:10px"><b>Autre façon de faire (Gmail) :</b></p><div class="avrow">' + btn('📋 Copier les ' + nMax + ' adresses (Cci)', 'avMmCopyAddr()', 'line') + btn('✅ Je les ai écrit autrement : les marquer', 'avMmMarkSent()', 'line') + '</div>';
+    h += '</div>';
+    var sk = Object.keys(m.stop);
+    h += '<div class="avcard"><h3>Celles qui ne veulent plus de mails</h3><p class="avs">Si une maman répond « stop » ou se désabonne, colle son adresse ici : elle ne recevra plus jamais rien de ces envois. (Les contacts HighLevel étiquetés « désabonné » ou « DND » sont déjà exclus automatiquement.)</p>'
+      + '<div class="avrow"><input type="text" id="avMmStopT" placeholder="adresse@mail.fr" style="flex:1;min-width:200px;padding:9px 10px;border:1.5px solid #E2DCC8;border-radius:8px">' + btn('Ajouter', 'avMmStopAdd()') + '</div>'
+      + (sk.length ? '<p class="avs" style="margin-top:8px">' + sk.slice(0, 40).map(function (k) { return esc(String(m.stop[k] === true ? k : m.stop[k])) + ' <a href="#" onclick="avMmStopDel(\'' + k.replace(/'/g, '') + '\');return false" style="color:#B23B3B">retirer</a>'; }).join(' · ') + (sk.length > 40 ? ' … (' + sk.length + ' au total)' : '') + '</p>' : '')
+      + '</div>';
+    return h;
+  }
+
+  window.AV_DBG = { AV: AV, plan: avMmPlan, mail: avMmBuildMail };
 
   // ── Onglet Cadeaux ─────────────────────────────────────────────────────────────────────────────
   function avCadeaux() {
@@ -36552,7 +36883,7 @@ getH().then(function(h){CUR=h;});
     }
     return '<div class="dm-it"><div class="dm-tx" role="button" tabindex="0" title="Cliquer pour modifier" onclick="dmEdit(\'' + id + '\')" onkeydown="if(event.key===\'Enter\'){dmEdit(\'' + id + '\')}">' + esc(it.text) + '</div>' +
       '<button type="button" class="dm-ic" title="Déplacer vers un autre espace" aria-label="Déplacer vers un autre espace" onclick="dmMenu(event,\'mv\',\'' + id + '\')">⇄</button>' +
-      '<button type="button" class="dm-ic" title="Envoyer dans mes tâches (perso ou pro) ou dans Mon Histoire" aria-label="Envoyer dans mes tâches ou dans Mon Histoire" onclick="dmMenu(event,\'send\',\'' + id + '\')">➡️</button>' +
+      '<button type="button" class="dm-ic" title="Envoyer dans mes tâches du jour, mes listes ou Mon Histoire" aria-label="Envoyer dans mes tâches ou dans Mon Histoire" onclick="dmMenu(event,\'send\',\'' + id + '\')">➡️</button>' +
       '<button type="button" class="dm-ic" title="Supprimer" aria-label="Supprimer la note" onclick="dmDel(\'' + id + '\')">🗑</button></div>';
   }
   function zoneHTML() {
@@ -36599,7 +36930,8 @@ getH().then(function(h){CUR=h;});
       h += '<div class="dm-pt">Déplacer vers…</div>';
       ZONES.forEach(function (z) { if (z.id !== d.items[i].zone) h += '<button type="button" role="menuitem" onclick="dmMove(\'' + id + '\',\'' + z.id + '\')">' + z.n + '. ' + z.t + '</button>'; });
     } else {
-      h += '<div class="dm-pt">Envoyer dans mes tâches</div><button type="button" role="menuitem" onclick="dmSend(\'' + id + '\',\'perso\')">🏡 Tâches perso</button>';
+      h += '<div class="dm-pt">Mes tâches du jour (page Aujourd’hui)</div><button type="button" role="menuitem" onclick="dmSendDay(\'' + id + '\',0)">✅ Aujourd’hui</button><button type="button" role="menuitem" onclick="dmSendDay(\'' + id + '\',1)">✅ Demain</button>';
+      h += '<div class="dm-pt">Ou dans une liste</div><button type="button" role="menuitem" onclick="dmSend(\'' + id + '\',\'perso\')">🏡 Tâches perso (onglet Perso)</button>';
       POLES.forEach(function (p) { h += '<button type="button" role="menuitem" onclick="dmSend(\'' + id + '\',\'pro\',\'' + p + '\')">🏢 Mes priorités pro · ' + p + '</button>'; });
       h += '<div class="dm-pt">Envoyer dans Mon Histoire (Perso)</div>';
       [['idee', '💡 Idée'], ['souvenir', '🧠 Souvenir'], ['phrase', '✨ Phrase'], ['question', '❓ Question']].forEach(function (t) { h += '<button type="button" role="menuitem" onclick="dmSendHist(\'' + id + '\',\'' + t[0] + '\')">📖 Mes idées · ' + t[1] + '</button>'; });
@@ -36634,6 +36966,21 @@ getH().then(function(h){CUR=h;});
         if (typeof savePriorities === 'function') savePriorities(b); else localStorage.setItem('sfm_priorities', JSON.stringify(b));
         try { if (typeof renderPriorities === 'function') renderPriorities(); } catch (e) {}
       }
+      var d2 = load(); d2.items.splice(Math.min(i, d2.items.length), 0, gone); save(d2); renderZones(); updateCount();
+    });
+  };
+
+  // ── Envoyer une note dans « Mes tâches du jour » (Aujourd'hui) : aujourd'hui (0) ou demain (1) ──
+  window.dmSendDay = function (id, off) {
+    closePop(); var d = load(), i = find(d, id); if (i < 0) return;
+    if (typeof getDailyTasksFor !== 'function' || typeof saveDailyTasksFor !== 'function' || typeof dailyOffsetDateKey !== 'function') { toast('Les tâches du jour ne sont pas disponibles pour le moment : recharge la page.'); return; }
+    var it = d.items[i], k = dailyOffsetDateKey(off), mid = 'dm' + Date.now(), lbl = off === 1 ? 'demain' : 'aujourd’hui';
+    var l = getDailyTasksFor(k); l.push({ text: it.text, done: false, fromDecharge: mid }); saveDailyTasksFor(k, l);
+    try { if (typeof renderDailyTasks === 'function') renderDailyTasks(); } catch (e) {}
+    var gone = d.items.splice(i, 1)[0]; save(d); renderZones(); updateCount();
+    toast('✅ Envoyé dans « Mes tâches du jour » (' + lbl + ')', 'Annuler', function () {
+      saveDailyTasksFor(k, getDailyTasksFor(k).filter(function (x) { return x.fromDecharge !== mid; }));
+      try { if (typeof renderDailyTasks === 'function') renderDailyTasks(); } catch (e) {}
       var d2 = load(); d2.items.splice(Math.min(i, d2.items.length), 0, gone); save(d2); renderZones(); updateCount();
     });
   };
