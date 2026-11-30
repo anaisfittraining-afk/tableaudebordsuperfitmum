@@ -25988,7 +25988,7 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
     if (!all.length) return '';
     var tags = {}; all.forEach(function(id) { (HLC[id].tags || []).forEach(function(t) { tags[t] = (tags[t] || 0) + 1; }); });
     var nC = all.filter(function(id) { return HLC[id].type === 'cliente' || HLC[id].type === 'adherente'; }).length;
-    var out = '<details id="hliList"' + (HLI.listOpen ? ' open' : '') + ' ontoggle="HLI.listOpen=this.open" style="max-width:820px;margin-bottom:16px;background:#fff;border:1.5px solid #E2DCC8;border-radius:14px;padding:12px 16px"><summary style="cursor:pointer;font-weight:700;font-size:14px;color:#3F5D46">📇 Contacts importés (' + all.length + ') · ' + (all.length - nC) + ' prospectes · ' + nC + ' adhérentes / clientes <span style="font-weight:400;font-size:11.5px;color:#8A907F">· triés du plus récent · ' + all.filter(function(i) { return !hliTs((HLC[i] || {}).createdHL); }).length + ' sans date d\'arrivée · v31</span></summary>'
+    var out = '<details id="hliList"' + (HLI.listOpen ? ' open' : '') + ' ontoggle="HLI.listOpen=this.open" style="max-width:820px;margin-bottom:16px;background:#fff;border:1.5px solid #E2DCC8;border-radius:14px;padding:12px 16px"><summary style="cursor:pointer;font-weight:700;font-size:14px;color:#3F5D46">📇 Contacts importés (' + all.length + ') · ' + (all.length - nC) + ' prospectes · ' + nC + ' adhérentes / clientes <span style="font-weight:400;font-size:11.5px;color:#8A907F">· triés du plus récent · ' + all.filter(function(i) { return !hliTs((HLC[i] || {}).createdHL); }).length + ' sans date d\'arrivée · v36</span></summary>'
       + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:center"><input type="text" placeholder="🔍 Nom, e-mail, téléphone" value="' + esc(HLI.q) + '" oninput="HLI.q=this.value;HLI.max=60;hliRefreshList()" style="padding:8px 12px;border:1.5px solid #E2DCC8;border-radius:10px;font-size:13px;min-width:200px">'
       + '<select onchange="HLI.type=this.value;HLI.max=60;hliRefreshList()" style="padding:8px;border:1.5px solid #E2DCC8;border-radius:10px;font-size:13px"><option value="">Tous</option><option value="prospecte"' + (HLI.type === 'prospecte' ? ' selected' : '') + '>Prospectes</option><option value="adherente"' + (HLI.type === 'adherente' ? ' selected' : '') + '>Adhérentes</option><option value="cliente"' + (HLI.type === 'cliente' ? ' selected' : '') + '>Clientes</option></select>'
       + '<select onchange="HLI.tag=this.value;HLI.max=60;hliRefreshList()" style="padding:8px;border:1.5px solid #E2DCC8;border-radius:10px;font-size:13px;max-width:210px"><option value="">Toutes les étiquettes</option>' + Object.keys(tags).sort().map(function(t) { return '<option value="' + esc(t) + '"' + (HLI.tag === t ? ' selected' : '') + '>' + esc(t) + ' (' + tags[t] + ')</option>'; }).join('') + '</select>'
@@ -33515,9 +33515,9 @@ function formPageEdit(fid) {
       corps: [
         'Bonjour {{prenom}},',
         'Décembre arrive, et avec lui la liste qui ne finit jamais : les cadeaux, les repas, les enfants, les invitations. Et toi, dans tout ça ?',
-        'Cette année, j’ai préparé quelque chose pour toi : le calendrier de l’Avent des mamans.',
-        'Une case par jour, du 1er au 24 décembre. Chaque jour, un petit moment à vivre en quelques minutes pour bouger, respirer, mieux manger et alléger ta tête.',
-        'Ce que tu y trouves :\n• une case par jour, qui s’ouvre à sa date ;\n• des vidéos et des petits rituels pensés pour les mamans ;\n• un rendez-vous bilan avec moi, offert, autour du {{jour_bilan}} décembre ;\n• trois essais offerts de mes applis ;\n• le 24, mon cadeau de Noël : {{reduc}} € de réduction sur ton premier mois de l’appli co-NAÎTRE.',
+        'Cette année, j’ai préparé le calendrier de l’Avent des mamans : une case par jour, du 1er au 24 décembre.',
+        'Chaque case, c’est quelques minutes pour bouger, respirer, mieux manger et alléger ta tête. C’est aussi un avant-goût de co-NAÎTRE, mon accompagnement pour prévenir, transformer et réparer, pas à pas, à ton rythme.',
+        'Ce que contient ton calendrier :\n• une case par jour, qui s’ouvre à sa date ;\n• des vidéos et des petits rituels tirés du programme co-NAÎTRE, pensés pour les mamans ;\n• une masterclass co-NAÎTRE offerte, en direct avec moi ;\n• une séance de Pilates en direct, pour bouger avec moi depuis chez toi ;\n• trois essais offerts de mes applis (co-NAÎTRE, co-NAÎTRE son foyer, co-NAÎTRE en mouvement) ;\n• un rendez-vous bilan avec moi, offert, pour faire le point et voir ce qui te correspond ;\n• le 24, un cadeau de Noël exceptionnel, que je te garde en surprise.',
         'Le tout pour {{prix}} €, une seule fois. Même pas 1 € par jour.',
         'Clique ici pour prendre ton calendrier :\n{{lien_avent}}',
         'Tu peux aussi l’offrir à une amie : le bouton est dans le calendrier.',
@@ -33698,6 +33698,108 @@ function formPageEdit(fid) {
   };
   function avMmSample(w) { return { k: 'test', email: avMmMe() || 'maman@exemple.fr', nom: 'Camille', kind: 'p', code: 'K7M2P-9XQ4R' }; }
   window.avMmCopyAddr = function () { var pl = avMmPlan(AV.mm.which), a = pl.todo.map(function (r) { return r.email; }); if (!a.length) return; copyTxt(a.join(', '), '📋 ' + a.length + ' adresses copiées (à coller en Cci)'); };
+
+  // ── Via Alfred : la liste = les adresses d’un fichier CSV (export « opportunities » de HighLevel). On enlève les doublons,
+  //    les désinscrites, celles qui ont déjà reçu le mail ou déjà payé ; on sort un CSV + le mail ; puis on les marque « écrites ».
+  function avMmCsvParse(text) {
+    var rows = [], row = [], f = '', q = false, i, c;
+    text = String(text || '').replace(/^﻿/, '');
+    for (i = 0; i < text.length; i++) {
+      c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+      else if (c === '"') q = true;
+      else if (c === ',' || c === ';') { row.push(f); f = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(f); f = ''; if (row.length > 1 || row[0] !== '') rows.push(row); row = []; }
+      else f += c;
+    }
+    if (f !== '' || row.length) { row.push(f); rows.push(row); }
+    return rows;
+  }
+  function avMmNormH(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+  window.avMmAlfPick = function (inp) {
+    var f = inp && inp.files && inp.files[0]; if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      var rows = avMmCsvParse(rd.result), head = (rows[0] || []).map(avMmNormH), ie = -1, inm = -1, ifn = -1, iln = -1, i;
+      for (i = 0; i < head.length; i++) { if (ie < 0 && /^(adresse )?e ?mail$|^email|^courriel/.test(head[i])) ie = i; if (inm < 0 && /^(nom du contact|contact name|nom complet|full name|name)$/.test(head[i])) inm = i; if (ifn < 0 && /^(prenom|first name)$/.test(head[i])) ifn = i; if (iln < 0 && /^(nom de famille|last name)$/.test(head[i])) iln = i; }
+      if (ie < 0) { alert('Je ne trouve pas de colonne « e-mail » dans ce fichier. Est-ce bien l’export « opportunities » (ou contacts) de HighLevel ?'); return; }
+      var seen = {}, list = [], dup = 0, bad = 0;
+      rows.slice(1).forEach(function (r) {
+        var e = String(r[ie] || '').trim().toLowerCase(); if (!e) return;
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) { bad++; return; }
+        if (seen[e]) { dup++; return; } seen[e] = 1;
+        var nom = ifn >= 0 ? (String(r[ifn] || '') + ' ' + String(iln >= 0 ? r[iln] || '' : '')).trim() : String(inm >= 0 ? r[inm] || '' : '').trim();
+        list.push({ email: e, nom: nom });
+      });
+      AV.mm.alf = { name: f.name, list: list, dup: dup, bad: bad, lines: rows.length - 1 };
+      avMmDraw();
+    };
+    rd.readAsText(f);
+  };
+  window.avMmAlfClear = function () { AV.mm.alf = null; avMmDraw(); };
+  // Qui, dans le fichier, est vraiment à écrire ?
+  function avMmAlfGroup() {
+    var a = AV.mm.alf; if (!a) return null;
+    var pl = avMmPlan('invit'), todoMap = {}, o = { rows: [], sent: 0, paid: 0, stop: 0, seg: 0, inconnues: 0, file: a.list.length };
+    pl.todo.forEach(function (r) { todoMap[r.k] = r; });
+    var b = avMmBuild(), known = {}; b.list.forEach(function (r) { known[r.k] = r; });
+    var paidSet = {};
+    Object.keys(AV.prospects || {}).forEach(function (k) { var d = AV.prospects[k] || {}; if (d.paye === true && d.email) paidSet[ekey(String(d.email).toLowerCase())] = 1; });
+    var ach0 = ((AV.sec || {}).achats) || {}; Object.keys(ach0).forEach(function (id) { var x = ach0[id] || {}; if (x.email && x.type !== 'cadeau') paidSet[ekey(String(x.email).toLowerCase())] = 1; });
+    a.list.forEach(function (c) {
+      var k = ekey(c.email), kn = known[k];
+      if (todoMap[k]) { o.rows.push({ k: k, email: c.email, nom: c.nom || todoMap[k].nom }); return; }
+      if (!kn) {
+        if (AV.mm.stop[k]) { o.stop++; return; }
+        if ((AV.mm.log[k] || {}).invit) { o.sent++; return; }
+        if (paidSet[k]) { o.paid++; return; }
+        o.inconnues++; o.rows.push({ k: k, email: c.email, nom: c.nom }); return;
+      }
+      if (AV.mm.stop[k] || kn.dnd) o.stop++; else if ((AV.mm.log[k] || {}).invit) o.sent++; else if (paidSet[k]) o.paid++; else o.seg++;
+    });
+    o.rows.sort(function (x, y) { return x.email < y.email ? -1 : 1; });
+    return o;
+  }
+  // Le mail « pour tout le monde » : sans prénom ni adresse personnelle (Alfred envoie le même texte à toutes)
+  function avMmAlfMail() {
+    var t = avMmTpl('invit'), v = avMmVars('invit', { k: 'x', email: '', nom: '', kind: 'p', code: '' });
+    var url = PAGE + '?s=mail'; v.lien_avent = url; v.lien_avent_ouvrir = url; v.banner_link = url; v.prenom = '';
+    var sujet = avMmFill(t.sujet, v), corps = avMmFill(t.corps, v);
+    return { sujet: sujet, corps: corps, html: acqMailPost(acqMailBranded(corps, v, sujet), v) };
+  }
+  window.avMmAlfCopyMail = function () {
+    var x = avMmAlfMail();
+    try {
+      if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+        navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([x.html], { type: 'text/html' }), 'text/plain': new Blob([x.corps], { type: 'text/plain' }) })]).then(function () { showToast('📋 Mail copié : colle-le dans Alfred (Ctrl/Cmd + V)'); }).catch(function () { copyTxt(x.html, '📋 Code du mail copié'); });
+        return;
+      }
+    } catch (e) {}
+    copyTxt(x.html, '📋 Code du mail copié');
+  };
+  window.avMmAlfCopyCode = function () { copyTxt(avMmAlfMail().html, '📋 Code HTML du mail copié (pour un éditeur « code / HTML »)'); };
+  window.avMmAlfCopySubj = function () { copyTxt(avMmAlfMail().sujet, '📋 Objet copié'); };
+  window.avMmAlfMark = function () {
+    var g = avMmAlfGroup(); if (!g || !g.rows.length) return;
+    if (!window.confirm('Confirmer que le mail est BIEN PARTI dans Alfred pour ces ' + g.rows.length + ' personnes ?\n\nElles seront notées « déjà écrit » : le tableau de bord ne leur écrira pas une deuxième fois. À faire seulement après l’envoi dans Alfred.')) return;
+    var upd = {}, at = new Date().toISOString(); g.rows.forEach(function (r) { upd[r.k + '/invit'] = at; });
+    R(MM + '/log').update(upd).then(function () { g.rows.forEach(function (r) { AV.mm.log[r.k] = AV.mm.log[r.k] || {}; AV.mm.log[r.k].invit = at; }); showToast('✅ ' + g.rows.length + ' personnes notées comme écrites'); avMmDraw(); }).catch(function (e) { alert('Pas enregistré : ' + ((e && e.message) || 'erreur')); });
+  };
+  function avMmAlfHtml() {
+    var a = AV.mm.alf, g = avMmAlfGroup(), h = '<div class="avcard"><h3>Envoyer par Alfred (le fichier « opportunities »)</h3>';
+    h += '<p class="avs">Ces contacts sont déjà dans Alfred : tu y envoies le mail toi-même. Ici, choisis le fichier « opportunities » pour retrouver qui c’est ; copie le mail pour le coller dans Alfred ; puis, une fois envoyé, clique sur « marquer comme écrites » : le tableau de bord n’écrira ensuite qu’aux <b>autres</b>.</p>';
+    h += '<div class="avrow" style="align-items:center"><input type="file" accept=".csv,text/csv" onchange="avMmAlfPick(this)">' + (a ? btn('Changer / retirer', 'avMmAlfClear()', 'line') : '') + '</div>';
+    if (a && g) {
+      h += '<div class="avstats" style="margin-top:10px"><div><b>' + g.rows.length + '</b><span>personnes du fichier à écrire</span></div><div><b>' + g.file + '</b><span>adresses différentes dans le fichier</span></div><div><b>' + (g.sent + g.paid + g.stop + g.seg) + '</b><span>mises de côté</span></div></div>';
+      h += '<p class="avs">Fichier « ' + esc(a.name) + ' » : ' + a.lines + ' lignes' + (a.dup ? ', ' + a.dup + ' doublon(s) enlevé(s)' : '') + (a.bad ? ', ' + a.bad + ' adresse(s) invalide(s) ignorée(s)' : '') + '. Mises de côté : ' + g.sent + ' ont déjà reçu le mail, ' + g.paid + ' ont déjà payé, ' + g.stop + ' désinscrites' + (g.seg ? ', ' + g.seg + ' non retenues (type de contact décoché)' : '') + (g.inconnues ? '. ' + g.inconnues + ' adresse(s) du fichier ne sont pas encore dans ta base : elles sont quand même dans la liste.' : '.') + '</p>';
+      if (g.rows.length) {
+        h += '<div class="avrow">' + btn('📋 Copier le mail', 'avMmAlfCopyMail()', 'main') + btn('📋 Copier l’objet', 'avMmAlfCopySubj()', 'line') + btn('&lt;/&gt; Copier le code HTML', 'avMmAlfCopyCode()', 'line') + '</div>'
+          + '<p class="avs" style="margin-top:6px">Le mail est le même pour tout le monde : « Bonjour, » sans prénom et un lien commun vers le calendrier (le prénom personnalisé ne passe que par le tableau de bord).</p>'
+          + '<div class="avrow" style="margin-top:8px">' + btn('✅ Le mail est parti dans Alfred : les marquer comme écrites', 'avMmAlfMark()', 'line') + '</div>';
+      } else h += '<p class="avs"><b>Personne à écrire dans ce fichier</b> : tout le monde a déjà reçu le mail, payé ou est désinscrit.</p>';
+    }
+    return h + '</div>';
+  }
   window.avMmMarkSent = function () {
     var w = AV.mm.which, pl = avMmPlan(w); if (!pl.todo.length) return;
     if (!window.confirm('Marquer ces ' + pl.todo.length + ' personnes comme « déjà écrit » (si tu leur as envoyé le mail autrement, par exemple avec Gmail) ? Elles n’apparaîtront plus dans la liste à envoyer.')) return;
@@ -33762,6 +33864,7 @@ function formPageEdit(fid) {
     h += '<div id="avMmProg">' + (r ? avMmProgHtml(r) : '') + '</div>';
     if (nMax) h += '<p class="avs" style="margin-top:10px"><b>Autre façon de faire (Gmail) :</b></p><div class="avrow">' + btn('📋 Copier les ' + nMax + ' adresses (Cci)', 'avMmCopyAddr()', 'line') + btn('✅ Je les ai écrit autrement : les marquer', 'avMmMarkSent()', 'line') + '</div>';
     h += '</div>';
+    if (w === 'invit') h += avMmAlfHtml();
     var sk = Object.keys(m.stop);
     h += '<div class="avcard"><h3>Celles qui ne veulent plus de mails</h3><p class="avs">Si une maman répond « stop » ou se désabonne, colle son adresse ici : elle ne recevra plus jamais rien de ces envois. (Les contacts HighLevel étiquetés « désabonné » ou « DND » sont déjà exclus automatiquement.)</p>'
       + '<div class="avrow"><input type="text" id="avMmStopT" placeholder="adresse@mail.fr" style="flex:1;min-width:200px;padding:9px 10px;border:1.5px solid #E2DCC8;border-radius:8px">' + btn('Ajouter', 'avMmStopAdd()') + '</div>'
@@ -33770,7 +33873,7 @@ function formPageEdit(fid) {
     return h;
   }
 
-  window.AV_DBG = { AV: AV, plan: avMmPlan, mail: avMmBuildMail };
+  window.AV_DBG = { AV: AV, plan: avMmPlan, mail: avMmBuildMail, alfMail: avMmAlfMail };
 
   // ── Onglet Cadeaux ─────────────────────────────────────────────────────────────────────────────
   function avCadeaux() {
@@ -37011,8 +37114,8 @@ getH().then(function(h){CUR=h;});
       if (typeof savePriorities === 'function') savePriorities(l2); else localStorage.setItem('sfm_priorities', JSON.stringify(l2));
       try { if (typeof renderPriorities === 'function') renderPriorities(); } catch (e) {}
     }
-    var gone = d.items.splice(i, 1)[0]; save(d); renderZones(); updateCount();
-    toast('➡️ Envoyé dans « ' + label + ' »', 'Annuler', function () {
+    /* v32 : la note reste dans la décharge mentale, elle ne disparaît que si tu la supprimes */
+    toast('➡️ Copié dans « ' + label + ' » (la note reste dans ta décharge)', 'Annuler', function () {
       if (target === 'perso') {
         var a = (typeof getPersoTaches === 'function' ? getPersoTaches() : readLS('sfm_perso_taches_v1', [])).filter(function (x) { return x.id !== tid; });
         if (typeof savePersoTaches === 'function') savePersoTaches(a); else localStorage.setItem('sfm_perso_taches_v1', JSON.stringify(a));
@@ -37022,7 +37125,7 @@ getH().then(function(h){CUR=h;});
         if (typeof savePriorities === 'function') savePriorities(b); else localStorage.setItem('sfm_priorities', JSON.stringify(b));
         try { if (typeof renderPriorities === 'function') renderPriorities(); } catch (e) {}
       }
-      var d2 = load(); d2.items.splice(Math.min(i, d2.items.length), 0, gone); save(d2); renderZones(); updateCount();
+      
     });
   };
 
@@ -37033,11 +37136,11 @@ getH().then(function(h){CUR=h;});
     var it = d.items[i], k = dailyOffsetDateKey(off), mid = 'dm' + Date.now(), lbl = off === 1 ? 'demain' : 'aujourd’hui';
     var l = getDailyTasksFor(k); l.push({ text: it.text, done: false, fromDecharge: mid }); saveDailyTasksFor(k, l);
     try { if (typeof renderDailyTasks === 'function') renderDailyTasks(); } catch (e) {}
-    var gone = d.items.splice(i, 1)[0]; save(d); renderZones(); updateCount();
-    toast('✅ Envoyé dans « Mes tâches du jour » (' + lbl + ')', 'Annuler', function () {
+    /* v32 : la note reste dans la décharge mentale, elle ne disparaît que si tu la supprimes */
+    toast('✅ Copié dans « Mes tâches du jour » (' + lbl + ') — la note reste dans ta décharge', 'Annuler', function () {
       saveDailyTasksFor(k, getDailyTasksFor(k).filter(function (x) { return x.fromDecharge !== mid; }));
       try { if (typeof renderDailyTasks === 'function') renderDailyTasks(); } catch (e) {}
-      var d2 = load(); d2.items.splice(Math.min(i, d2.items.length), 0, gone); save(d2); renderZones(); updateCount();
+      
     });
   };
 
@@ -37051,10 +37154,10 @@ getH().then(function(h){CUR=h;});
     histReload();
     histMat().unshift({ id: mid, kind: 'idee', type: ty, titre: '', texte: it.text, partHint: 'p1', createdAt: Date.now() });
     histSaveNow(); histRefresh();
-    var gone = d.items.splice(i, 1)[0]; save(d); renderZones(); updateCount();
-    toast('📖 Envoyé dans « Mon Histoire · Mes idées »', 'Annuler', function () {
+    /* v32 : la note reste dans la décharge mentale, elle ne disparaît que si tu la supprimes */
+    toast('📖 Copié dans « Mon Histoire · Mes idées » — la note reste dans ta décharge', 'Annuler', function () {
       histReload(); HIST.matiere = histMat().filter(function (x) { return x.id !== mid; }); histSaveNow(); histRefresh();
-      var d2 = load(); d2.items.splice(Math.min(i, d2.items.length), 0, gone); save(d2); renderZones(); updateCount();
+      
     });
   };
 
