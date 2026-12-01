@@ -1605,6 +1605,7 @@ body.hub-on.hub-fab #dmFab { display: block; }
   <div class="nav-tab" data-mode="perso" data-view="coffre_perso" onclick="showView('coffre_perso', this)"><span class="nav-tab-ic">🔐</span><span class="nav-tab-lb">Coffre-fort</span></div>
   <div class="nav-tab" data-mode="perso" data-view="gestion_finances" onclick="showView('gestion_finances', this)"><span class="nav-tab-ic">💶</span><span class="nav-tab-lb">Finances</span></div>
   <div class="nav-tab" data-mode="perso" data-view="histoire" onclick="showView('histoire', this)"><span class="nav-tab-ic">📖</span><span class="nav-tab-lb">Mon Histoire</span></div>
+  <div class="nav-tab" data-mode="perso" data-view="toi" onclick="showView('toi', this)"><span class="nav-tab-ic">✨</span><span class="nav-tab-lb">Toi</span></div>
 </nav>
 </div>
 
@@ -5592,6 +5593,78 @@ ${e}`);return o}deleteShader(e){this.gl.deleteShader(e)}bindTextureToUniform(e,t
     <div id="histRoot" class="hist-wrap"></div>
   </div>
 
+  <div class="view" id="view-toi">
+    <style>
+      #view-toi{--night:#1D2342;--night2:#2B3463;--star:#E8C46C;--rose:#C27C8E;--paper:#FBF8F2;--ink:#2B2B35;--mute:#7C7B88;--line:#E7DFD2;--card:#fff}
+      #view-toi .toi-lock{max-width:440px;margin:30px auto;padding:34px 28px 28px;border-radius:22px;color:#F3EFE6;text-align:center;background:radial-gradient(1.5px 1.5px at 12% 18%,#fff9 50%,transparent 51%),radial-gradient(1px 1px at 78% 12%,#fff8 50%,transparent 51%),radial-gradient(1.5px 1.5px at 88% 62%,#fff7 50%,transparent 51%),radial-gradient(1px 1px at 20% 80%,#fff8 50%,transparent 51%),radial-gradient(1px 1px at 55% 40%,#fff6 50%,transparent 51%),linear-gradient(160deg,var(--night),var(--night2));box-shadow:0 18px 50px rgba(29,35,66,.35)}
+      #view-toi .toi-lock .star{font-size:46px;line-height:1;filter:drop-shadow(0 0 14px rgba(232,196,108,.55))}
+      #view-toi .toi-lock h2{font-family:Georgia,'Times New Roman',serif;font-weight:400;font-size:26px;margin:10px 0 6px;color:#fff}
+      #view-toi .toi-lock p{font-size:13.5px;line-height:1.55;color:#C9CCE0;margin:0 0 16px}
+      #view-toi .toi-lock input{width:100%;box-sizing:border-box;padding:13px 14px;border-radius:12px;border:1.5px solid #4B5486;background:#141A38;color:#fff;font-size:16px;margin-bottom:10px;text-align:center;letter-spacing:.5px}
+      #view-toi .toi-lock input:focus{outline:2px solid var(--star);border-color:var(--star)}
+      #view-toi .toi-lock .go{width:100%;padding:13px;border:none;border-radius:12px;background:var(--star);color:#241E0A;font-weight:800;font-size:15px;cursor:pointer}
+      #view-toi .toi-lock .go:disabled{opacity:.5;cursor:wait}
+      #view-toi .toi-lock .lnk{background:none;border:none;color:#AEB4D8;font-size:12.5px;margin-top:14px;cursor:pointer;text-decoration:underline}
+      #view-toi .toi-err{color:#FFB4A8;font-size:13px;min-height:18px;margin-bottom:8px}
+      #view-toi .toi-rk{font-family:ui-monospace,Menlo,monospace;font-size:19px;letter-spacing:1.5px;background:#141A38;border:1.5px dashed var(--star);color:var(--star);border-radius:12px;padding:14px 8px;margin:6px 0 14px;user-select:all}
+      #view-toi .toi-wrap{max-width:980px}
+      #view-toi .toi-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+      #view-toi .toi-head h2{margin:0;font-family:Georgia,serif;font-weight:400;font-size:26px;color:var(--night)}
+      #view-toi .toi-stats{font-size:12.5px;color:var(--mute);flex:1;min-width:200px}
+      #view-toi .toi-b{padding:8px 14px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--night);font-weight:700;font-size:13px;cursor:pointer}
+      #view-toi .toi-b.main{background:var(--night);border-color:var(--night);color:#fff}
+      #view-toi .toi-b.warn{color:#A8402E;border-color:#F0CFC8}
+      #view-toi .toi-b:disabled{opacity:.5;cursor:wait}
+      #view-toi .toi-tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin:12px 0 16px;overflow-x:auto}
+      #view-toi .toi-tabs div{padding:9px 14px;font-size:13.5px;font-weight:700;color:var(--mute);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+      #view-toi .toi-tabs div.on{color:var(--night);border-bottom-color:var(--star)}
+      #view-toi .toi-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+      #view-toi .toi-bar input,#view-toi .toi-bar select,#view-toi .toi-in{padding:9px 11px;border:1.5px solid var(--line);border-radius:10px;font-size:13.5px;background:#fff;color:var(--ink);box-sizing:border-box}
+      #view-toi .toi-bar input[type=search]{flex:1;min-width:170px}
+      #view-toi .toi-chat{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:10px 14px 16px;display:flex;flex-direction:column;max-height:calc(100vh - 330px);min-height:300px;overflow-y:auto}
+      #view-toi .toi-day{align-self:center;margin:16px 0 6px;font-size:11.5px;font-weight:700;color:var(--mute);background:#fff;border:1px solid var(--line);border-radius:12px;padding:3px 12px;text-transform:capitalize}
+      #view-toi .toi-m{max-width:80%;padding:7px 11px 5px;border-radius:14px;margin:3px 0;font-size:14.5px;line-height:1.5;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere}
+      #view-toi .toi-m.A{align-self:flex-end;background:#E9EEF9;border:1px solid #D2DBF0;border-bottom-right-radius:4px}
+      #view-toi .toi-m.R{align-self:flex-start;background:#FBEBEF;border:1px solid #F1D3DA;border-bottom-left-radius:4px}
+      #view-toi .toi-m.S{align-self:center;background:none;border:none;color:var(--mute);font-size:12px;text-align:center;font-style:italic}
+      #view-toi .toi-m time{display:block;font-size:10.5px;color:var(--mute);text-align:right;margin-top:2px}
+      #view-toi .toi-m.hit{outline:3px solid var(--star)}
+      #view-toi .toi-m mark,#view-toi .toi-res mark{background:#FBE7A6;border-radius:3px;padding:0 1px}
+      #view-toi .toi-ph{display:block;max-width:240px;max-height:300px;border-radius:10px;cursor:zoom-in;background:#EEE9DF;min-width:90px;min-height:90px;object-fit:cover}
+      #view-toi .toi-res{background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:8px;cursor:pointer;font-size:13.5px}
+      #view-toi .toi-res:hover{border-color:var(--star)}
+      #view-toi .toi-res small{display:block;color:var(--mute);font-size:11.5px;margin-bottom:2px}
+      #view-toi .toi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px;margin-bottom:6px}
+      #view-toi .toi-grid .toi-ph{width:100%;height:112px;max-width:none;max-height:none;border-radius:8px}
+      #view-toi h4.toi-mo{margin:18px 0 8px;font-size:13px;color:var(--night);text-transform:capitalize}
+      #view-toi .toi-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+      #view-toi .toi-card h3{margin:0 0 6px;font-size:15px;color:var(--night)}
+      #view-toi .toi-card p{font-size:13px;color:var(--mute);line-height:1.55;margin:0 0 10px}
+      #view-toi .toi-card .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+      #view-toi .toi-prog{height:8px;border-radius:8px;background:#EEE9DF;overflow:hidden;margin:10px 0 4px}
+      #view-toi .toi-prog i{display:block;height:100%;width:0;background:var(--star);transition:width .2s}
+      #view-toi .toi-file{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+      #view-toi .toi-file b{flex:1;word-break:break-all;font-weight:600}
+      #view-toi .toi-empty{background:#fff;border:1px dashed var(--line);border-radius:14px;padding:22px;text-align:center;color:var(--mute);font-size:13.5px}
+      #view-toi .toi-chk{display:flex;gap:8px;align-items:flex-start;padding:5px 0;font-size:13.5px;line-height:1.4}
+      #view-toi .toi-chk input{width:auto;margin:3px 0 0}
+      #view-toi .toi-med{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;margin-bottom:2px}
+      #view-toi .toi-miss{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:13.5px}
+      #view-toi .toi-miss small{display:block;color:var(--mute);font-size:12px;margin-top:1px}
+      #view-toi .toi-miss .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:7px}
+      #view-toi .toi-b.sm{padding:5px 10px;font-size:12px;border-radius:9px}
+      #view-toi .toi-m audio,#view-toi .toi-m video{max-width:100%}
+      #toiLb{position:fixed;inset:0;z-index:100000;background:rgba(14,17,36,.92);display:none;flex-direction:column;align-items:center;justify-content:center;padding:18px}
+      #toiLb img{max-width:100%;max-height:78vh;border-radius:8px}
+      #toiLb .cap{color:#D7D9EA;font-size:13px;margin:10px 0}
+      #toiLb .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+      #toiLb button{padding:9px 14px;border-radius:10px;border:none;background:#fff;color:#1D2342;font-weight:700;cursor:pointer}
+    </style>
+    <div class="section-title" style="margin-bottom:6px"><h2>✨ Toi</h2></div>
+    <div id="toiRoot"></div>
+    <div id="toiLb"></div>
+  </div>
+
   <div class="view" id="view-gestion_finances">
     <div class="section-title" style="margin-bottom:6px"><h2>💶 Gestion finances</h2></div>
     <div class="sub-nav-bar" style="display:flex;gap:6px;margin-bottom:20px;border-bottom:1px solid #E2DCC8;overflow-x:auto">
@@ -7928,6 +8001,8 @@ ${e}`);return o}deleteShader(e){this.gl.deleteShader(e)}bindTextureToUniform(e,t
     if (id === 'raccourcis_perso') setTimeout(renderRaccourcisPerso, 50);
     if (id === 'gestion_finances') setTimeout(renderGestionFinances, 50);
     if (id === 'histoire') setTimeout(histInit, 50);
+    if (id === 'toi') setTimeout(function(){ if (window.toi) toi.init(); }, 50);
+    else if (window.toi) { try { toi.leave(); } catch (e) {} }
     if (id === 'daily_overview') setTimeout(renderDailyOverview, 50);
     if (id === 'task_compta') setTimeout(function(){ renderTaskCategory('compta'); }, 50);
     if (id === 'admin_perso') setTimeout(renderPersoTaches, 50);
@@ -37521,7 +37596,7 @@ body.acc-assist.acc-ro .acc-banner{background:#7A5A12}
         return d;}}catch(e){}
     return {enabled:false,code:null,members:[]};}
   // ── Sauvegarde cloud directe des réglages d'équipe (indépendante de la synchro générale) ──
-  var ACC_BUILD='27/11 · 4h · coffre v23', CLOUDSEEN=null;window.ACC_BUILD_PUB=ACC_BUILD;
+  var ACC_BUILD='01/12 · coffre v24 · Toi + Cartes cadeaux', CLOUDSEEN=null;window.ACC_BUILD_PUB=ACC_BUILD;
   var CLOUD='dash_team/config', TKEY='sfm_acces_cloud_t', ST={ok:null,msg:'Vérification de la connexion au cloud…'}, pulling=false, pollN=0;
   function dbq(){try{return (typeof initSyncFirebase==='function')?initSyncFirebase():null;}catch(e){return null;}}
   function stTxt(){return (ST.ok===false?'⚠️ ':ST.ok?'☁️ ':'')+ST.msg;}
@@ -39786,5 +39861,714 @@ getH().then(function(h){CUR=h;});
   tick(); setInterval(tick, 700);
 })();
 </script>
+<script>
+// ═══════════════════════════════════════════════════════════════════════════════════════════
+// ✨ TOI : coffre très privé (conversation WhatsApp, photos, fichiers). Rien n'est écrit dans ce fichier publié sur Internet.
+// Tout est chiffré (AES-GCM 256) avec une clé aléatoire elle-même protégée par TON code (PBKDF2 600 000 tours) et par une clé de secours.
+// Copie locale : IndexedDB de ce navigateur. Copie de sécurité : zone privée de ta base (superfitmum_private/toi), toujours chiffrée.
+// Rien n'est mis dans le localStorage, donc rien ne part dans la sauvegarde générale du tableau de bord.
+// ═══════════════════════════════════════════════════════════════════════════════════════════
+(function () {
+  'use strict';
+  var DBN = 'sfm_toi', CP = 'superfitmum_private/toi', ITER = 600000, MAXPX = 1280, THPX = 320, MAXFILE = 5 * 1024 * 1024;
+  var T = { key: null, idx: null, meta: null, tab: 'chat', ym: '', q: '', msgs: {}, urls: [], fails: 0, until: 0, stage: null, mode: '', rk: '', busy: false, last: 0, hidTimer: null, sync: '', lb: null, jump: null };
+  var MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+
+  function $(i) { return document.getElementById(i); }
+  function E(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function A(s) { return E(s).replace(/\\/g, '&#92;'); }
+  function toast(m) { try { showToast(m); } catch (e) {} }
+  function b64(u8) { var s = '', i = 0, C = 0x8000; for (; i < u8.length; i += C) s += String.fromCharCode.apply(null, u8.subarray(i, i + C)); return btoa(s); }
+  function unb64(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function rnd(n) { return crypto.getRandomValues(new Uint8Array(n)); }
+  function fnv(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+  function fmtSize(n) { return n > 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' Mo' : Math.max(1, Math.round(n / 1024)) + ' Ko'; }
+
+  // ── stockage local ──
+  var _db = null;
+  function idb() { if (!_db) _db = new Promise(function (res, rej) { var r = indexedDB.open(DBN, 1); r.onupgradeneeded = function () { r.result.createObjectStore('kv'); }; r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; }); return _db; }
+  function kget(k) { return idb().then(function (db) { return new Promise(function (res) { var q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = function () { res(q.result === undefined ? null : q.result); }; q.onerror = function () { res(null); }; }); }).catch(function () { return null; }); }
+  function kset(k, v) { return idb().then(function (db) { return new Promise(function (res, rej) { var tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = res; tx.onerror = function () { rej(tx.error); }; }); }); }
+  function kdel(k) { return idb().then(function (db) { return new Promise(function (res) { var tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').delete(k); tx.oncomplete = res; tx.onerror = res; }); }).catch(function () {}); }
+  function kclear() { return idb().then(function (db) { return new Promise(function (res) { var tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').clear(); tx.oncomplete = res; tx.onerror = res; }); }).catch(function () {}); }
+
+  // ── copie de sécurité chiffrée dans le cloud privé ──
+  function cloudOk() { try { return !!(typeof initSyncFirebase === 'function' && initSyncFirebase() && dashFbDB); } catch (e) { return false; } }
+  function cget(p) { return cloudOk() ? dashFbDB.ref(CP + '/' + p).once('value').then(function (s) { return s.val(); }).catch(function () { return null; }) : Promise.resolve(null); }
+  function cset(p, v) { return cloudOk() ? dashFbDB.ref(CP + '/' + p).set(v) : Promise.reject(new Error('hors ligne')); }
+  function pushed() { return kget('pushed').then(function (x) { return x || {}; }); }
+  function markPushed(k) { return pushed().then(function (p) { p[k] = 1; return kset('pushed', p); }); }
+  function cpush(path, k, v) { return cset(path, v).then(function () { return markPushed(k); }).catch(function () { T.sync = 'local'; }); }
+
+  // ── chiffrement ──
+  async function derive(pw, salt) {
+    var km = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(pw).normalize('NFKC')), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: ITER, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+  async function encB(key, u8) { var iv = rnd(12), ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, u8)); return { iv: b64(iv), ct: b64(ct) }; }
+  async function decB(key, o) { return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(o.iv) }, key, unb64(o.ct))); }
+  async function encJ(key, obj) { return encB(key, new TextEncoder().encode(JSON.stringify(obj))); }
+  async function decJ(key, o) { return JSON.parse(new TextDecoder().decode(await decB(key, o))); }
+  function mkKey(raw) { return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']); }
+  function newRecovery() { var al = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = rnd(20), s = ''; for (var i = 0; i < 20; i++) { s += al[r[i] % 32]; if (i % 4 === 3 && i < 19) s += '-'; } return s; }
+  function normRecovery(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+
+  // ── clé principale / code ──
+  async function loadMeta() {
+    var loc = await kget('meta'), cl = await cget('meta');
+    if (cl && cl.wP) { if (!loc || loc.at !== cl.at) await kset('meta', cl); return cl; }
+    if (loc && cloudOk()) cset('meta', loc).catch(function () {});
+    return loc;
+  }
+  async function saveMeta(meta) { T.meta = meta; await kset('meta', meta); try { await cset('meta', meta); } catch (e) { T.sync = 'local'; } }
+  async function setupVault(pw) {
+    var mk = rnd(32), rk = newRecovery(), sP = rnd(16), sR = rnd(16);
+    var meta = { v: 1, sP: b64(sP), wP: await encB(await derive(pw, sP), mk), sR: b64(sR), wR: await encB(await derive(normRecovery(rk), sR), mk), at: Date.now() };
+    T.key = await mkKey(mk); T.idx = { chat: {}, media: {}, cfg: {}, at: Date.now() };
+    await saveMeta(meta); await saveIdx();
+    return rk;
+  }
+  async function openWith(pw, recovery) {
+    var m = T.meta || await loadMeta(); if (!m) throw new Error('nometa');
+    var k = await derive(recovery ? normRecovery(pw) : pw, unb64(recovery ? m.sR : m.sP)), mk = await decB(k, recovery ? m.wR : m.wP);
+    T.key = await mkKey(mk); T.meta = m; await loadIdx();
+    return mk;
+  }
+  async function rewrapCode(mk, pw) { var sP = rnd(16), m = Object.assign({}, T.meta, { sP: b64(sP), wP: await encB(await derive(pw, sP), mk), at: Date.now() }); await saveMeta(m); }
+
+  // ── index (liste des mois, photos, fichiers) ──
+  async function loadIdx() {
+    var loc = null, cl = null, o;
+    o = await kget('idx'); if (o) { try { loc = await decJ(T.key, o); } catch (e) {} }
+    o = await cget('idx'); if (o) { try { cl = await decJ(T.key, o); } catch (e) {} }
+    T.idx = mergeIdx(loc, cl) || { chat: {}, media: {}, cfg: {}, at: Date.now() }; T.res = null;
+  }
+  function mergeIdx(a, b) {
+    if (!a) return b; if (!b) return a;
+    var r = { chat: {}, media: {}, cfg: (a.at || 0) >= (b.at || 0) ? a.cfg : b.cfg, at: Math.max(a.at || 0, b.at || 0) };
+    [a, b].forEach(function (x) {
+      Object.keys(x.chat || {}).forEach(function (k) { if (!r.chat[k] || (x.chat[k].at || 0) > (r.chat[k].at || 0)) r.chat[k] = x.chat[k]; });
+      Object.keys(x.media || {}).forEach(function (k) { r.media[k] = x.media[k]; });
+    });
+    return r;
+  }
+  async function saveIdx() { T.idx.at = Date.now(); var o = await encJ(T.key, T.idx); await kset('idx', o); try { await cset('idx', o); } catch (e) { T.sync = 'local'; } }
+
+  // ── messages : [ts14, 'A'|'R'|'S', texte, nomDeFichierJoint?] ──
+  function mkey(m) { return m[0] + '|' + m[1] + '|' + m[2] + '|' + (m[3] || ''); }
+  async function getChunk(ym) {
+    if (T.msgs[ym]) return T.msgs[ym];
+    var o = await kget('c:' + ym);
+    if (!o) { o = await cget('c/' + ym); if (o) { await kset('c:' + ym, o); await markPushed('c:' + ym); } }
+    if (!o) return (T.msgs[ym] = []);
+    try { T.msgs[ym] = (await decJ(T.key, o)).m; } catch (e) { T.msgs[ym] = []; }
+    return T.msgs[ym];
+  }
+  async function putChunk(ym, arr) {
+    T.msgs[ym] = arr; var o = await encJ(T.key, { m: arr }); await kset('c:' + ym, o);
+    T.idx.chat[ym] = { n: arr.length, at: Date.now() };
+    await cpush('c/' + ym, 'c:' + ym, o);
+  }
+  async function addMessages(list) {
+    var by = {}, added = 0; list.forEach(function (m) { (by[m[0].slice(0, 6)] = by[m[0].slice(0, 6)] || []).push(m); });
+    for (var ym in by) {
+      var cur = await getChunk(ym), seen = {}; cur.forEach(function (m) { seen[mkey(m)] = 1; });
+      var n0 = cur.length, out = cur.slice();
+      by[ym].forEach(function (m) { var k = mkey(m); if (!seen[k]) { seen[k] = 1; out.push(m); } });
+      if (out.length === n0) continue;
+      out.sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; });
+      added += out.length - n0; await putChunk(ym, out);
+    }
+    T.res = null; await saveIdx(); return added;
+  }
+
+  // ── types de fichiers ──
+  var FAMRE = { img: /\.(jpe?g|png|webp|gif|bmp|heic|heif|tiff?)$/i, vid: /\.(mp4|mov|m4v|avi|3gp|mkv|webm)$/i, aud: /\.(opus|m4a|mp3|ogg|oga|aac|wav|caf|amr)$/i };
+  var FAMIC = { img: '🖼️', vid: '🎬', aud: '🎙️', doc: '📄' }, FAMNM = { img: 'Photos', vid: 'Vidéos', aud: 'Vocaux', doc: 'Documents' };
+  function fam(n) { n = n || ''; return FAMRE.img.test(n) ? 'img' : FAMRE.vid.test(n) ? 'vid' : FAMRE.aud.test(n) ? 'aud' : 'doc'; }
+  var MIMES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', mp4: 'video/mp4', mov: 'video/quicktime', m4v: 'video/mp4', webm: 'video/webm', opus: 'audio/ogg; codecs=opus', ogg: 'audio/ogg', oga: 'audio/ogg', m4a: 'audio/mp4', mp3: 'audio/mpeg', aac: 'audio/aac', wav: 'audio/wav', pdf: 'application/pdf', html: 'text/html', htm: 'text/html', txt: 'text/plain' };
+  function mime(n, t) { var m = /\.([A-Za-z0-9]+)$/.exec(n || ''); return (m && MIMES[m[1].toLowerCase()]) || t || 'application/octet-stream'; }
+  function nice(n) { n = String(n || ''); return n.indexOf('∅ ') === 0 ? n.slice(2).replace(/\.\w+$/, '') : n; }
+  function epoch(ts) { return Date.UTC(+ts.slice(0, 4), +ts.slice(4, 6) - 1, +ts.slice(6, 8), +ts.slice(8, 10), +ts.slice(10, 12), +ts.slice(12, 14)) / 1000; }
+  function tsOf(e) { var d = new Date(e * 1000); function p(n) { return (n < 10 ? '0' : '') + n; } return d.getUTCFullYear() + p(d.getUTCMonth() + 1) + p(d.getUTCDate()) + p(d.getUTCHours()) + p(d.getUTCMinutes()) + p(d.getUTCSeconds()); }
+  function okUrl(u) { u = String(u || '').trim(); return /^https?:\/\/[^\s<>"']+$/i.test(u) ? u : ''; }
+
+  // ── médias (photos, fichiers, gros fichiers en lien) ──
+  async function putMedia(id, info, full, thumb) {
+    if (full) { var o = await encB(T.key, full); await kset('m:' + id, o); await cpush('m/' + id, 'm:' + id, o); }
+    if (thumb) { var t = await encB(T.key, thumb); await kset('t:' + id, t); await cpush('t/' + id, 't:' + id, t); }
+    T.idx.media[id] = info; T.res = null;
+  }
+  async function getMediaBlob(id, thumb) {
+    var info = T.idx.media[id]; if (!info || info.k === 'big') return null;
+    var k = (thumb && info.k === 'img' ? 't:' : 'm:') + id, o = await kget(k);
+    if (!o) { o = await cget(k.replace(':', '/')); if (o) { await kset(k, o); await markPushed(k); } }
+    if (!o) return null;
+    try { var u8 = await decB(T.key, o); return new Blob([u8], { type: (thumb && info.k === 'img') ? 'image/jpeg' : (info.k === 'img' ? 'image/jpeg' : mime(info.name, info.type)) }); } catch (e) { return null; }
+  }
+  async function delMedia(id) { delete T.idx.media[id]; T.res = null; await kdel('m:' + id); await kdel('t:' + id); try { if (cloudOk()) { await dashFbDB.ref(CP + '/m/' + id).remove(); await dashFbDB.ref(CP + '/t/' + id).remove(); } } catch (e) {} await saveIdx(); }
+  async function resizeImg(blob, max, q) {
+    var bmp = await createImageBitmap(blob), s = Math.min(1, max / Math.max(bmp.width, bmp.height)), w = Math.max(1, Math.round(bmp.width * s)), h = Math.max(1, Math.round(bmp.height * s));
+    var c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(bmp, 0, 0, w, h); if (bmp.close) bmp.close();
+    var b = await new Promise(function (r) { c.toBlob(r, 'image/jpeg', q); });
+    return { u8: new Uint8Array(await b.arrayBuffer()), w: w, h: h };
+  }
+  function tsFromName(n) {
+    var m = /(20\d\d)[-_.]?(\d\d)[-_.]?(\d\d)(?:[-_. ]+(?:at )?(\d\d)[-_.:hH](\d\d)(?:[-_.:mM](\d\d))?)?/.exec(n || '');
+    return m ? m[1] + m[2] + m[3] + (m[4] || '12') + (m[5] || '00') + (m[6] || '00') : '';
+  }
+  function tsFromDate(d) { function p(n) { return (n < 10 ? '0' : '') + n; } return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()); }
+  function hintTs(name) { var h = (T.idx.cfg && T.idx.cfg.hints) || [], l = String(name || '').toLowerCase(); for (var i = 0; i < h.length; i++) if (h[i][1].toLowerCase() === l) return h[i][0]; return ''; }
+  function link(id, extra) { var f = T.idx.media[id]; if (f && extra) Object.keys(extra).forEach(function (k) { f[k] = extra[k]; }); T.res = null; }
+  async function addImage(blob, name, ts, size, id, extra) {
+    id = id || ('p' + fnv(name + '|' + size) + size.toString(36)); if (T.idx.media[id]) { link(id, extra); return false; }
+    var f = await resizeImg(blob, MAXPX, 0.74), t = await resizeImg(blob, THPX, 0.66);
+    await putMedia(id, Object.assign({ k: 'img', name: name, ts: ts || '', w: f.w, h: f.h, sz: f.u8.length, at: Date.now() }, extra || {}), f.u8, t.u8); return true;
+  }
+  async function addFile(u8, name, type, ts, size, extra) {
+    var id = 'f' + fnv(name + '|' + size) + size.toString(36); if (T.idx.media[id]) { link(id, extra); return false; }
+    await putMedia(id, Object.assign({ k: 'file', name: name, ts: ts || '', type: mime(name, type), sz: size, at: Date.now() }, extra || {}), u8, null); return true;
+  }
+  async function addBig(name, ts, size, extra, id) {
+    id = id || ('b' + fnv(name + '|' + size) + size.toString(36)); if (T.idx.media[id]) { link(id, extra); return false; }
+    T.idx.media[id] = Object.assign({ k: 'big', name: name, ts: ts || '', sz: size || 0, at: Date.now() }, extra || {}); T.res = null; return true;
+  }
+  // Ajoute un fichier selon sa nature (photo copiée réduite, petit fichier copié, vidéo / gros fichier référencé). Retourne 'img' | 'file' | 'big' | 'dup'.
+  async function addAuto(md, ts, extra) {
+    var F = md.fam || fam(md.name), read = async function () { return md.zip ? await zipRead(md.zip) : new Uint8Array(await md.blob.arrayBuffer()); };
+    if (F === 'img') {
+      try { var blob = md.zip ? new Blob([await zipRead(md.zip)]) : md.blob; return (await addImage(blob, md.name, ts, md.size, null, extra)) ? 'img' : 'dup'; }
+      catch (e) { if (md.size > MAXFILE) return (await addBig(md.name, ts, md.size, Object.assign({ src: md.cat || '' }, extra || {}))) ? 'big' : 'dup'; }
+    } else if (F === 'vid' || md.size > MAXFILE) return (await addBig(md.name, ts, md.size, Object.assign({ src: md.cat || '' }, extra || {}))) ? 'big' : 'dup';
+    return (await addFile(await read(), md.name, md.blob && md.blob.type, ts, md.size, Object.assign({ src: md.cat || '' }, extra || {}))) ? 'file' : 'dup';
+  }
+
+  // ── rapprochement messages ↔ médias (nom exact, lien manuel, puis date/heure à 3 s près) ──
+  async function buildRes() {
+    if (T.res) return T.res;
+    var ms = months(), msgs = [], i, j, arr;
+    for (i = 0; i < ms.length; i++) { arr = await getChunk(ms[i]); for (j = 0; j < arr.length; j++) if (arr[j][3]) msgs.push({ ym: ms[i], i: j, m: arr[j] }); }
+    var med = T.idx.media, byName = {}, byMk = {}, byTs = {}, used = {}, map = {}, miss = [], rest = [];
+    Object.keys(med).forEach(function (id) { var f = med[id]; byName[f.name] = id; if (f.mk) byMk[f.mk] = id; if (f.ts) (byTs[f.ts] = byTs[f.ts] || []).push(id); });
+    Object.keys(byTs).forEach(function (k) { byTs[k].sort(function (a, b) { return med[a].name < med[b].name ? -1 : 1; }); });
+    msgs.forEach(function (x) { var id = byMk[x.m[0] + '|' + x.m[3]] || byName[x.m[3]]; if (id && !used[id]) { used[id] = 1; map[mkey(x.m)] = id; } else rest.push(x); });
+    rest.forEach(function (x) {
+      var F = fam(x.m[3]), e0 = epoch(x.m[0]), found = null;
+      for (var d = 0; d <= 3 && !found; d++) {
+        var offs = d ? [-d, d] : [0];
+        for (var o = 0; o < offs.length && !found; o++) {
+          var l = byTs[tsOf(e0 + offs[o])] || [];
+          for (var q = 0; q < l.length; q++) if (!used[l[q]] && fam(med[l[q]].name) === F && !med[l[q]].mk) { found = l[q]; break; }
+        }
+      }
+      if (found) { used[found] = 1; map[mkey(x.m)] = found; } else miss.push(x);
+    });
+    return (T.res = { map: map, miss: miss, used: used });
+  }
+
+  // ── lecture des exports WhatsApp ──
+  var RE_LINE = /^\[?(\d{1,2})\/(\d{1,2})\/(\d{2,4})[,\s]+(\d{1,2})[:.](\d{2})(?::(\d{2}))?\s*([AaPp]\.?[Mm]\.?)?\]?\s*(?:-\s)?([\s\S]*)$/;
+  var RE_ABS = /^(vidéo|image|audio|document|sticker|gif)\s+(?:absente?|omise?|omis)\s*$/i, ABS_EXT = { 'vidéo': 'mp4', image: 'jpg', audio: 'opus', document: 'pdf', sticker: 'webp', gif: 'mp4' };
+  var RE_ATT1 = /<\s*(?:pièce jointe|piece jointe|attached|fichier joint)\s*:\s*([^>]+?)\s*>/i, RE_ATT2 = /^(.+?\.[A-Za-z0-9]{2,5})\s+\((?:fichier joint|file attached)\)/i;
+  function parseWA(text) {
+    var lines = String(text).replace(/\r/g, '').replace(/[‎‏‪-‮﻿]/g, '').split('\n'), out = [], names = {}, cur = null;
+    lines.forEach(function (ln) {
+      var m = RE_LINE.exec(ln);
+      if (m && +m[1] <= 31 && +m[2] <= 12) {
+        var y = +m[3]; if (y < 100) y += 2000; var h = +m[4], ap = (m[7] || '').toLowerCase().replace(/[^ap]/g, '');
+        if (ap === 'p' && h < 12) h += 12; if (ap === 'a' && h === 12) h = 0;
+        function p(n) { return (n < 10 ? '0' : '') + n; }
+        var ts = y + p(+m[2]) + p(+m[1]) + p(h) + m[5] + (m[6] || '00'), rest = m[8], who = 'S', body = rest, sp = /^([^:\n]{1,60}?):\s([\s\S]*)$/.exec(rest);
+        if (sp) { who = sp[1].trim(); body = sp[2]; names[who] = (names[who] || 0) + 1; }
+        cur = [ts, who, body]; out.push(cur);
+      } else if (cur) cur[2] += '\n' + ln;
+    });
+    out.forEach(function (m) { m[2] = m[2].replace(/\s+$/, ''); var a = RE_ATT1.exec(m[2]) || RE_ATT2.exec(m[2]); if (a) { m[3] = a[1].trim(); m[2] = m[2].replace(a[0], '').replace(/^\s+|\s+$/g, ''); } else { var z = RE_ABS.exec(m[2].trim()); if (z) { m[3] = '∅ ' + m[2].trim() + '.' + ABS_EXT[z[1].toLowerCase()]; m[2] = ''; } } });
+    return { msgs: out, names: names };
+  }
+
+  // ── lecture d'un zip (export WhatsApp avec médias) ──
+  async function zipList(file) {
+    var size = file.size, from = Math.max(0, size - 70000), tail = new Uint8Array(await file.slice(from, size).arrayBuffer()), dv = new DataView(tail.buffer), p = -1;
+    for (var i = tail.length - 22; i >= 0; i--) if (dv.getUint32(i, true) === 0x06054b50) { p = i; break; }
+    if (p < 0) throw new Error('zip illisible');
+    var n = dv.getUint16(p + 10, true), cdSize = dv.getUint32(p + 12, true), cdOff = dv.getUint32(p + 16, true);
+    var cd = new Uint8Array(await file.slice(cdOff, cdOff + cdSize).arrayBuffer()), cv = new DataView(cd.buffer), o = 0, list = [];
+    for (var k = 0; k < n && o + 46 <= cd.length; k++) {
+      if (cv.getUint32(o, true) !== 0x02014b50) break;
+      var flag = cv.getUint16(o + 8, true), method = cv.getUint16(o + 10, true), cs = cv.getUint32(o + 20, true), us = cv.getUint32(o + 24, true), nl = cv.getUint16(o + 28, true), el = cv.getUint16(o + 30, true), cl = cv.getUint16(o + 32, true), off = cv.getUint32(o + 42, true);
+      var name = new TextDecoder('utf-8').decode(cd.subarray(o + 46, o + 46 + nl));
+      if (!/\/$/.test(name) && cs !== 0xffffffff && off !== 0xffffffff) list.push({ name: name, base: name.split('/').pop(), method: method, cs: cs, us: us, off: off, file: file });
+      o += 46 + nl + el + cl;
+    }
+    return list;
+  }
+  async function zipRead(e) {
+    var lh = new DataView(await e.file.slice(e.off, e.off + 30).arrayBuffer()), start = e.off + 30 + lh.getUint16(26, true) + lh.getUint16(28, true), data = e.file.slice(start, start + e.cs);
+    if (e.method === 0) return new Uint8Array(await data.arrayBuffer());
+    if (e.method === 8) { if (typeof DecompressionStream === 'undefined') throw new Error('navigateur trop ancien'); return new Uint8Array(await new Response(data.stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()); }
+    throw new Error('compression non gérée');
+  }
+
+  // ── analyse des fichiers / dossiers déposés ──
+  function parseHints(text) {
+    var out = [];
+    String(text).split(/\r?\n/).forEach(function (ln) {
+      var c = ln.split('\t'), m = /^(\d\d)\/(\d\d)\/(\d{4})\s+(\d\d):(\d\d):(\d\d)$/.exec((c[0] || '').trim());
+      if (m && c[1] && c[1].trim() && c[1].trim() !== '—') out.push([m[3] + m[2] + m[1] + m[4] + m[5] + m[6], c[1].trim()]);
+    });
+    return out;
+  }
+  function catOf(rp, n, F) {
+    if (/exports? d.origine/i.test(rp)) return 'skip';
+    if (/phototh[eè]que/i.test(rp)) return 'photo2';
+    if (/(^|\/)Photos(\/|$)/.test(rp)) return 'photos';
+    if (/(^|\/)Vocaux(\/|$)/.test(rp)) return 'vocaux';
+    if (/(^|\/)Vid[ée]os(\/|$)/.test(rp)) return 'videos';
+    if (/(^|\/)(Documents|Lettres[^/]*)(\/|$)/.test(rp)) return 'docs';
+    return F === 'img' ? 'photos' : F === 'aud' ? 'vocaux' : F === 'vid' ? 'videos' : 'docs';
+  }
+  var CATNM = { photos: ['🖼️ Photos', 'copiées (réduites à 1280 px)'], vocaux: ['🎙️ Messages vocaux', 'copiés (écoutables dans le coffre)'], videos: ['🎬 Vidéos', 'référencées avec un lien (trop lourdes pour le cloud)'], docs: ['📄 Documents et lettres', 'copiés (5 Mo max), sinon référencés'], photo2: ['📷 Photothèque (hors WhatsApp)', 'photos copiées, vidéos référencées'] };
+  function guessWho(n) { var k = String(n).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); k = k.replace(/^[^a-z]+/, ''); return /^ana[iï]?s/.test(k) ? 'A' : /^renato/.test(k) ? 'R' : ''; }
+  async function analyse(files) {
+    var st = { chats: [], items: [], htmlImgs: [], notes: [], hints: null, names: {}, map: {}, cats: {}, zips: 0 }, i, t;
+    for (i = 0; i < files.length; i++) {
+      var f = files[i], n = f.name || '', rp = f.webkitRelativePath || n, inDir = !!f.webkitRelativePath;
+      if (/^(\.|~\$)/.test(n) || n === 'Thumbs.db') continue;
+      try {
+        if (/\.zip$/i.test(n)) {
+          if (inDir) { st.zips++; continue; }
+          var ents = await zipList(f), txt = ents.filter(function (e) { return /\.txt$/i.test(e.base); }).sort(function (a, b) { return b.us - a.us; });
+          for (t = 0; t < txt.length; t++) { var r = parseWA(new TextDecoder('utf-8').decode(await zipRead(txt[t]))); if (r.msgs.length) st.chats.push({ src: n + ' › ' + txt[t].base, parsed: r, n: r.msgs.length, on: true }); }
+          ents.forEach(function (e) { if (/\.txt$/i.test(e.base) || /^(\.|~\$|__)/.test(e.base) || /__MACOSX/.test(e.name)) return; var F = fam(e.base); st.items.push({ name: e.base, size: e.us, zip: e, ts: tsFromName(e.base), fam: F, cat: catOf(e.name, e.base, F) }); });
+        } else if (/\.txt$/i.test(n)) {
+          var tx = await f.text();
+          if (/^vid[ée]os? manquantes/i.test(n)) { st.hints = (st.hints || []).concat(parseHints(tx)); continue; }
+          if (/d[ée]j[àa] dans/i.test(n) || /exports? d.origine/i.test(rp) && !/\.txt$/i.test(n)) continue;
+          var r2 = parseWA(tx); if (r2.msgs.length) st.chats.push({ src: rp, parsed: r2, n: r2.msgs.length, on: !inDir || /compl[eè]te/i.test(n) }); else if (!inDir) st.notes.push(n + ' : aucune ligne WhatsApp reconnue');
+        } else if (/\.json$/i.test(n)) {
+          var d = JSON.parse(await f.text()), ms = (d.conversation && d.conversation.messages) || d.messages || [];
+          ms = ms.filter(function (m) { return m && m.length >= 3 && /^\d{14}$/.test(m[0]) && /^[AR]$/.test(m[1]); }); if (ms.length) st.chats.push({ src: rp, msgs: ms, n: ms.length, on: true }); else st.notes.push(n + ' : pas de conversation reconnue');
+        } else if (/\.html?$/i.test(n) && /conversation/i.test(n)) {
+          st.notes.push('« ' + n + ' » ignoré : tu pourras le recréer depuis l\'onglet « 📄 Fichier HTML ».');
+        } else if (/\.html?$/i.test(n) && f.size < 30e6) {
+          var h = await f.text(), re = /<img[^>]+src=["'](data:image\/[a-z+.-]+;base64,[A-Za-z0-9+\/=]+)["']/gi, m2, c = 0; while ((m2 = re.exec(h))) { c++; st.htmlImgs.push({ url: m2[1], name: n.replace(/\.html?$/i, '') + '-' + c }); }
+          if (!c) st.items.push({ name: n, size: f.size, blob: f, ts: tsFromName(n) || (f.lastModified ? tsFromDate(new Date(f.lastModified)) : ''), fam: 'doc', cat: catOf(rp, n, 'doc') });
+        } else { var F2 = fam(n); st.items.push({ name: n, size: f.size, blob: f, ts: tsFromName(n) || (f.lastModified ? tsFromDate(new Date(f.lastModified)) : ''), fam: F2, cat: catOf(rp, n, F2) }); }
+      } catch (e) { st.notes.push(n + ' : ' + (e.message || 'illisible')); }
+    }
+    st.items = st.items.filter(function (x) { return x.cat !== 'skip'; });
+    st.items.forEach(function (x) { var c = st.cats[x.cat] = st.cats[x.cat] || { n: 0, size: 0, on: true }; c.n++; c.size += x.size; });
+    if (st.htmlImgs.length) st.cats.htmlimg = { n: st.htmlImgs.length, size: 0, on: true };
+    if (st.chats.length && !st.chats.some(function (c) { return c.on; })) st.chats.sort(function (a, b) { return b.n - a.n; })[0].on = true;
+    var cfg = T.idx.cfg || {}; st.chats.forEach(function (c) { if (c.parsed) Object.keys(c.parsed.names).forEach(function (k) { st.names[k] = (st.names[k] || 0) + c.parsed.names[k]; }); });
+    Object.keys(st.names).forEach(function (k) { st.map[k] = (cfg.map && cfg.map[k]) || guessWho(k); });
+    return st;
+  }
+  function neededNames(st) { var o = {}; st.chats.forEach(function (c) { if (c.on && c.parsed) Object.keys(c.parsed.names).forEach(function (k) { o[k] = (o[k] || 0) + c.parsed.names[k]; }); }); return o; }
+
+  async function runImport() {
+    var st = T.stage; if (!st || T.busy) return; T.busy = true; T.result = null; renderBody();
+    var prog = function (t, p) { var a = $('toiPT'), b = $('toiPB'); if (a) a.textContent = t; if (b) b.style.width = Math.round(p * 100) + '%'; };
+    try {
+      var all = [], nameTs = {}, cfg = (T.idx.cfg = T.idx.cfg || {});
+      st.chats.forEach(function (c) {
+        if (!c.on) return;
+        if (c.msgs) { c.msgs.forEach(function (m) { all.push([m[0], m[1], m[2]].concat(m[3] ? [m[3]] : [])); }); return; }
+        c.parsed.msgs.forEach(function (m) { var w = m[1] === 'S' ? 'S' : st.map[m[1]]; if (!w || w === 'X') return; var x = [m[0], w, m[2]]; if (m[3]) { x.push(m[3]); nameTs[m[3]] = m[0]; } all.push(x); });
+      });
+      cfg.map = Object.assign({}, cfg.map, st.map);
+      if (st.hints && st.hints.length) { var seen = {}; (cfg.hints || []).forEach(function (h) { seen[h[0] + h[1]] = 1; }); cfg.hints = (cfg.hints || []).concat(st.hints.filter(function (h) { return !seen[h[0] + h[1]]; })); }
+      prog('Messages…', 0.02); var nMsg = all.length ? await addMessages(all) : 0;
+      var out = { nMsg: nMsg, img: 0, file: 0, big: 0, skipped: [] }, todo = st.items.filter(function (x) { return (st.cats[x.cat] || {}).on; }), total = todo.length + (st.cats.htmlimg && st.cats.htmlimg.on ? st.htmlImgs.length : 0), done = 0;
+      for (var i = 0; i < todo.length; i++) {
+        var md = todo[i]; done++; if (done % 3 === 0 || done === total) prog('Médias : ' + done + ' / ' + total, 0.05 + 0.9 * done / Math.max(1, total));
+        try { var r = await addAuto(md, nameTs[md.name] || hintTs(md.name) || md.ts || '', null); if (r !== 'dup') out[r]++; } catch (e) { out.skipped.push(md.name); }
+        if (done % 25 === 0) await saveIdx();
+      }
+      if (st.cats.htmlimg && st.cats.htmlimg.on) for (var j = 0; j < st.htmlImgs.length; j++) {
+        done++; prog('Photos du fichier HTML : ' + (j + 1) + ' / ' + st.htmlImgs.length, 0.05 + 0.9 * done / Math.max(1, total));
+        try { var bl = await (await fetch(st.htmlImgs[j].url)).blob(); if (await addImage(bl, st.htmlImgs[j].name + '.jpg', '', bl.size, 'h' + fnv(st.htmlImgs[j].url.slice(-400)) + bl.size.toString(36))) out.img++; } catch (e) { out.skipped.push(st.htmlImgs[j].name); }
+      }
+      applyHints(); await saveIdx(); T.res = null; var res = await buildRes(); out.miss = res.miss.length; out.matched = Object.keys(res.map).length; prog('Terminé', 1);
+      T.stage = null; T.result = out; if (T.returnTab) { T.tab = T.returnTab; T.returnTab = ''; }
+    } catch (e) { T.result = { err: e.message || String(e) }; }
+    T.busy = false; render();
+  }
+  function applyHints() { var h = (T.idx.cfg && T.idx.cfg.hints) || [], n = 0; if (!h.length) return 0; var by = {}; h.forEach(function (x) { by[x[1].toLowerCase()] = x[0]; }); Object.keys(T.idx.media).forEach(function (id) { var f = T.idx.media[id], t = by[String(f.name).toLowerCase()]; if (t && f.ts !== t) { f.ts = t; n++; } }); if (n) T.res = null; return n; }
+
+  // ── affichage ──
+  function dayLabel(ts) { var d = new Date(+ts.slice(0, 4), +ts.slice(4, 6) - 1, +ts.slice(6, 8)); return d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }
+  function ymLabel(ym) { return MOIS[+ym.slice(4, 6) - 1] + ' ' + ym.slice(0, 4); }
+  function hl(t, q) { var s = E(t); if (q && q.length >= 2) s = s.replace(new RegExp(E(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), function (x) { return '<mark>' + x + '</mark>'; }); return s; }
+  function months() { return Object.keys(T.idx.chat).filter(function (k) { return T.idx.chat[k].n; }).sort(); }
+  function lockHtml() {
+    var h = '<div class="toi-lock">', f = T.mode;
+    if (f === 'loading') return h + '<div class="star">✨</div><p style="margin-top:14px">Un instant…</p></div>';
+    if (f === 'rk') return h + '<div class="star">🗝️</div><h2>Ta clé de secours</h2><p>Note-la sur papier et range-la loin de ton ordinateur. Elle est la seule façon de rouvrir ton coffre si tu oublies ton code. <b style="color:#fff">Elle ne sera plus jamais affichée.</b></p><div class="toi-rk">' + E(T.rk) + '</div><button class="go" onclick="toi.printRk()" style="background:#4B5486;color:#fff;margin-bottom:10px">🖨️ Imprimer</button><label style="display:flex;gap:8px;text-align:left;font-size:13px;color:#C9CCE0;margin:8px 0 14px"><input type="checkbox" id="toiRkOk" style="width:auto;margin:3px 0 0"> <span>Je l\'ai notée en lieu sûr.</span></label><button class="go" onclick="toi.rkDone()">Entrer dans mon coffre</button></div>';
+    if (f === 'setup') return h + '<div class="star">✨</div><h2>Crée ton code</h2><p>Un code que toi seule connais, différent de celui du tableau de bord. Tout ce que tu mets ici est chiffré avec : personne d\'autre ne peut le lire, pas même moi. 10 caractères au minimum, une phrase est parfaite.</p><input type="password" id="toiP1" placeholder="Ton code" autocomplete="new-password"><input type="password" id="toiP2" placeholder="Ton code, encore une fois" autocomplete="new-password" onkeydown="if(event.key===\'Enter\')toi.setup()"><div class="toi-err" id="toiErr"></div><button class="go" id="toiGo" onclick="toi.setup()">Créer mon coffre</button></div>';
+    if (f === 'forgot') return h + '<div class="star">🗝️</div><h2>Clé de secours</h2><p>Entre ta clé de secours (20 caractères) puis choisis un nouveau code.</p><input id="toiRK" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false"><input type="password" id="toiP1" placeholder="Nouveau code (10 caractères min.)" autocomplete="new-password"><div class="toi-err" id="toiErr"></div><button class="go" id="toiGo" onclick="toi.recover()">Rouvrir mon coffre</button><br><button class="lnk" onclick="toi.mode(\'unlock\')">← Retour</button></div>';
+    return h + '<div class="star">✨</div><h2>Toi</h2><p>Ce coffre est fermé à clé.</p><input type="password" id="toiP1" placeholder="Ton code" autocomplete="off" onkeydown="if(event.key===\'Enter\')toi.unlock()"><div class="toi-err" id="toiErr"></div><button class="go" id="toiGo" onclick="toi.unlock()">Ouvrir</button><br><button class="lnk" onclick="toi.mode(\'forgot\')">J\'ai oublié mon code</button></div>';
+  }
+  function setHtml() {
+    var h = '';
+    h += '<div class="toi-card"><h3>Synchronisation</h3><p>Ton coffre est gardé sur cet ordinateur et, chiffré, dans ton cloud privé. Seul ton code (ou ta clé de secours) peut le lire.</p><div class="row"><button class="toi-b" onclick="toi.syncNow()">🔄 Envoyer ce qui manque dans le cloud</button><span id="toiSyncMsg" style="font-size:12.5px;color:var(--mute)"></span></div></div>';
+    h += '<div class="toi-card"><h3>Changer mon code</h3><div class="row"><input type="password" class="toi-in" id="toiC0" placeholder="Code actuel" autocomplete="off"><input type="password" class="toi-in" id="toiC1" placeholder="Nouveau code (10 min.)" autocomplete="new-password"><button class="toi-b main" onclick="toi.chgCode()">Changer</button></div><div id="toiCm" style="font-size:12.5px;margin-top:6px"></div></div>';
+    h += '<div class="toi-card"><h3>Nouvelle clé de secours</h3><p>Si tu as perdu l\'ancienne ou si quelqu\'un l\'a vue. L\'ancienne ne marchera plus.</p><button class="toi-b" onclick="toi.newRk()">Générer une nouvelle clé</button><div id="toiRkBox"></div></div>';
+    h += '<div class="toi-card"><h3>Sauvegarde sur fichier</h3><p>Télécharge une copie chiffrée de tout le coffre (illisible sans ton code). Garde-la sur un disque externe. Peut être volumineuse.</p><div class="row"><button class="toi-b" onclick="toi.backup()" id="toiBk">💾 Télécharger la sauvegarde</button><input type="file" id="toiRs" accept=".json"><button class="toi-b" onclick="toi.restore()">Restaurer</button></div><div id="toiBm" style="font-size:12.5px;margin-top:6px;color:var(--mute)"></div></div>';
+    h += '<div class="toi-card"><h3>Tout effacer</h3><p>Supprime le coffre de cet ordinateur ET du cloud. Impossible à annuler.</p><div class="row"><input class="toi-in" id="toiDel" placeholder="Tape EFFACER pour confirmer"><button class="toi-b warn" onclick="toi.wipe()">Effacer définitivement</button></div></div>';
+    return h;
+  }
+
+  function stats() {
+    var ms = months(), n = 0, ph = 0, fl = 0, bg = 0; ms.forEach(function (k) { n += T.idx.chat[k].n; });
+    Object.keys(T.idx.media).forEach(function (k) { var x = T.idx.media[k].k; if (x === 'img') ph++; else if (x === 'big') bg++; else fl++; });
+    return { ms: ms, n: n, ph: ph, fl: fl, bg: bg };
+  }
+  function shellHtml() {
+    var s = stats(), tabs = [['chat', '💬 Conversation'], ['photos', '🖼️ Photos'], ['files', '📎 Fichiers & vidéos'], ['match', '🔗 Rapprochements'], ['add', '📥 Ajouter'], ['html', '📄 Fichier HTML'], ['set', '⚙️ Réglages']];
+    var sp = s.ms.length ? ' · de ' + ymLabel(s.ms[0]) + ' à ' + ymLabel(s.ms[s.ms.length - 1]) : '';
+    var h = '<div class="toi-wrap"><input type="file" id="toiPickIn" style="display:none" onchange="toi.picked(this)"><div class="toi-head"><div class="toi-stats">' + s.n.toLocaleString('fr-FR') + ' messages · ' + s.ph + ' photos · ' + s.fl + ' fichiers · ' + s.bg + ' en lien' + sp + '<br><span id="toiSync">' + (T.sync === 'local' ? '⚠️ Copie cloud en attente (hors ligne ?)' : (cloudOk() ? '☁️ Copie chiffrée dans ton cloud privé' : '💻 Uniquement sur cet ordinateur')) + '</span></div><button class="toi-b main" onclick="toi.lock()">🔒 Verrouiller</button></div>';
+    h += '<div class="toi-tabs">' + tabs.map(function (t) { return '<div class="' + (T.tab === t[0] ? 'on' : '') + '" onclick="toi.tab(\'' + t[0] + '\')">' + t[1] + '</div>'; }).join('') + '</div>';
+    return h + '<div id="toiBody"></div></div>';
+  }
+  function bigBtn(id) {
+    var f = T.idx.media[id], cu = (T.idx.cfg || {}).cloudUrl;
+    return '<button class="toi-b sm" onclick="toi.openBig(\'' + id + '\')">' + (f.url ? '▶ Ouvrir' : cu ? '📂 Ouvrir le dossier cloud' : '🔗 Ajouter le lien') + '</button>' + (f.url ? '<button class="toi-b sm" title="Modifier le lien" onclick="toi.setLink(\'' + id + '\')">✎</button>' : '');
+  }
+  function mediaHtml(id, m) {
+    var f = T.idx.media[id], F = fam(f.name);
+    if (f.k === 'img') return '<img class="toi-ph" data-mid="' + id + '" alt="photo" onclick="toi.open(\'' + id + '\')">';
+    if (f.k === 'big') return '<span class="toi-med">' + FAMIC[F] + ' ' + E(nice(f.name)) + (f.sz ? ' · ' + fmtSize(f.sz) : '') + ' ' + bigBtn(id) + '</span>';
+    if (F === 'aud' || F === 'vid') return '<span class="toi-med" id="pl' + id + '">' + FAMIC[F] + ' ' + E(nice(f.name)) + ' <button class="toi-b sm" onclick="toi.play(\'' + id + '\',\'pl' + id + '\')">▶ ' + (F === 'aud' ? 'Écouter' : 'Voir') + '</button></span>';
+    return '<a href="#" onclick="toi.dl(\'' + id + '\');return false">📎 ' + E(f.name) + '</a>';
+  }
+  async function chatHtml() {
+    var ms = months(); if (!ms.length) return '<div class="toi-empty">Rien ici pour l\'instant.<br>Va dans « 📥 Ajouter » pour importer ton dossier WhatsApp.</div>';
+    if (!T.ym || ms.indexOf(T.ym) < 0) T.ym = ms[ms.length - 1];
+    var h = '<div class="toi-bar"><input type="search" id="toiQ" placeholder="🔍 Chercher un mot ou une phrase…" value="' + A(T.q) + '" onkeydown="if(event.key===\'Enter\')toi.search()"><button class="toi-b" onclick="toi.search()">Chercher</button>' + (T.q ? '<button class="toi-b" onclick="toi.clearQ()">✕</button>' : '') + '</div>';
+    if (T.q && T.results) {
+      h += '<div style="font-size:12.5px;color:var(--mute);margin-bottom:8px">' + T.results.length + (T.results.length >= 200 ? '+' : '') + ' résultat' + (T.results.length > 1 ? 's' : '') + '</div>' + T.results.map(function (r, i) { return '<div class="toi-res" onclick="toi.goto(' + i + ')"><small>' + E(dayLabel(r.m[0])) + ' · ' + (r.m[1] === 'A' ? 'Moi' : 'Lui') + '</small>' + hl(r.m[2].slice(0, 240), T.q) + '</div>'; }).join('');
+      return h;
+    }
+    var i0 = ms.indexOf(T.ym), msgs = await getChunk(T.ym), res = await buildRes();
+    h += '<div class="toi-bar"><button class="toi-b" onclick="toi.mo(-1)"' + (i0 <= 0 ? ' disabled' : '') + '>←</button><select onchange="toi.setYm(this.value)">' + ms.map(function (k) { return '<option value="' + k + '"' + (k === T.ym ? ' selected' : '') + '>' + ymLabel(k) + ' (' + T.idx.chat[k].n + ')</option>'; }).join('') + '</select><button class="toi-b" onclick="toi.mo(1)"' + (i0 >= ms.length - 1 ? ' disabled' : '') + '>→</button><input type="date" onchange="toi.date(this.value)" title="Aller à un jour"><button class="toi-b" onclick="toi.bottom()">⬇ Fin du mois</button></div>';
+    var day = '', body = '', cap = 1500;
+    msgs.slice(0, cap).forEach(function (m, i) {
+      var d = m[0].slice(0, 8); if (d !== day) { day = d; body += '<div class="toi-day">' + E(dayLabel(m[0])) + '</div>'; }
+      var t = m[0].slice(8, 10) + ':' + m[0].slice(10, 12), media = '', id = m[3] && res.map[mkey(m)];
+      if (m[3]) media = id ? mediaHtml(id, m) : '<span class="toi-med" style="color:var(--mute)">' + FAMIC[fam(m[3])] + ' ' + E(nice(m[3])) + ' <button class="toi-b sm" onclick="toi.tab(\'match\')">🔗 Rapprocher</button></span>';
+      body += '<div class="toi-m ' + m[1] + '" id="tm' + i + '">' + media + (m[2] ? (media ? '<div style="margin-top:4px">' + E(m[2]) + '</div>' : E(m[2])) : '') + (m[1] === 'S' ? '' : '<time>' + t + '</time>') + '</div>';
+    });
+    if (msgs.length > cap) body += '<div class="toi-day">… ' + (msgs.length - cap) + ' messages de plus ce mois-ci (utilise la recherche ou la date)</div>';
+    return h + '<div class="toi-chat" id="toiChat">' + body + '</div>';
+  }
+  function photosHtml() {
+    var ids = Object.keys(T.idx.media).filter(function (k) { return T.idx.media[k].k === 'img'; }).sort(function (a, b) { return (T.idx.media[a].ts || '').localeCompare(T.idx.media[b].ts || ''); });
+    if (!ids.length) return '<div class="toi-empty">Aucune photo pour l\'instant.<br>Importe ton dossier dans « 📥 Ajouter ».</div>';
+    var by = {}; ids.forEach(function (id) { var y = (T.idx.media[id].ts || '').slice(0, 6) || '000000'; (by[y] = by[y] || []).push(id); });
+    T.photoIds = ids;
+    return Object.keys(by).sort().map(function (y) { return '<h4 class="toi-mo">' + (y === '000000' ? 'Sans date' : ymLabel(y)) + ' · ' + by[y].length + '</h4><div class="toi-grid">' + by[y].map(function (id) { return '<img class="toi-ph" data-mid="' + id + '" alt="" onclick="toi.open(\'' + id + '\')">'; }).join('') + '</div>'; }).join('');
+  }
+  async function filesHtml() {
+    var res = await buildRes(), cfg = T.idx.cfg || {}, lim = T.fl || 120;
+    var ids = Object.keys(T.idx.media).filter(function (k) { return T.idx.media[k].k !== 'img' && (!T.ff || fam(T.idx.media[k].name) === T.ff); }).sort(function (a, b) { return (T.idx.media[b].ts || '').localeCompare(T.idx.media[a].ts || ''); });
+    var h = '<div class="toi-card"><h3>📂 Dossier cloud pour les gros fichiers</h3><p>Les vidéos et fichiers trop lourds ne sont pas copiés dans le coffre : ils restent dans ton dossier. Mets ce dossier dans iCloud Drive, Google Drive ou Dropbox, crée un lien de partage, et colle-le ici : chaque vidéo de la conversation aura un bouton qui l\'ouvre (le nom du fichier est copié pour le retrouver). Tu peux aussi donner un lien précis à une vidéo avec « ✎ ».</p><div class="row"><input class="toi-in" id="toiCloud" style="flex:1;min-width:220px" placeholder="https://…" value="' + A(cfg.cloudUrl || '') + '"><button class="toi-b main" onclick="toi.saveCloud()">Enregistrer</button></div></div>';
+    h += '<div class="toi-bar">' + [['', 'Tous'], ['vid', '🎬 Vidéos'], ['aud', '🎙️ Vocaux'], ['doc', '📄 Documents']].map(function (x) { return '<button class="toi-b' + ((T.ff || '') === x[0] ? ' main' : '') + '" onclick="toi.ffilter(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>';
+    if (!ids.length) return h + '<div class="toi-empty">Rien ici pour l\'instant.</div>';
+    h += '<div class="toi-card" style="padding:4px 16px">' + ids.slice(0, lim).map(function (id) {
+      var f = T.idx.media[id], F = fam(f.name), act = f.k === 'big' ? bigBtn(id) + (f.url ? '' : '<button class="toi-b sm" title="Lien précis" onclick="toi.setLink(\'' + id + '\')">✎</button>') : ((F === 'aud' || F === 'vid') ? '<button class="toi-b sm" onclick="toi.play(\'' + id + '\',\'fl' + id + '\')">▶</button>' : '') + '<button class="toi-b sm" onclick="toi.dl(\'' + id + '\')">Ouvrir</button>';
+      return '<div class="toi-file" id="fl' + id + '"><span>' + FAMIC[F] + '</span><b>' + E(nice(f.name)) + '<br><span style="color:var(--mute);font-size:12px;font-weight:400">' + (f.ts ? f.ts.slice(6, 8) + '/' + f.ts.slice(4, 6) + '/' + f.ts.slice(0, 4) + ' · ' : '') + (f.sz ? fmtSize(f.sz) : 'lien') + (res.used[id] ? ' · 🔗 rapproché' : ' · sans message') + '</span></b>' + act + '<button class="toi-b sm warn" onclick="toi.del(\'' + id + '\')">Supprimer</button></div>';
+    }).join('') + '</div>';
+    if (ids.length > lim) h += '<button class="toi-b" onclick="toi.moreFiles()">Afficher plus (' + (ids.length - lim) + ')</button>';
+    return h;
+  }
+  function resultHtml() {
+    var r = T.result; if (!r) return '';
+    if (r.err) return '<div class="toi-card"><h3>Oups</h3><p>' + E(r.err) + '</p></div>';
+    return '<div class="toi-card" style="border-color:#BFD8C0;background:#F3FAF3"><h3>✓ C\'est dans ton coffre</h3><p style="color:var(--ink)">' + r.nMsg.toLocaleString('fr-FR') + ' nouveaux messages · ' + (r.img || 0) + ' photos · ' + (r.file || 0) + ' fichiers copiés · ' + (r.big || 0) + ' en lien.<br>Pièces jointes rapprochées : <b>' + (r.matched || 0) + '</b> · encore manquantes : <b>' + (r.miss || 0) + '</b>.' + (r.skipped && r.skipped.length ? '<br>Non importés (' + r.skipped.length + ') : ' + E(r.skipped.slice(0, 8).join(', ')) + (r.skipped.length > 8 ? '…' : '') : '') + '</p></div>';
+  }
+  async function matchHtml() {
+    var res = await buildRes(), miss = res.miss, cfg = T.idx.cfg || {}, cnt = { img: 0, vid: 0, aud: 0, doc: 0 };
+    miss.forEach(function (x) { cnt[fam(x.m[3])]++; });
+    var h = resultHtml(), hint = {}; (cfg.hints || []).forEach(function (x) { hint[x[0]] = x[1]; });
+    h += '<div class="toi-card"><h3>' + (miss.length ? miss.length + ' pièces jointes sans média' : '✓ Toutes les pièces jointes sont rapprochées') + '</h3><p>Ce sont les messages où WhatsApp indique « image absente », « vidéo absente », « audio omis »… ou dont le fichier n\'est pas (encore) dans le coffre. Ajoute les fichiers retrouvés : ils sont rapprochés automatiquement du bon message grâce à leur date et heure (à 3 secondes près). Pour les autres, utilise les boutons de chaque ligne.</p>';
+    h += '<div class="row" style="margin-bottom:10px"><input type="file" id="toiMatchIn" multiple><button class="toi-b main" onclick="toi.matchAdd()">Ajouter et rapprocher</button></div>';
+    h += '<div class="row"><span style="font-size:12.5px;color:var(--mute)">Liste « Vidéos manquantes » (.txt) :</span><input type="file" id="toiHintIn" accept=".txt"><button class="toi-b" onclick="toi.addHints()">Charger la liste</button><span style="font-size:12.5px;color:var(--mute)">' + ((cfg.hints || []).length ? (cfg.hints.length + ' correspondances connues') : '') + '</span></div></div>';
+    if (!miss.length) return h;
+    h += '<div class="toi-bar">' + [['', 'Tous (' + miss.length + ')'], ['img', '🖼️ ' + cnt.img], ['vid', '🎬 ' + cnt.vid], ['aud', '🎙️ ' + cnt.aud], ['doc', '📄 ' + cnt.doc]].map(function (x) { return '<button class="toi-b' + ((T.mf || '') === x[0] ? ' main' : '') + '" onclick="toi.mfilter(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>';
+    var list = miss.map(function (x, gi) { return { x: x, gi: gi }; }).filter(function (o) { return !T.mf || fam(o.x.m[3]) === T.mf; }), pg = T.mp || 0, per = 40, med = T.idx.media;
+    list.slice(pg * per, pg * per + per).forEach(function (o) {
+      var m = o.x.m, F = fam(m[3]), e0 = epoch(m[0]);
+      var cands = Object.keys(med).filter(function (id) { return !res.used[id] && fam(med[id].name) === F; }).map(function (id) { return { id: id, d: med[id].ts ? Math.abs(epoch(med[id].ts) - e0) : 1e12 }; }).sort(function (a, b) { return a.d - b.d; }).slice(0, 8);
+      h += '<div class="toi-miss"><b>' + FAMIC[F] + ' ' + E(nice(m[3])) + '</b> · ' + (m[1] === 'A' ? 'Moi' : 'Lui') + '<small>' + E(dayLabel(m[0])) + ' à ' + m[0].slice(8, 10) + 'h' + m[0].slice(10, 12) + (m[2] ? ' — « ' + E(m[2].slice(0, 90)) + ' »' : '') + '</small>' + (hint[m[0]] ? '<small style="color:#8A5A00">À exporter depuis Photos : <b>' + E(hint[m[0]]) + '</b></small>' : '') +
+        '<div class="row"><button class="toi-b sm" onclick="toi.pickFor(' + o.gi + ')">📎 Choisir le fichier</button><button class="toi-b sm" onclick="toi.linkFor(' + o.gi + ')">🔗 Coller un lien</button>' + (cands.length ? '<select class="toi-in" style="font-size:12px;padding:5px;max-width:260px" onchange="toi.useExisting(' + o.gi + ',this.value)"><option value="">Un média déjà dans le coffre…</option>' + cands.map(function (c) { var f = med[c.id]; return '<option value="' + c.id + '">' + E(nice(f.name)) + (f.ts ? ' · ' + f.ts.slice(6, 8) + '/' + f.ts.slice(4, 6) + '/' + f.ts.slice(0, 4) + ' ' + f.ts.slice(8, 10) + 'h' + f.ts.slice(10, 12) : '') + '</option>'; }).join('') + '</select>' : '') + '</div></div>';
+    });
+    if (list.length > per) h += '<div class="row" style="margin-top:8px"><button class="toi-b" onclick="toi.mpage(-1)"' + (pg <= 0 ? ' disabled' : '') + '>←</button><span style="font-size:13px;color:var(--mute)">' + (pg * per + 1) + '–' + Math.min(list.length, pg * per + per) + ' sur ' + list.length + '</span><button class="toi-b" onclick="toi.mpage(1)"' + ((pg + 1) * per >= list.length ? ' disabled' : '') + '>→</button></div>';
+    return h;
+  }
+  function stageHtml(st) {
+    var h = '<div class="toi-card"><h3>Vérifie avant d\'importer</h3>';
+    if (st.chats.length) {
+      h += '<p style="color:var(--ink);font-weight:700;margin-bottom:4px">Conversations trouvées</p>' + st.chats.map(function (c, i) { return '<label class="toi-chk"><input type="checkbox"' + (c.on ? ' checked' : '') + ' onchange="toi.chatOn(' + i + ',this.checked)"> <span><b>' + E(c.src) + '</b> · ' + c.n.toLocaleString('fr-FR') + ' messages</span></label>'; }).join('');
+      var nm = neededNames(st), keys = Object.keys(nm);
+      if (keys.length) { h += '<p style="color:var(--ink);font-weight:700;margin:10px 0 6px">Qui est qui ?</p>'; keys.forEach(function (n) { h += '<div class="row" style="margin-bottom:6px"><b style="min-width:150px">' + E(n) + '</b><select class="toi-in" onchange="toi.map(this.dataset.n,this.value)" data-n="' + A(n) + '"><option value="">— choisir —</option><option value="A"' + (st.map[n] === 'A' ? ' selected' : '') + '>C\'est moi (Anaïs)</option><option value="R"' + (st.map[n] === 'R' ? ' selected' : '') + '>C\'est Renato</option><option value="X"' + (st.map[n] === 'X' ? ' selected' : '') + '>Ignorer</option></select> <span style="font-size:12px;color:var(--mute)">' + nm[n] + ' messages</span></div>'; }); }
+    }
+    var cks = Object.keys(st.cats);
+    if (cks.length) { h += '<p style="color:var(--ink);font-weight:700;margin:12px 0 4px">Médias trouvés</p>' + cks.map(function (k) { var c = st.cats[k], nmv = k === 'htmlimg' ? ['🖼️ Photos du fichier HTML', 'copiées'] : CATNM[k]; return '<label class="toi-chk"><input type="checkbox"' + (c.on ? ' checked' : '') + ' onchange="toi.catOn(\'' + k + '\',this.checked)"> <span><b>' + nmv[0] + '</b> · ' + c.n + ' fichiers' + (c.size ? ' (' + fmtSize(c.size) + ')' : '') + '<br><span style="color:var(--mute);font-size:12px">' + nmv[1] + '</span></span></label>'; }).join(''); }
+    if (st.hints && st.hints.length) h += '<p style="margin-top:10px">🔗 ' + st.hints.length + ' correspondances « vidéos manquantes » seront retenues pour rapprocher les vidéos que tu ajouteras plus tard.</p>';
+    if (st.zips) h += '<p style="color:var(--mute)">' + st.zips + ' fichiers .zip du dossier sont ignorés (inutiles : tout est déjà dans les dossiers).</p>';
+    st.notes.forEach(function (x) { h += '<p style="color:#8A5A00">ℹ️ ' + E(x) + '</p>'; });
+    var ready = Object.keys(neededNames(st)).every(function (n) { return st.map[n]; }) && (st.chats.some(function (c) { return c.on; }) || cks.length || (st.hints && st.hints.length));
+    return h + '<div class="row" style="margin-top:12px"><button class="toi-b main" id="toiImp" onclick="toi.run()"' + (ready ? '' : ' disabled') + '>Importer dans mon coffre</button><button class="toi-b" onclick="toi.cancel()">Annuler</button></div></div>';
+  }
+  function addHtml() {
+    var st = T.stage;
+    if (T.busy) return '<div class="toi-card"><h3>Import en cours…</h3><div class="toi-prog"><i id="toiPB"></i></div><div id="toiPT" style="font-size:13px;color:var(--mute)">Préparation…</div><p style="margin-top:10px">Ne ferme pas cet onglet pendant l\'import. Une grosse conversation avec beaucoup de photos peut prendre quelques minutes.</p></div>';
+    var h = resultHtml(); if (st) return h + stageHtml(st);
+    h += '<div class="toi-card"><h3>📁 Importer un dossier (le plus simple)</h3><p>Choisis le dossier qui contient « Conversation complète.txt » et le dossier « Médias » (par exemple <b>Renato - WhatsApp</b>, ou <b>Renato - complet</b> pour tout prendre d\'un coup). Le coffre lit la conversation, copie les photos et vocaux, référence les vidéos, et rapproche chaque pièce jointe du bon message. Tu peux relancer l\'import quand tu veux pour <b>actualiser</b> : seul ce qui est nouveau est ajouté.</p><div class="row"><input type="file" id="toiDir" webkitdirectory directory multiple><button class="toi-b main" onclick="toi.analyse(\'dir\')">Analyser le dossier</button></div></div>';
+    h += '<div class="toi-card"><h3>Importer des fichiers</h3><p>Un export WhatsApp (.zip ou .txt), des photos, des vocaux, un fichier .json… (plusieurs à la fois).</p><div class="row"><input type="file" id="toiIn" multiple><button class="toi-b" onclick="toi.analyse(\'files\')">Analyser</button></div></div>';
+    h += '<div class="toi-card"><h3>Coller du texte</h3><p>Pour ajouter un petit passage copié depuis WhatsApp.</p><textarea id="toiTxt" rows="4" class="toi-in" style="width:100%" placeholder="[12/03/2026 20:15:03] Nom: Message…"></textarea><div class="row" style="margin-top:8px"><button class="toi-b" onclick="toi.analyseTxt()">Analyser le texte</button></div></div>';
+    if (typeof histWaLoad === 'function') h += '<div class="toi-card"><h3>Reprendre « Mon Histoire »</h3><p>Copie ici la conversation Renato déjà enregistrée dans l\'onglet « 📖 Mon Histoire » (sur cet ordinateur).</p><button class="toi-b" onclick="toi.fromHist()">Reprendre cette conversation</button></div>';
+    return h;
+  }
+  function htmlTabHtml() {
+    var cfg = T.idx.cfg || {};
+    return '<div class="toi-card"><h3>📄 Mettre à jour le fichier HTML</h3><p>Crée une nouvelle version du fichier « Conversation complète (avec pièces jointes).html » à partir de ce qu\'il y a dans le coffre (messages, photos, vocaux, liens vers les vidéos). Enregistre-le par-dessus l\'ancien dans ton dossier Renato.' + (cfg.htmlAt ? '<br>Dernière mise à jour : <b>' + E(new Date(cfg.htmlAt).toLocaleString('fr-FR')) + '</b>.' : '') + '</p>' +
+      '<div class="toi-chk"><label><input type="radio" name="toiHp" value="th" checked> Photos en miniature (fichier léger)</label></div><div class="toi-chk"><label><input type="radio" name="toiHp" value="full"> Photos en grand (fichier plus lourd)</label></div><div class="toi-chk"><label><input type="checkbox" id="toiHa" checked> Inclure les messages vocaux (écoutables dans le fichier)</label></div>' +
+      '<div class="row" style="margin-top:8px"><button class="toi-b main" id="toiHx" onclick="toi.exportHtml()">Créer le fichier HTML</button><span id="toiHm" style="font-size:12.5px;color:var(--mute)"></span></div><p style="margin-top:10px;color:#A8402E">⚠️ Ce fichier n\'est pas protégé par ton code : garde-le seulement sur ton ordinateur, jamais sur GitHub ni en pièce jointe.</p></div>';
+  }
+  async function renderBody() {
+    var b = $('toiBody'); if (!b) return;
+    var h = T.tab === 'chat' ? await chatHtml() : T.tab === 'photos' ? photosHtml() : T.tab === 'files' ? await filesHtml() : T.tab === 'match' ? await matchHtml() : T.tab === 'add' ? addHtml() : T.tab === 'html' ? htmlTabHtml() : setHtml();
+    b = $('toiBody'); if (!b) return; b.innerHTML = h; lazyImgs();
+    if (T.tab === 'chat') {
+      var c = $('toiChat');
+      if (c) { if (T.jump != null) { var el = $('tm' + T.jump); if (el) { el.classList.add('hit'); c.scrollTop = Math.max(0, el.offsetTop - c.clientHeight / 3); } T.jump = null; } else if (T.scrollEnd) { c.scrollTop = c.scrollHeight; } }
+      T.scrollEnd = false;
+    }
+  }
+
+  var lazyObs = null;
+  function lazyImgs() {
+    var imgs = document.querySelectorAll('#toiBody img[data-mid]'); if (!imgs.length) return;
+    if (lazyObs) lazyObs.disconnect();
+    lazyObs = new IntersectionObserver(function (es) { es.forEach(function (e) { if (!e.isIntersecting) return; lazyObs.unobserve(e.target); var im = e.target; getMediaBlob(im.dataset.mid, true).then(function (b) { if (b && im.isConnected) { var u = URL.createObjectURL(b); T.urls.push(u); im.src = u; } }); }); }, { rootMargin: '300px' });
+    imgs.forEach(function (i) { lazyObs.observe(i); });
+  }
+  function render() {
+    var r = $('toiRoot'); if (!r) return;
+    if (!T.key || T.mode === 'rk') { closeLb(); r.innerHTML = lockHtml(); var p = $('toiP1') || $('toiRK'); if (p) setTimeout(function () { try { p.focus(); } catch (e) {} }, 60); return; }
+    r.innerHTML = shellHtml(); renderBody();
+  }
+
+
+  // ── export HTML autonome (photos intégrées, vocaux, liens vers les vidéos) ──
+  async function exportHtml(full, withAudio, say) {
+    var res = await buildRes(), ms = months(), cfg = T.idx.cfg || {}, med = T.idx.media, parts = [], s = stats(), nmA = 'Anaïs', nmR = 'Renato', cnt = 0;
+    var b2d = function (blob) { return new Promise(function (r) { var fr = new FileReader(); fr.onload = function () { r(fr.result); }; fr.readAsDataURL(blob); }); };
+    var css = 'body{margin:0;font:16px/1.5 Georgia,serif;background:#FBF8F2;color:#2B2B35}header{position:sticky;top:0;background:#1D2342;color:#fff;padding:10px 16px;z-index:5}header h1{margin:0;font-size:20px;font-weight:400}header small{color:#C9CCE0}header input{width:100%;box-sizing:border-box;margin:8px 0 4px;padding:8px 10px;border-radius:8px;border:0;font-size:15px}nav{display:flex;gap:6px;flex-wrap:wrap;font:12px sans-serif}nav a{color:#E8C46C;text-decoration:none;background:#2B3463;border-radius:10px;padding:2px 8px}main{max-width:760px;margin:0 auto;padding:10px 12px 60px;font-family:system-ui,sans-serif}h2{font:700 18px Georgia,serif;margin:30px 0 4px;color:#1D2342;text-transform:capitalize}.d{text-align:center;font-size:11.5px;color:#7C7B88;margin:14px 0 4px;text-transform:capitalize}.m{max-width:80%;padding:7px 11px 5px;border-radius:14px;margin:3px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}.A{margin-left:auto;background:#E9EEF9;border:1px solid #D2DBF0}.R{margin-right:auto;background:#FBEBEF;border:1px solid #F1D3DA}.S{margin:auto;max-width:100%;color:#7C7B88;font-style:italic;font-size:12px;text-align:center}.m time{display:block;font-size:10.5px;color:#7C7B88;text-align:right}.m img{display:block;max-width:100%;border-radius:10px;margin-bottom:4px}.m audio{display:block;max-width:100%}.med{font-size:13px}.m a{color:#1D2342}';
+    parts.push('<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Conversation — Renato</title><style>' + css + '</style></head><body><header><h1>✨ Conversation</h1><small>' + s.n.toLocaleString('fr-FR') + ' messages · mis à jour le ' + new Date().toLocaleDateString('fr-FR') + ' · fichier privé</small><input id="q" type="search" placeholder="Chercher…"><nav>' + ms.map(function (k) { return '<a href="#m' + k + '">' + E(ymLabel(k)) + '</a>'; }).join('') + '</nav></header><main>');
+    for (var i = 0; i < ms.length; i++) {
+      say('Mois ' + (i + 1) + ' / ' + ms.length + '…'); var arr = await getChunk(ms[i]), day = '';
+      parts.push('<section id="m' + ms[i] + '"><h2>' + E(ymLabel(ms[i])) + '</h2>');
+      for (var j = 0; j < arr.length; j++) {
+        var m = arr[j], d = m[0].slice(0, 8); if (d !== day) { day = d; parts.push('<div class="d">' + E(dayLabel(m[0])) + '</div>'); }
+        var media = '', id = m[3] && res.map[mkey(m)];
+        if (m[3] && !id) media = '<div class="med">' + FAMIC[fam(m[3])] + ' ' + E(nice(m[3])) + ' <em>(non disponible)</em></div>';
+        else if (id) {
+          var f = med[id], F = fam(f.name);
+          if (f.k === 'img') { var b = await getMediaBlob(id, !full); if (b) media = '<img loading="lazy" alt="photo" src="' + (await b2d(b)) + '">'; if (++cnt % 15 === 0) say('Mois ' + (i + 1) + ' / ' + ms.length + ' · ' + cnt + ' photos…'); }
+          else if (f.k === 'big') { var u = f.url || cfg.cloudUrl; media = '<div class="med">' + FAMIC[F] + ' ' + (u ? '<a target="_blank" rel="noopener" href="' + A(u) + '">' + E(nice(f.name)) + '</a>' : E(nice(f.name)) + ' <em>(dans ton dossier)</em>') + '</div>'; }
+          else if (F === 'aud' && withAudio) { var ab = await getMediaBlob(id, false); media = ab ? '<audio controls preload="none" src="' + (await b2d(ab)) + '"></audio>' : ''; }
+          else media = '<div class="med">' + FAMIC[F] + ' ' + E(nice(f.name)) + '</div>';
+        }
+        parts.push('<div class="m ' + m[1] + '">' + (m[1] === 'S' ? '' : '<b style="font-size:12px;color:#7C7B88">' + (m[1] === 'A' ? nmA : nmR) + '</b><br>') + media + E(m[2]) + (m[1] === 'S' ? '' : '<time>' + m[0].slice(8, 10) + ':' + m[0].slice(10, 12) + '</time>') + '</div>');
+      }
+      parts.push('</section>');
+    }
+    parts.push('</main><script>document.getElementById("q").addEventListener("input",function(){var v=this.value.toLowerCase();document.querySelectorAll(".m").forEach(function(e){e.style.display=(!v||e.textContent.toLowerCase().indexOf(v)>=0)?"":"none"})})<\/script></body></html>');
+    var blob = new Blob(parts, { type: 'text/html' }), u2 = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u2; a.download = 'Conversation complète (avec pièces jointes).html'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u2); }, 60000);
+    return blob.size;
+  }
+
+  // ── visionneuse ──
+  function closeLb() { var l = $('toiLb'); if (l) { l.style.display = 'none'; l.innerHTML = ''; } }
+  async function openLb(id) {
+    var info = T.idx.media[id]; if (!info) return; var l = $('toiLb'), b = await getMediaBlob(id, false); if (!b) { toast('Photo introuvable (copie cloud manquante ?)'); return; }
+    var u = URL.createObjectURL(b); T.urls.push(u); T.lb = id;
+    var ids = T.photoIds || [], i = ids.indexOf(id), d = info.ts ? info.ts.slice(6, 8) + '/' + info.ts.slice(4, 6) + '/' + info.ts.slice(0, 4) + ' à ' + info.ts.slice(8, 10) + 'h' + info.ts.slice(10, 12) : '';
+    l.innerHTML = '<img src="' + u + '" alt=""><div class="cap">' + E(d) + ' · ' + E(info.name) + '</div><div class="row">' + (i > 0 ? '<button onclick="toi.open(\'' + ids[i - 1] + '\')">←</button>' : '') + (info.ts ? '<button onclick="toi.seeMsg(\'' + id + '\')">💬 Voir dans la conversation</button>' : '') + '<button onclick="toi.del(\'' + id + '\')" style="color:#A8402E">Supprimer</button><button onclick="toi.closeLb()">Fermer</button>' + (i >= 0 && i < ids.length - 1 ? '<button onclick="toi.open(\'' + ids[i + 1] + '\')">→</button>' : '') + '</div>';
+    l.style.display = 'flex';
+  }
+
+  // ── verrouillage ──
+  function lockNow(silent) {
+    T.key = null; T.msgs = {}; T.res = null; T.stage = null; T.result = null; T.results = null; T.q = ''; T.idx = null; T.lb = null; T.busy = false;
+    T.urls.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) {} }); T.urls = [];
+    if (lazyObs) { lazyObs.disconnect(); lazyObs = null; }
+    T.mode = 'unlock'; closeLb(); var r = $('toiRoot'); if (r) render(); if (!silent) toast('🔒 Coffre verrouillé');
+  }
+  setInterval(function () { if (T.key && !T.busy && T.mode !== 'rk' && Date.now() - T.last > 5 * 60000) lockNow(); }, 20000);
+  ['click', 'keydown', 'mousemove', 'touchstart', 'scroll'].forEach(function (ev) { document.addEventListener(ev, function () { T.last = Date.now(); }, { passive: true, capture: true }); });
+  document.addEventListener('visibilitychange', function () { clearTimeout(T.hidTimer); if (document.hidden && T.key) T.hidTimer = setTimeout(function () { if (document.hidden && !T.busy && T.mode !== 'rk') lockNow(true); }, 120000); });
+
+  function setErr(m) { var e = $('toiErr'); if (e) e.textContent = m || ''; var g = $('toiGo'); if (g) g.disabled = false; }
+  function busyBtn() { var g = $('toiGo'); if (g) g.disabled = true; }
+  function waitLeft() { return Math.ceil((T.until - Date.now()) / 1000); }
+
+  window.toi = {
+    init: async function () {
+      T.last = Date.now(); if (T.key) { render(); return; }
+      T.mode = 'loading'; render();
+      try { var m = await loadMeta(); T.meta = m; T.mode = m ? 'unlock' : 'setup'; } catch (e) { T.mode = 'setup'; }
+      render();
+    },
+    leave: function () { if (T.key) lockNow(true); },
+    mode: function (m) { T.mode = m; render(); },
+    lock: function () { lockNow(); },
+    setup: async function () {
+      var a = $('toiP1').value, b = $('toiP2').value;
+      if (a.length < 10) return setErr('10 caractères minimum.'); if (a !== b) return setErr('Les deux codes ne sont pas identiques.');
+      busyBtn(); try { T.rk = await setupVault(a); T.mode = 'rk'; render(); } catch (e) { setErr('Impossible de créer le coffre : ' + (e.message || e)); }
+    },
+    printRk: function () { var w = window.open('', '_blank'); if (!w) { toast('Autorise les fenêtres pour imprimer.'); return; } w.document.write('<title>Clé de secours</title><body style="font-family:Georgia,serif;padding:50px"><h1>✨ Toi — clé de secours</h1><p>À ranger loin de l\'ordinateur. Elle permet de rouvrir le coffre si tu oublies ton code.</p><p style="font:28px ui-monospace,Menlo,monospace;letter-spacing:2px;border:2px dashed #999;padding:20px;display:inline-block">' + E(T.rk) + '</p></body>'); w.document.close(); w.focus(); setTimeout(function () { w.print(); }, 300); },
+    rkDone: function () { var c = $('toiRkOk'); if (!c || !c.checked) { toast('Coche la case quand tu as noté ta clé.'); return; } T.rk = ''; T.mode = ''; T.last = Date.now(); T.tab = 'add'; render(); },
+    unlock: async function () {
+      if (Date.now() < T.until) return setErr('Patiente encore ' + waitLeft() + ' s.');
+      var pw = $('toiP1').value; if (!pw) return; busyBtn();
+      try { await openWith(pw, false); T.fails = 0; T.last = Date.now(); T.tab = 'chat'; T.ym = ''; T.scrollEnd = true; render(); toi.syncSoft(); }
+      catch (e) { T.fails++; T.until = Date.now() + Math.min(60, Math.pow(2, T.fails)) * 1000; setErr(e && e.message === 'nometa' ? 'Aucun coffre trouvé.' : 'Code incorrect.'); }
+    },
+    recover: async function () {
+      var rk = $('toiRK').value, pw = $('toiP1').value; if (normRecovery(rk).length !== 20) return setErr('La clé de secours fait 20 caractères.'); if (pw.length < 10) return setErr('Nouveau code : 10 caractères minimum.');
+      busyBtn(); try { var mk = await openWith(rk, true); await rewrapCode(mk, pw); T.last = Date.now(); T.tab = 'chat'; render(); toast('✓ Nouveau code enregistré'); } catch (e) { setErr('Clé de secours incorrecte.'); }
+    },
+    tab: function (t) { T.tab = t; T.result = (t === 'add' || t === 'match') ? T.result : null; if (t === 'match') T.mp = 0; render(); },
+    search: async function () {
+      var q = ($('toiQ') || {}).value || ''; T.q = q.trim(); if (T.q.length < 2) { T.results = null; T.q = ''; return renderBody(); }
+      var out = [], ql = T.q.toLowerCase(), ms = months();
+      for (var i = ms.length - 1; i >= 0 && out.length < 200; i--) { var arr = await getChunk(ms[i]); for (var j = 0; j < arr.length && out.length < 200; j++) if (arr[j][2].toLowerCase().indexOf(ql) >= 0) out.push({ ym: ms[i], i: j, m: arr[j] }); }
+      T.results = out; renderBody();
+    },
+    clearQ: function () { T.q = ''; T.results = null; renderBody(); },
+    goto: function (i) { var r = T.results[i]; T.ym = r.ym; T.jump = r.i; T.q = ''; T.results = null; renderBody(); },
+    setYm: function (v) { T.ym = v; renderBody(); },
+    mo: function (d) { var ms = months(), i = ms.indexOf(T.ym) + d; if (ms[i]) { T.ym = ms[i]; renderBody(); } },
+    date: async function (v) { if (!v) return; var ym = v.slice(0, 4) + v.slice(5, 7), ms = months(); if (ms.indexOf(ym) < 0) return toast('Pas de message ce mois-là.'); T.ym = ym; var arr = await getChunk(ym), d = v.replace(/-/g, ''), k = 0; for (; k < arr.length; k++) if (arr[k][0].slice(0, 8) >= d) break; T.jump = Math.min(k, arr.length - 1); renderBody(); },
+    bottom: function () { var c = $('toiChat'); if (c) c.scrollTop = c.scrollHeight; },
+    open: function (id) { openLb(id); }, closeLb: closeLb,
+    seeMsg: async function (id) {
+      var info = T.idx.media[id], res = await buildRes(), key = null; closeLb(); Object.keys(res.map).forEach(function (k) { if (res.map[k] === id) key = k; });
+      T.tab = 'chat'; T.ym = (key || info.ts || '').slice(0, 6); var arr = await getChunk(T.ym), k = -1; for (var i = 0; i < arr.length; i++) if (mkey(arr[i]) === key) { k = i; break; } T.jump = k >= 0 ? k : 0; render();
+    },
+    dl: async function (id) { var info = T.idx.media[id], b = await getMediaBlob(id, false); if (!b) return toast('Fichier introuvable.'); var u = URL.createObjectURL(new Blob([b], { type: mime(info.name, info.type) })), a = document.createElement('a'); a.href = u; a.download = info.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 20000); },
+    del: async function (id) { if (!window.confirm('Supprimer définitivement cet élément du coffre ?')) return; closeLb(); await delMedia(id); renderBody(); toast('Supprimé'); },
+    analyse: async function (which) { var inp = $(which === 'dir' ? 'toiDir' : 'toiIn'); if (!inp || !inp.files.length) return toast('Choisis d\'abord un dossier ou des fichiers.'); T.result = null; T.busy = true; renderBody(); try { T.stage = await analyse(Array.prototype.slice.call(inp.files)); } catch (e) { T.result = { err: e.message || String(e) }; } T.busy = false; renderBody(); },
+    analyseTxt: async function () { var t = ($('toiTxt') || {}).value || ''; var f = new File([t], 'texte-colle.txt', { type: 'text/plain' }); T.result = null; T.stage = await analyse([f]); renderBody(); },
+    map: function (n, v) { if (T.stage) { T.stage.map[n] = v; var ok = Object.keys(neededNames(T.stage)).every(function (k) { return T.stage.map[k]; }), b = $('toiImp'); if (b) b.disabled = !ok; } },
+    run: function () { runImport(); },
+    cancel: function () { T.stage = null; renderBody(); },
+    fromHist: function () { histWaLoad(async function (c) { if (!c || !c.messages || !c.messages.length) return toast('Rien trouvé dans « Mon Histoire » sur cet ordinateur.'); T.result = null; T.busy = true; renderBody(); var n = await addMessages(c.messages.filter(function (m) { return m && /^\d{14}$/.test(m[0]); }).map(function (m) { return [m[0], m[1] === 'R' ? 'R' : 'A', m[2]]; })); T.busy = false; T.result = { nMsg: n, img: 0, file: 0, big: 0, skipped: [] }; renderBody(); }); },
+    chatOn: function (i, v) { T.stage.chats[i].on = v; renderBody(); },
+    catOn: function (k, v) { T.stage.cats[k].on = v; },
+    openBig: function (id) {
+      var f = T.idx.media[id], u = f.url || (T.idx.cfg || {}).cloudUrl; if (!u) return toi.setLink(id);
+      try { if (!f.url && navigator.clipboard) navigator.clipboard.writeText(nice(f.name)); } catch (e) {}
+      window.open(u, '_blank', 'noopener,noreferrer'); if (!f.url) toast('Nom du fichier copié : ' + nice(f.name));
+    },
+    setLink: async function (id) {
+      var f = T.idx.media[id], u = window.prompt('Lien vers « ' + nice(f.name) + ' » (iCloud, Drive, Dropbox…). Laisse vide pour retirer le lien.', f.url || ''); if (u === null) return;
+      u = u.trim(); if (u && !okUrl(u)) return toast('Le lien doit commencer par https://');
+      f.url = u || undefined; await saveIdx(); renderBody(); toast(u ? 'Lien enregistré' : 'Lien retiré');
+    },
+    saveCloud: async function () {
+      var u = ($('toiCloud').value || '').trim(); if (u && !okUrl(u)) return toast('Le lien doit commencer par https://');
+      T.idx.cfg = T.idx.cfg || {}; T.idx.cfg.cloudUrl = u; await saveIdx(); renderBody(); toast(u ? 'Dossier cloud enregistré' : 'Dossier cloud retiré');
+    },
+    play: async function (id, host) {
+      var f = T.idx.media[id], el = $(host), b = await getMediaBlob(id, false); if (!b) return toast('Fichier introuvable (copie cloud manquante ?)');
+      var u = URL.createObjectURL(b); T.urls.push(u); var F = fam(f.name), p = document.createElement(F === 'vid' ? 'video' : 'audio'); p.controls = true; p.autoplay = true; p.src = u; if (F === 'vid') p.style.maxWidth = '280px'; p.style.display = 'block'; p.style.marginTop = '6px';
+      var a = document.createElement('a'); a.href = '#'; a.textContent = '⬇ télécharger'; a.style.fontSize = '12px'; a.onclick = function () { toi.dl(id); return false; };
+      var old = el.querySelector('audio,video'); if (old) old.remove(); el.appendChild(p); el.appendChild(a);
+    },
+    ffilter: function (v) { T.ff = v; T.fl = 120; renderBody(); },
+    moreFiles: function () { T.fl = (T.fl || 120) + 200; renderBody(); },
+    mfilter: function (v) { T.mf = v; T.mp = 0; renderBody(); },
+    mpage: function (d) { T.mp = Math.max(0, (T.mp || 0) + d); renderBody(); },
+    pickFor: function (gi) { T.pickGi = gi; var i = $('toiPickIn'); i.value = ''; i.click(); },
+    picked: async function (inp) {
+      var f = inp.files && inp.files[0]; if (!f || !T.res || !T.res.miss[T.pickGi]) return; var m = T.res.miss[T.pickGi].m;
+      try { await addAuto({ name: f.name, size: f.size, blob: f, fam: fam(f.name), cat: 'rapprochement' }, m[0], { mk: m[0] + '|' + m[3] }); await saveIdx(); T.res = null; toast('✓ Rapproché'); } catch (e) { toast('Impossible : ' + (e.message || e)); }
+      renderBody();
+    },
+    linkFor: async function (gi) {
+      var m = T.res.miss[gi].m, u = window.prompt('Colle le lien de ce fichier (iCloud, Drive, Dropbox…) :', ''); if (!u) return; u = u.trim(); if (!okUrl(u)) return toast('Le lien doit commencer par https://');
+      var hint = ''; ((T.idx.cfg || {}).hints || []).forEach(function (h) { if (h[0] === m[0]) hint = h[1]; });
+      var ext = (/\.\w+$/.exec(hint || m[3]) || [''])[0], name = (hint ? hint.replace(/\.\w+$/, '') : nice(m[3]) + ' du ' + m[0].slice(6, 8) + '-' + m[0].slice(4, 6) + '-' + m[0].slice(0, 4) + ' ' + m[0].slice(8, 10) + 'h' + m[0].slice(10, 12)) + ext;
+      await addBig(name, m[0], 0, { mk: m[0] + '|' + m[3], url: u, src: 'lien' }, 'l' + fnv(m[0] + '|' + m[3] + '|' + u)); await saveIdx(); T.res = null; toast('✓ Lien rapproché'); renderBody();
+    },
+    useExisting: async function (gi, id) { if (!id) return; var m = T.res.miss[gi].m; link(id, { mk: m[0] + '|' + m[3] }); await saveIdx(); T.res = null; toast('✓ Rapproché'); renderBody(); },
+    matchAdd: async function () {
+      var inp = $('toiMatchIn'); if (!inp || !inp.files.length) return toast('Choisis d\'abord des fichiers.');
+      T.result = null; T.busy = true; renderBody();
+      try { var st = await analyse(Array.prototype.slice.call(inp.files)); st.chats = []; st.hints = null; T.stage = st; T.returnTab = 'match'; T.busy = false; await runImport(); } catch (e) { T.busy = false; T.result = { err: e.message || String(e) }; renderBody(); }
+    },
+    addHints: async function () {
+      var inp = $('toiHintIn'); if (!inp || !inp.files.length) return toast('Choisis le fichier « Vidéos manquantes… .txt ».');
+      var h = parseHints(await inp.files[0].text()); if (!h.length) return toast('Aucune correspondance reconnue dans ce fichier.');
+      var cfg = (T.idx.cfg = T.idx.cfg || {}), seen = {}; (cfg.hints || []).forEach(function (x) { seen[x[0] + x[1]] = 1; }); cfg.hints = (cfg.hints || []).concat(h.filter(function (x) { return !seen[x[0] + x[1]]; }));
+      var n = applyHints(); await saveIdx(); T.res = null; toast(h.length + ' correspondances chargées' + (n ? ' · ' + n + ' médias rapprochés' : '')); renderBody();
+    },
+    exportHtml: async function () {
+      var btn = $('toiHx'), msg = $('toiHm'), full = (document.querySelector('input[name=toiHp]:checked') || {}).value === 'full', aud = $('toiHa').checked;
+      btn.disabled = true; T.busy = true;
+      try { var n = await exportHtml(full, aud, function (t) { msg.textContent = t; }); msg.textContent = '✓ Fichier créé (' + fmtSize(n) + '). Enregistre-le par-dessus l\'ancien.'; T.idx.cfg = T.idx.cfg || {}; T.idx.cfg.htmlAt = Date.now(); await saveIdx(); }
+      catch (e) { msg.textContent = '⚠️ ' + (e.message || e); }
+      T.busy = false; btn.disabled = false;
+    },
+    syncSoft: function () { syncUp().catch(function () {}); },
+    syncNow: async function () { var m = $('toiSyncMsg'); if (m) m.textContent = 'En cours…'; var r = await syncUp().catch(function (e) { return { err: e.message }; }); if (m) m.textContent = r.err ? '⚠️ ' + r.err : '✓ ' + r.n + ' élément(s) envoyé(s)'; },
+    chgCode: async function () {
+      var c0 = $('toiC0').value, c1 = $('toiC1').value, m = $('toiCm'); if (c1.length < 10) { m.textContent = 'Nouveau code : 10 caractères minimum.'; return; }
+      try { var mk = await decB(await derive(c0, unb64(T.meta.sP)), T.meta.wP); await rewrapCode(mk, c1); m.style.color = '#2C6B3F'; m.textContent = '✓ Code changé.'; $('toiC0').value = $('toiC1').value = ''; } catch (e) { m.style.color = '#A8402E'; m.textContent = 'Code actuel incorrect.'; }
+    },
+    newRk: async function () {
+      var c = window.prompt('Pour confirmer, entre ton code actuel :'); if (!c) return;
+      try { var mk = await decB(await derive(c, unb64(T.meta.sP)), T.meta.wP), rk = newRecovery(), sR = rnd(16); await saveMeta(Object.assign({}, T.meta, { sR: b64(sR), wR: await encB(await derive(normRecovery(rk), sR), mk), at: Date.now() })); $('toiRkBox').innerHTML = '<div class="toi-rk" style="background:#141A38;color:#E8C46C;font-family:ui-monospace,Menlo,monospace;padding:14px;border-radius:10px;margin-top:10px;letter-spacing:1.5px;font-size:18px">' + E(rk) + '</div><p style="margin-top:8px">Note-la maintenant : elle ne sera plus affichée.</p>'; } catch (e) { toast('Code incorrect.'); }
+    },
+    backup: async function () {
+      var btn = $('toiBk'), msg = $('toiBm'); btn.disabled = true; var parts = [], out = { format: 'sfm-toi-backup-v1', meta: T.meta, idx: await encJ(T.key, T.idx), chat: {}, m: {}, t: {} };
+      try {
+        var ms = months(); for (var i = 0; i < ms.length; i++) { msg.textContent = 'Messages ' + (i + 1) + '/' + ms.length; await getChunk(ms[i]); out.chat[ms[i]] = await kget('c:' + ms[i]); }
+        var ids = Object.keys(T.idx.media).filter(function (k) { return T.idx.media[k].k !== 'big'; }); for (var j = 0; j < ids.length; j++) { msg.textContent = 'Fichiers ' + (j + 1) + '/' + ids.length; await getMediaBlob(ids[j], false); await getMediaBlob(ids[j], true); out.m[ids[j]] = await kget('m:' + ids[j]); var t = await kget('t:' + ids[j]); if (t) out.t[ids[j]] = t; }
+        var blob = new Blob([JSON.stringify(out)], { type: 'application/json' }), u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = 'toi-sauvegarde-chiffree-' + new Date().toISOString().slice(0, 10) + '.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 30000); msg.textContent = '✓ Sauvegarde téléchargée (' + fmtSize(blob.size) + ').';
+      } catch (e) { msg.textContent = '⚠️ ' + (e.message || e); } btn.disabled = false;
+    },
+    restore: async function () {
+      var f = ($('toiRs') || {}).files && $('toiRs').files[0], msg = $('toiBm'); if (!f) return toast('Choisis le fichier de sauvegarde.');
+      try { var d = JSON.parse(await f.text()); if (d.format !== 'sfm-toi-backup-v1') throw new Error('Ce n\'est pas une sauvegarde du coffre.'); var idx = await decJ(T.key, d.idx); T.idx = mergeIdx(T.idx, idx);
+        for (var ym in d.chat) { await kset('c:' + ym, d.chat[ym]); delete T.msgs[ym]; }
+        for (var id in d.m) if (d.m[id]) await kset('m:' + id, d.m[id]); for (var id2 in d.t) await kset('t:' + id2, d.t[id2]);
+        await kset('pushed', {}); await saveIdx(); msg.textContent = '✓ Restauré. Clique sur « Envoyer ce qui manque dans le cloud » pour remettre la copie cloud à jour.'; render(); } catch (e) { msg.textContent = '⚠️ Cette sauvegarde ne s\'ouvre pas avec ton code actuel, ou le fichier est abîmé.'; }
+    },
+    wipe: async function () {
+      if (($('toiDel') || {}).value !== 'EFFACER') return toast('Tape EFFACER (en majuscules) pour confirmer.');
+      if (!window.confirm('Dernière confirmation : tout le coffre sera supprimé de cet ordinateur et du cloud.')) return;
+      try { if (cloudOk()) await dashFbDB.ref(CP).remove(); } catch (e) {} await kclear(); T.meta = null; lockNow(true); T.mode = 'setup'; render(); toast('Coffre effacé.');
+    }
+  };
+
+  // Envoie dans le cloud ce qui n'y est pas encore (copie locale → cloud)
+  async function syncUp() {
+    if (!cloudOk() || !T.key) return { n: 0 };
+    var done = await pushed(), n = 0; T.sync = '';
+    var ms = Object.keys(T.idx.chat); for (var i = 0; i < ms.length; i++) { var k = 'c:' + ms[i]; if (!done[k]) { var o = await kget(k); if (o) { await cset('c/' + ms[i], o); await markPushed(k); n++; } } }
+    var ids = Object.keys(T.idx.media); for (var j = 0; j < ids.length; j++) { var km = 'm:' + ids[j], kt = 't:' + ids[j]; if (!done[km]) { var om = await kget(km); if (om) { await cset('m/' + ids[j], om); await markPushed(km); n++; } } if (!done[kt]) { var ot = await kget(kt); if (ot) { await cset('t/' + ids[j], ot); await markPushed(kt); } } }
+    await saveIdx(); var s = $('toiSync'); if (s && !T.sync) s.textContent = '☁️ Copie chiffrée dans ton cloud privé'; return { n: n };
+  }
+})();
+</script>
+
 </body>
 </html>
