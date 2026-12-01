@@ -2064,6 +2064,7 @@ body.hub-on.hub-fab #dmFab { display: block; }
       <div class="sub-tab active" onclick="showSubView('urgent', this)">🚨 RDV urgents</div>
       <div class="sub-tab" onclick="showSubView('acces', this)">🔑 Mes accès</div>
       <div class="sub-tab" onclick="showSubView('suivi_client', this)">👥 Suivi client</div>
+      <div class="sub-tab" onclick="showSubView('suivi_prospect', this)">🌱 Suivi prospect</div>
       <div class="sub-tab" onclick="showSubView('onboarding', this)">🧮 Onboarding</div>
       <div class="sub-tab" onclick="showSubView('livraison_taches', this)">✅ Tâches</div>
       <div class="sub-tab" onclick="showSubView('livraison_comm', this)">💬 Communication</div>
@@ -2178,6 +2179,7 @@ body.hub-on.hub-fab #dmFab { display: block; }
     </div>
   </div>
     <div class="view-sub" id="subview-acces"></div>
+    <div class="view-sub" id="subview-suivi_prospect"><div id="spRoot"></div></div>
     <div class="view-sub" id="subview-onboarding">
       <div class="section-title" style="margin-bottom:6px"><h2>🧮 Calcul du déficit calorique</h2></div>
       <p style="color:#66735F;font-size:13px;margin-bottom:18px;max-width:640px">Rentre l'âge, la taille, le poids et le niveau d'activité de ta cliente pour obtenir ses calories cibles — même méthode de calcul que ta page ChatGPT (formule de Harris-Benedict révisée).</p>
@@ -6111,6 +6113,7 @@ body.hub-on.hub-fab #dmFab { display: block; }
     if (id.indexOf('formx_') === 0) setTimeout(function() { if (window.formPageRender) formPageRender(id.slice(6)); }, 50);
     if (id === 'livraison_espace') setTimeout(meInit, 50);
     if (id === 'livraison_avent') setTimeout(function() { if (window.avInit) avInit(); }, 50);
+    if (id === 'suivi_prospect') setTimeout(function() { if (window.spInit) spInit(); }, 50);
     if (id === 'livraison_accueil') setTimeout(accInit, 50);
     if (id === 'livraison_lecture') setTimeout(function() { if (window.lecDInit) lecDInit(); }, 50);
     if (id === 'livraison_indispensables') setTimeout(function() { if (window.indDInit) indDInit(); }, 50);
@@ -25988,7 +25991,7 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
     if (!all.length) return '';
     var tags = {}; all.forEach(function(id) { (HLC[id].tags || []).forEach(function(t) { tags[t] = (tags[t] || 0) + 1; }); });
     var nC = all.filter(function(id) { return HLC[id].type === 'cliente' || HLC[id].type === 'adherente'; }).length;
-    var out = '<details id="hliList"' + (HLI.listOpen ? ' open' : '') + ' ontoggle="HLI.listOpen=this.open" style="max-width:820px;margin-bottom:16px;background:#fff;border:1.5px solid #E2DCC8;border-radius:14px;padding:12px 16px"><summary style="cursor:pointer;font-weight:700;font-size:14px;color:#3F5D46">📇 Contacts importés (' + all.length + ') · ' + (all.length - nC) + ' prospectes · ' + nC + ' adhérentes / clientes <span style="font-weight:400;font-size:11.5px;color:#8A907F">· triés du plus récent · ' + all.filter(function(i) { return !hliTs((HLC[i] || {}).createdHL); }).length + ' sans date d\'arrivée · v36</span></summary>'
+    var out = '<details id="hliList"' + (HLI.listOpen ? ' open' : '') + ' ontoggle="HLI.listOpen=this.open" style="max-width:820px;margin-bottom:16px;background:#fff;border:1.5px solid #E2DCC8;border-radius:14px;padding:12px 16px"><summary style="cursor:pointer;font-weight:700;font-size:14px;color:#3F5D46">📇 Contacts importés (' + all.length + ') · ' + (all.length - nC) + ' prospectes · ' + nC + ' adhérentes / clientes <span style="font-weight:400;font-size:11.5px;color:#8A907F">· triés du plus récent · ' + all.filter(function(i) { return !hliTs((HLC[i] || {}).createdHL); }).length + ' sans date d\'arrivée · v37</span></summary>'
       + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:center"><input type="text" placeholder="🔍 Nom, e-mail, téléphone" value="' + esc(HLI.q) + '" oninput="HLI.q=this.value;HLI.max=60;hliRefreshList()" style="padding:8px 12px;border:1.5px solid #E2DCC8;border-radius:10px;font-size:13px;min-width:200px">'
       + '<select onchange="HLI.type=this.value;HLI.max=60;hliRefreshList()" style="padding:8px;border:1.5px solid #E2DCC8;border-radius:10px;font-size:13px"><option value="">Tous</option><option value="prospecte"' + (HLI.type === 'prospecte' ? ' selected' : '') + '>Prospectes</option><option value="adherente"' + (HLI.type === 'adherente' ? ' selected' : '') + '>Adhérentes</option><option value="cliente"' + (HLI.type === 'cliente' ? ' selected' : '') + '>Clientes</option></select>'
       + '<select onchange="HLI.tag=this.value;HLI.max=60;hliRefreshList()" style="padding:8px;border:1.5px solid #E2DCC8;border-radius:10px;font-size:13px;max-width:210px"><option value="">Toutes les étiquettes</option>' + Object.keys(tags).sort().map(function(t) { return '<option value="' + esc(t) + '"' + (HLI.tag === t ? ' selected' : '') + '>' + esc(t) + ' (' + tags[t] + ')</option>'; }).join('') + '</select>'
@@ -26504,6 +26507,7 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
       renderDailyAcq();
       clearTimeout(window.__acqAgT); window.__acqAgT = setTimeout(function () { try { renderDailyOverview(); } catch (e) {} }, 500);
       try { acqRefresh(); } catch (e) {}
+      try { if (window.spRender) spRender(); } catch (e) {}
     });
   }
   // ── formule / séances / cotisation déduites de la formule choisie dans le tunnel ──
@@ -27988,6 +27992,10 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
     lien_contrat: { t: 'Voir et signer mon contrat', main: true },
     lien_whatsapp: { t: '💬 Confirmer sur WhatsApp', main: true },
     lien_visio: { t: '🎥 Rejoindre la visio', main: true },
+    lien_reprise: { t: '📅 Réserver mon Bilan offert', main: true },
+    lien_app_conaitre: { t: '🌿 Ouvrir Mon espace co-NAÎTRE', main: false },
+    lien_app_foyer: { t: '🏡 Ouvrir co-NAÎTRE son foyer', main: false },
+    lien_app_mouvement: { t: '🧘 Ouvrir co-NAÎTRE en mouvement', main: false },
     lien_appli: { t: '🌿 Ouvrir mon espace co-NAÎTRE', main: true },
     lien_foyer: { t: '🏡 Ouvrir co-NAÎTRE son foyer', main: true },
     lien_mouvement: { t: '🤸 Ouvrir co-NAÎTRE en mouvement', main: true },
@@ -28110,6 +28118,165 @@ function coMailBrand(o) {
       return acqMailRaw(d.email, t.sujet, t.corps, acqMailVars(d, extra)).then(function() { return true; }).catch(function(err) { dashFbDB.ref('acquisition/leads/' + leadId + '/mails/' + ev).remove(); throw err; });
     });
   }
+  // ══ 🌱 Suivi prospect : les inscrites au « Challenge 21 jours » (accès aux 3 applis) tant qu'elles ne sont pas clientes ══
+  // Chaque inscrite a une fiche acquisition/leads/<id> avec un bloc « challenge » ({debut, fin, ids}) créé par le tunnel.
+  // Ton suivi (statut, note, derniers contacts) est dans acquisition/leads/<id>/sp.
+  var SP = { filter: 'urg', q: '', mail: null };
+  var SP_STATUTS = { a_contacter: '🔔 À contacter', contactee: '💬 Contactée', en_discussion: '🤝 En discussion', cliente: '🌟 Cliente', pas_interessee: '🚫 Pas intéressée' };
+  function spRows() {
+    return Object.keys(ACQ_LEADS || {}).filter(function(k) { var c = (ACQ_LEADS[k] || {}).challenge; return c && c.fin; }).map(function(k) { var d = {}, o = ACQ_LEADS[k]; for (var x in o) d[x] = o[x]; d._id = k; return d; });
+  }
+  function spBooked(d) {
+    if (d.rdvDate) return { ok: true, date: d.rdvDate, heure: d.rdvHeure || '' };
+    var o = (typeof acqDupOthers === 'function' ? acqDupOthers(d) : []).filter(function(x) { return x.rdvDate; })[0];
+    return o ? { ok: true, date: o.rdvDate, heure: o.rdvHeure || '' } : { ok: false };
+  }
+  function spInfo(d) {
+    var c = d.challenge, now = Date.now(), debut = +c.debut || Date.parse(d.createdAt) || now, fin = +c.fin, jours = +c.jours || 21, DAY = 86400000;
+    var actif = fin > now, left = Math.max(0, Math.ceil((fin - now) / DAY)), dayN = Math.min(jours, Math.max(1, Math.floor((now - debut) / DAY) + 1));
+    var bk = spBooked(d), sp = d.sp || {}, st = sp.statut || 'a_contacter';
+    var closed = st === 'cliente' || st === 'pas_interessee' || d.status === 'perdu' || d.status === 'converti';
+    var lastC = sp.lastContactAt ? Date.parse(sp.lastContactAt) : 0, recent = lastC && (now - lastC) < 2 * DAY;
+    var created = Date.parse(d.createdAt) || debut, kind;
+    if (closed) kind = 'ferme';
+    else if (bk.ok) kind = 'bilan';
+    else if (!actif) kind = 'termine';
+    else if (left <= 3) kind = 'fin';
+    else if (!recent && (now - created) > DAY) kind = 'relancer';
+    else kind = 'ok';
+    return { c: c, actif: actif, left: left, dayN: dayN, jours: jours, fin: fin, debut: debut, bk: bk, sp: sp, st: st, closed: closed, kind: kind, created: created };
+  }
+  var SP_RANK = { fin: 0, termine: 1, relancer: 2, ok: 3, bilan: 4, ferme: 5 };
+  function spFin(ms) { return new Date(ms).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); }
+  function spDM(ds) { return String(ds || '').split('-').reverse().slice(0, 2).join('/'); }
+  function spLink(d) { return acqFunnelUrl('bilan', '&l=' + encodeURIComponent(d._id) + '&resa=1&challenge=1'); }
+  function spLiens(d) {
+    var ids = (d.challenge && d.challenge.ids) || {}, S = 'https://anaisfittraining-afk.github.io/';
+    return { conaitre: S + 'Mon-epanouissement-personnel/?client=' + ids.conaitre, foyer: S + 'Cooperation-familiale/?client=' + ids.foyer, mouvement: S + 'co-naitre-en-mouvement/reservation.html?code=' + ids.mouvement };
+  }
+  // Messages proposés (tu peux les modifier avant l'envoi)
+  function spMsgs(d, I) {
+    var p = (d.nom || '').split(' ')[0] || '', lien = spLink(d), fin = spFin(I.fin);
+    if (I.bk.ok) return {
+      wa: 'Bonjour ' + p + ' 🌿 C\'est Anaïs. Je te confirme notre Bilan Forme Santé le ' + spDM(I.bk.date) + (I.bk.heure ? ' à ' + I.bk.heure : '') + '. J\'ai hâte d\'échanger avec toi ! Dis-moi si tu as la moindre question d\'ici là 😊',
+      sujet: p + ', j\'ai hâte de te retrouver 🌿',
+      corps: 'Bonjour ' + p + ',\n\nJe te confirme notre Bilan Forme Santé le ' + spDM(I.bk.date) + (I.bk.heure ? ' à ' + I.bk.heure : '') + '. Si tu as 10 minutes avant notre rendez-vous, regarde le guide de préparation : il me servira de point de départ.\n\nÀ très vite !\n\nAnaïs, ta coach' };
+    if (!I.actif) return {
+      wa: 'Bonjour ' + p + ' 🌿 C\'est Anaïs. Tes 21 jours d\'accès à mes applications sont terminés, et nous n\'avons pas pu faire ton Bilan Forme Santé offert. Je serais ravie de te retrouver 30 minutes pour faire le point et te dire par où commencer. Si tu veux, je peux aussi rouvrir ton accès. Tu peux réserver ici : ' + lien,
+      sujet: p + ', on continue ensemble ?',
+      corps: 'Bonjour ' + p + ',\n\nTes 21 jours d\'accès à mes applications sont terminés, et nous n\'avons pas encore pu faire ton Bilan Forme Santé offert.\n\nC\'est un rendez-vous de 30 minutes où je fais le point avec toi sur ton énergie, ton quotidien, et où je te dis par où commencer. Si tu le souhaites, je peux aussi rouvrir ton accès.\n\nChoisis ton créneau ici : {{lien_reprise}}\n\nAnaïs, ta coach' };
+    if (I.left <= 3) return {
+      wa: 'Bonjour ' + p + ' 🌿 C\'est Anaïs. Il te reste ' + I.left + ' jour' + (I.left > 1 ? 's' : '') + ' d\'accès à mes applications. Je n\'ai pas encore ton Bilan Forme Santé offert : c\'est ce rendez-vous qui me permet de t\'accompagner pour de bon. Tu peux choisir ton créneau ici : ' + lien,
+      sujet: p + ', plus que ' + I.left + ' jour' + (I.left > 1 ? 's' : '') + ' d\'accès 🌿',
+      corps: 'Bonjour ' + p + ',\n\nTon accès aux 3 applications se termine le ' + fin + '. Je n\'ai pas encore ton Bilan Forme Santé offert : c\'est ce rendez-vous de 30 minutes qui me permet de t\'accompagner pour de bon.\n\nChoisis ton créneau ici : {{lien_reprise}}\n\nAnaïs, ta coach' };
+    return {
+      wa: 'Bonjour ' + p + ' 🌿 C\'est Anaïs. Bravo d\'avoir commencé le challenge ! Je n\'ai pas encore ton Bilan Forme Santé offert : c\'est un rendez-vous de 30 minutes avec moi pour faire le point et t\'accompagner pour de bon. Tu peux choisir ton créneau ici : ' + lien + '. Dis-moi si tu as besoin d\'aide 😊',
+      sujet: p + ', ton Bilan offert t\'attend 🌿',
+      corps: 'Bonjour ' + p + ',\n\nTon accès aux 3 applications est ouvert jusqu\'au ' + fin + ', mais je n\'ai pas encore reçu ta réservation pour le Bilan Forme Santé offert.\n\nC\'est ce rendez-vous de 30 minutes qui me permet de t\'accompagner pour de bon : je regarde avec toi où tu en es et par quoi commencer.\n\nChoisis ton créneau ici : {{lien_reprise}}\n\nAnaïs, ta coach' };
+  }
+  var SP_BADGE = { fin: ['⏳ Fin de l\'accès bientôt', '#FFF1E0', '#B96A46'], termine: ['⌛ Accès terminé, sans Bilan', '#FBE4E0', '#A8402E'], relancer: ['🔔 À relancer', '#FFF1E0', '#B96A46'], ok: ['🟢 Accès en cours', '#E7EEE1', '#2C4432'], bilan: ['📅 Bilan réservé', '#E3EDFB', '#1F4E8C'], ferme: ['✔️ Clôturée', '#EEEBE2', '#66735F'] };
+  function spCard(d) {
+    var I = spInfo(d), B = SP_BADGE[I.kind], wa = acqWaNumber(d.telephone), id = d._id, h;
+    var pct = I.actif ? Math.round(I.dayN / I.jours * 100) : 100, col = I.actif ? (I.left <= 3 ? '#D97A52' : '#3F5D46') : '#B9B3A0';
+    h = '<div style="background:#fff;border:1px solid #E2DCC8;border-radius:14px;padding:14px 16px">'
+      + '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start"><div><div style="font-weight:700;font-size:15px">' + esc(d.nom || 'Sans nom') + ' <span style="background:' + B[1] + ';color:' + B[2] + ';font-size:11px;padding:2px 9px;border-radius:10px;font-weight:700;white-space:nowrap">' + B[0] + '</span></div>'
+      + '<div style="font-size:12.5px;color:#8a8577;margin-top:2px">Inscrite ' + acqRel(d.createdAt) + (d.createdAt ? ' (le ' + hliDate(d.createdAt) + ')' : '') + (d.objectif ? ' · objectif : ' + esc(d.objectif) : '') + (d.source ? ' · source : ' + esc(d.source) : '') + '</div></div>'
+      + '<select onchange="spSetStatut(' + jsAttr(id) + ',this.value)" style="padding:7px;border:1.5px solid #E2DCC8;border-radius:10px;font-size:12.5px;height:34px">' + Object.keys(SP_STATUTS).map(function(k) { return '<option value="' + k + '"' + (I.st === k ? ' selected' : '') + '>' + SP_STATUTS[k] + '</option>'; }).join('') + '</select></div>'
+      + '<div style="margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12.5px;color:#66735F;margin-bottom:4px"><span>' + (I.actif ? '<b style="color:#2C4432">Jour ' + I.dayN + ' sur ' + I.jours + '</b> · il reste ' + I.left + ' jour' + (I.left > 1 ? 's' : '') : '<b style="color:#A8402E">Accès terminé</b> le ' + esc(spFin(I.fin))) + '</span><span>' + (I.actif ? 'jusqu\'au ' + esc(spFin(I.fin)) : '') + '</span></div><div style="height:7px;border-radius:7px;background:#EEEBE2;overflow:hidden"><div style="height:100%;width:' + pct + '%;background:' + col + '"></div></div></div>'
+      + '<div style="font-size:13px;margin-top:10px;color:#3E4A3A">' + (I.bk.ok ? '📅 <b>Bilan réservé</b> le ' + spDM(I.bk.date) + (I.bk.heure ? ' à ' + esc(I.bk.heure) : '') : '❗ <b>Bilan pas encore réservé</b>') + (I.sp.lastContactAt ? ' · dernier contact ' + acqRel(I.sp.lastContactAt) + (I.sp.lastContactMode ? ' (' + esc(I.sp.lastContactMode) + ')' : '') : ' · jamais contactée') + '</div>'
+      + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'
+      + (wa ? '<button onclick="spWhatsApp(' + jsAttr(id) + ')" style="padding:7px 13px;background:#E7EEE1;color:#2C4432;border:none;border-radius:16px;font-size:12.5px;font-weight:700;cursor:pointer">💬 WhatsApp</button>' : '')
+      + (d.email ? '<button onclick="spMailOpen(' + jsAttr(id) + ')" style="padding:7px 13px;background:#E7EEE1;color:#2C4432;border:none;border-radius:16px;font-size:12.5px;font-weight:700;cursor:pointer">✉️ E-mail</button>' : '')
+      + (d.telephone ? '<a href="tel:' + esc(d.telephone) + '" style="padding:7px 13px;background:#E7EEE1;color:#2C4432;border-radius:16px;font-size:12.5px;font-weight:700;text-decoration:none">📞 ' + esc(d.telephone) + '</a>' : '')
+      + (I.bk.ok ? '' : '<button onclick="spCopyLink(' + jsAttr(id) + ')" style="padding:7px 13px;background:#fff;color:#3F5D46;border:1.5px solid #CFE0C9;border-radius:16px;font-size:12.5px;font-weight:700;cursor:pointer">🔗 Copier le lien du Bilan</button>')
+      + '<select onchange="spProlong(' + jsAttr(id) + ',this.value);this.selectedIndex=0" style="padding:7px;border:1.5px solid #E2DCC8;border-radius:16px;font-size:12.5px;font-weight:700;color:#3F5D46;background:#fff"><option value="">➕ Prolonger l\'accès…</option><option value="3">+ 3 jours</option><option value="7">+ 7 jours</option><option value="14">+ 14 jours</option><option value="21">+ 21 jours</option></select>'
+      + (I.actif ? '<button onclick="spCut(' + jsAttr(id) + ')" style="padding:7px 13px;background:#fff;color:#A8402E;border:1.5px solid #F0CFC8;border-radius:16px;font-size:12.5px;font-weight:700;cursor:pointer">✂️ Couper maintenant</button>' : '')
+      + '</div>';
+    if (SP.mail && SP.mail.id === id) h += '<div style="margin-top:12px;background:#F7F1E6;border-radius:12px;padding:12px"><div style="font-size:12.5px;font-weight:700;color:#3E4A3A;margin-bottom:6px">✉️ E-mail à ' + esc(d.email) + ' (modifie-le si tu veux)</div>'
+      + '<input id="spMs" value="' + esc(SP.mail.sujet) + '" oninput="SP.mail.sujet=this.value" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1.5px solid #E2DCC8;border-radius:8px;font-size:13px;margin-bottom:6px">'
+      + '<textarea id="spMc" rows="9" oninput="SP.mail.corps=this.value" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1.5px solid #E2DCC8;border-radius:8px;font-size:13px;font-family:inherit">' + esc(SP.mail.corps) + '</textarea>'
+      + '<div style="display:flex;gap:8px;margin-top:8px"><button onclick="spMailSend()" style="padding:8px 16px;background:linear-gradient(135deg,#3F5D46,#2C4432);color:#fff;border:none;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer">📨 Envoyer</button><button onclick="spMailClose()" style="padding:8px 14px;background:#fff;border:1.5px solid #E2DCC8;border-radius:10px;font-size:13px;cursor:pointer">Annuler</button></div>'
+      + '<div style="font-size:11.5px;color:#8a8577;margin-top:6px">Le mot {{lien_reprise}} devient un bouton « Réserver mon Bilan offert » dans l\'e-mail.</div></div>';
+    h += '<textarea placeholder="📝 Ta note sur elle (enregistrée quand tu sors du champ)…" rows="1" onblur="spSaveNote(' + jsAttr(id) + ',this.value)" style="width:100%;box-sizing:border-box;margin-top:10px;padding:8px 10px;border:1.5px solid #EEEBE2;border-radius:8px;font-size:12.5px;font-family:inherit;resize:vertical">' + esc(I.sp.note || '') + '</textarea>';
+    return h + '</div>';
+  }
+  function spRender() {
+    var root = document.getElementById('spRoot');
+    var typing = root && /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '') && root.contains(document.activeElement);
+    if (root && !typing) {
+      var rows = spRows().map(function(d) { return { d: d, I: spInfo(d) }; });
+      var n = function(f) { return rows.filter(f).length; };
+      var urg = function(r) { return r.I.kind === 'fin' || r.I.kind === 'termine' || r.I.kind === 'relancer'; };
+      var f = SP.filter, q = (SP.q || '').toLowerCase();
+      var shown = rows.filter(function(r) {
+        var ok = f === 'all' ? true : f === 'urg' ? urg(r) : f === 'sans' ? (!r.I.bk.ok && !r.I.closed && r.I.actif) : f === 'bilan' ? r.I.kind === 'bilan' : f === 'termine' ? (!r.I.actif && !r.I.bk.ok && !r.I.closed) : r.I.kind === 'ferme';
+        return ok && (!q || ((r.d.nom || '') + ' ' + (r.d.email || '') + ' ' + (r.d.telephone || '')).toLowerCase().indexOf(q) >= 0);
+      }).sort(function(a, b) { return (SP_RANK[a.I.kind] - SP_RANK[b.I.kind]) || (a.I.fin - b.I.fin); });
+      var stat = function(v, l, c) { return '<div style="background:#fff;border:1px solid #E2DCC8;border-radius:12px;padding:10px 14px;min-width:110px"><div style="font-size:22px;font-weight:800;color:' + (c || '#2C4432') + '">' + v + '</div><div style="font-size:12px;color:#66735F">' + l + '</div></div>'; };
+      var opt = function(v, l) { return '<option value="' + v + '"' + (f === v ? ' selected' : '') + '>' + l + '</option>'; };
+      var h = '<div class="section-title" style="margin-bottom:12px"><h2>🌱 Suivi prospect</h2><p style="color:#66735F;font-size:14px;margin-top:4px">Les femmes inscrites au challenge 21 jours : leur accès aux 3 applis, leur Bilan, et qui contacter en priorité.</p></div>'
+        + '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">' + stat(rows.length, 'inscrites') + stat(n(function(r) { return r.I.actif; }), 'accès en cours') + stat(n(function(r) { return r.I.bk.ok; }), 'Bilan réservé', '#1F4E8C') + stat(n(function(r) { return !r.I.bk.ok && !r.I.closed; }), 'sans Bilan', '#B96A46') + stat(n(urg), 'à contacter', '#A8402E') + '</div>'
+        + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;max-width:820px"><input type="text" placeholder="🔍 Rechercher (nom, e-mail, téléphone)…" value="' + esc(SP.q) + '" oninput="SP.q=this.value;spRender()" style="flex:1;min-width:180px;padding:9px 10px;border:1.5px solid #E2DCC8;border-radius:10px;font-size:13px">'
+        + '<select onchange="SP.filter=this.value;spRender()" style="padding:9px;border:1.5px solid #E2DCC8;border-radius:10px;font-size:13px">' + opt('urg', '🔔 À contacter (' + n(urg) + ')') + opt('sans', 'Accès en cours, sans Bilan') + opt('bilan', 'Bilan réservé') + opt('termine', 'Accès terminé, sans Bilan') + opt('ferme', 'Clôturées') + opt('all', 'Toutes (' + rows.length + ')') + '</select></div>'
+        + '<div style="background:#E7EEE1;border:1px solid #CFE0C9;border-radius:12px;padding:10px 14px;font-size:12.5px;color:#2C4432;max-width:820px;margin-bottom:14px">ℹ️ Les rappels ne partent pas tout seuls : cette liste te montre chaque matin qui contacter (les plus urgentes en haut), et un clic ouvre le message prêt à envoyer. L\'accès se coupe automatiquement au bout de 21 jours ; tu peux le prolonger ou le couper à tout moment.</div>'
+        + (shown.length ? '<div style="display:grid;gap:12px;max-width:820px">' + shown.map(function(r) { return spCard(r.d); }).join('') + '</div>' : '<div style="background:#fff;border:1px solid #E2DCC8;border-radius:12px;padding:16px;font-size:13.5px;max-width:820px">' + (rows.length ? 'Personne dans cette liste pour le moment 🎉' : 'Aucune inscrite au challenge pour le moment. Dès qu\'une femme s\'inscrit depuis ta publicité, elle apparaît ici avec son accès de 21 jours.') + '</div>');
+      root.innerHTML = h;
+    }
+    spBadge();
+  }
+  function spBadge() {
+    try {
+      var tab = Array.prototype.filter.call(document.querySelectorAll('#view-pole_livraison > .sub-nav-bar > .sub-tab'), function(t) { return /suivi_prospect/.test(t.getAttribute('onclick') || ''); })[0]; if (!tab) return;
+      var u = spRows().map(spInfo).filter(function(I) { return I.kind === 'fin' || I.kind === 'termine' || I.kind === 'relancer'; }).length;
+      tab.innerHTML = '🌱 Suivi prospect' + (u ? ' <span style="background:#D97A52;color:#fff;border-radius:10px;padding:1px 7px;font-size:11px;font-weight:700">' + u + '</span>' : '');
+    } catch (e) {}
+  }
+  window.SP = SP; window.spRender = spRender;
+  window.spInit = function() { try { if (initSyncFirebase() && dashFbDB) acqEnsureLeadsListening(); } catch (e) {} spRender(); };
+  window.spSetStatut = function(id, v) { dashFbDB.ref('acquisition/leads/' + id + '/sp').update({ statut: v }); };
+  window.spSaveNote = function(id, v) { var d = ACQ_LEADS[id]; if (d && ((d.sp || {}).note || '') === v) return; dashFbDB.ref('acquisition/leads/' + id + '/sp').update({ note: v }).then(function() { showToast('📝 Note enregistrée'); }); };
+  function spContact(id, mode) {
+    var d = ACQ_LEADS[id] || {}, I = spInfo(Object.assign({ _id: id }, d)), ups = { lastContactAt: new Date().toISOString(), lastContactMode: mode };
+    if (I.st === 'a_contacter') ups.statut = 'contactee';
+    dashFbDB.ref('acquisition/leads/' + id + '/sp').update(ups);
+    dashFbDB.ref('acquisition/leads/' + id + '/sp/historique/' + Date.now()).set({ mode: mode, at: ups.lastContactAt });
+  }
+  window.spWhatsApp = function(id) {
+    var d = ACQ_LEADS[id]; if (!d) return; d._id = id; var I = spInfo(d);
+    waBusinessOpen(acqWaNumber(d.telephone), spMsgs(d, I).wa); spContact(id, 'WhatsApp');
+  };
+  window.spCopyLink = function(id) {
+    var d = ACQ_LEADS[id]; if (!d) return; d._id = id; var t = spLink(d);
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function() { showToast('🔗 Lien du Bilan copié'); }, function() { window.prompt('Copie ce lien :', t); }); else window.prompt('Copie ce lien :', t);
+  };
+  window.spMailOpen = function(id) { var d = ACQ_LEADS[id]; if (!d) return; d._id = id; var m = spMsgs(d, spInfo(d)); SP.mail = { id: id, sujet: m.sujet, corps: m.corps }; spRender(); };
+  window.spMailClose = function() { SP.mail = null; spRender(); };
+  window.spMailSend = function() {
+    var M = SP.mail; if (!M) return; var d = ACQ_LEADS[M.id]; if (!d || !d.email) return; d._id = M.id;
+    var I = spInfo(d), L = spLiens(d), vars = acqMailVars(d, { lien_reprise: spLink(d), lien_app_conaitre: L.conaitre, lien_app_foyer: L.foyer, lien_app_mouvement: L.mouvement, fin_acces: spFin(I.fin), jours: String(I.left) });
+    if (!window.confirm('Envoyer cet e-mail à ' + (d.nom || d.email) + ' (' + d.email + ') ?')) return;
+    acqMailRaw(d.email, M.sujet, M.corps, vars).then(function() { showToast('✉️ E-mail envoyé à ' + (d.nom || '')); spContact(M.id, 'e-mail'); SP.mail = null; spRender(); }).catch(function(err) { showToast('❌ E-mail non envoyé : ' + ((err && err.message) || 'erreur')); });
+  };
+  function spSetFin(id, nf, label) {
+    var d = ACQ_LEADS[id]; if (!d || !d.challenge || !d.challenge.ids) return Promise.reject(new Error('fiche sans accès'));
+    var ids = d.challenge.ids, ups = {}, BP2 = 'epanouissement_global/avent2026/essais/';
+    ['conaitre', 'foyer', 'mouvement'].forEach(function(a) { if (ids[a]) ups[BP2 + ids[a] + '/fin'] = nf; });
+    if (ids.mouvement) ups['reservations/clients/' + ids.mouvement + '/essaiFin'] = nf;
+    ups['acquisition/leads/' + id + '/challenge/fin'] = nf;
+    ups['acquisition/leads/' + id + '/challenge/modifs/' + Date.now()] = { at: new Date().toISOString(), fin: nf, motif: label };
+    return dashFbDB.ref().update(ups);
+  }
+  window.spProlong = function(id, n) {
+    n = +n; if (!n) return; var d = ACQ_LEADS[id]; if (!d || !d.challenge) return;
+    var base = Math.max(+d.challenge.fin || 0, Date.now()), nf = base + n * 86400000;
+    if (!window.confirm('Prolonger l\'accès de ' + (d.nom || 'cette prospecte') + ' de ' + n + ' jours ? Il durera jusqu\'au ' + spFin(nf) + '.')) return;
+    spSetFin(id, nf, '+' + n + ' jours').then(function() { showToast('➕ Accès prolongé jusqu\'au ' + spFin(nf)); }).catch(function(e) { alert('Impossible : ' + ((e && e.message) || 'erreur')); });
+  };
+  window.spCut = function(id) {
+    var d = ACQ_LEADS[id]; if (!d || !d.challenge) return;
+    if (!window.confirm('Couper maintenant l\'accès de ' + (d.nom || 'cette prospecte') + ' aux 3 applications ?')) return;
+    spSetFin(id, Date.now(), 'coupé').then(function() { showToast('✂️ Accès coupé'); }).catch(function(e) { alert('Impossible : ' + ((e && e.message) || 'erreur')); });
+  };
   function acqRelanceMail(id) {
     var d = ACQ_LEADS[id]; if (!d) return; d._id = id;
     var ev = ((ACQ_FUNNELS[d.funnel] || ACQ_DEFAULT_FUNNELS[d.funnel] || {}).type === 'appel') ? 'relance' : 'relance';
