@@ -2207,7 +2207,7 @@ body.hub-on.hub-fab #dmFab { display: block; }
         <div style="flex:1 1 280px;min-width:260px;max-width:380px;display:flex;flex-direction:column;gap:12px">
           <div class="form-group" style="margin:0">
             <label>Prénom de la cliente</label>
-            <input type="text" id="sfmBvPrenom" value="Anne" maxlength="24" oninput="sfmBvDraw()" placeholder="Prénom">
+            <input type="text" id="sfmBvPrenom" value="" maxlength="24" oninput="sfmBvDraw()" placeholder="Prénom">
           </div>
           <div style="padding:12px;background:#EEF0E6;border-radius:10px">
             <div style="font-size:12px;font-weight:700;color:#3F5D46;margin-bottom:8px">📷 Photo de la cliente</div>
@@ -2223,11 +2223,12 @@ body.hub-on.hub-fab #dmFab { display: block; }
             <label style="font-size:12px;color:#3E4A3A;display:flex;gap:8px;align-items:center;margin-top:6px">Gauche / droite <input type="range" id="sfmBvDx" min="-140" max="140" value="0" oninput="sfmBvDraw()" style="flex:1"></label>
           </div>
           <div style="padding:12px;background:#FBF9EE;border:1px dashed #D6DFCC;border-radius:10px">
-            <div style="font-size:12px;font-weight:700;color:#3F5D46;margin-bottom:6px">🧥 Photo par défaut (celle qui s'affiche à l'ouverture)</div>
-            <div style="font-size:12px;color:#66735F;margin-bottom:8px">Pour changer l'exemple : choisis une photo ci-dessus, puis garde-la comme photo par défaut. Elle est conservée dans ce navigateur uniquement.</div>
+            <div style="font-size:12px;font-weight:700;color:#3F5D46;margin-bottom:6px">🌿 Page de base</div>
+            <div style="font-size:12px;color:#66735F;margin-bottom:8px">À l'ouverture, tu vois ta page de base : toi sur le fond co-NAÎTRE, sans cliente. Il n'y a de photo de cliente que celle que tu choisis. Tu peux aussi regarder un exemple (rien n'est enregistré).</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button onclick="sfmBvSaveDefault()" style="padding:7px 12px;background:#fff;border:1.5px solid #D6DFCC;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;color:#2C4432">💾 Garder comme photo par défaut</button>
-              <button onclick="sfmBvResetDefault()" style="padding:7px 12px;background:#fff;border:1.5px solid #D6DFCC;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;color:#8A4A2E">↺ Remettre l'exemple d'origine</button>
+              <button onclick="sfmBvExample()" style="padding:7px 12px;background:#fff;border:1.5px solid #D6DFCC;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;color:#2C4432">👀 Voir un exemple</button>
+              <button onclick="sfmBvResetDefault()" style="padding:7px 12px;background:#fff;border:1.5px solid #D6DFCC;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;color:#8A4A2E">↺ Revenir à la page sans cliente</button>
+              <button onclick="sfmBvSaveDefault()" style="padding:7px 12px;background:#fff;border:1.5px solid #D6DFCC;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;color:#2C4432" title="Cette photo s'affichera à chaque ouverture, dans ce navigateur">💾 Garder cette photo à l'ouverture</button>
             </div>
           </div>
         </div>
@@ -4092,7 +4093,8 @@ ${e}`);return o}deleteShader(e){this.gl.deleteShader(e)}bindTextureToUniform(e,t
           return size;
         }
         function ls(c, v) { try { c.letterSpacing = v; } catch (e) {} }
-        function draw() {
+        function draw(exp) {
+          exp = exp === true;
           var cv = $('sfmBvCanvas'); if (!cv) return; var c = cv.getContext('2d');
           c.clearRect(0, 0, W, H);
           if (S.imgs.base) c.drawImage(S.imgs.base, 0, 0, W, H); else { c.fillStyle = '#FBF9EE'; c.fillRect(0, 0, W, H); }
@@ -4102,6 +4104,13 @@ ${e}`);return o}deleteShader(e){this.gl.deleteShader(e)}bindTextureToUniform(e,t
             var pw = S.photo.width, ph = S.photo.height, s = Math.min(470 / pw, 660 / ph) * zoom / 100, w = pw * s, h = ph * s;
             c.save(); c.shadowColor = 'rgba(40,50,40,0.22)'; c.shadowBlur = 22; c.shadowOffsetY = 6;
             c.drawImage(S.photo, 250 + dx - w / 2, H - h, w, h); c.restore();
+          }
+          else if (!exp) { // pas encore de cliente : simple repère, jamais présent dans l'image téléchargée
+            c.save(); c.setLineDash([10, 8]); c.lineWidth = 2; c.strokeStyle = 'rgba(92,122,88,0.45)'; c.fillStyle = 'rgba(255,255,255,0.35)';
+            var rx = 60, ry = 120, rw = 380, rh = 560, r = 28;
+            c.beginPath(); c.moveTo(rx + r, ry); c.arcTo(rx + rw, ry, rx + rw, ry + rh, r); c.arcTo(rx + rw, ry + rh, rx, ry + rh, r); c.arcTo(rx, ry + rh, rx, ry, r); c.arcTo(rx, ry, rx + rw, ry, r); c.closePath(); c.fill(); c.stroke(); c.setLineDash([]);
+            c.fillStyle = 'rgba(63,93,70,0.75)'; c.textAlign = 'center'; c.font = '600 26px "Cormorant Garamond", Georgia, serif';
+            c.fillText('La photo de ta cliente', rx + rw / 2, ry + rh / 2 - 6); c.font = '600 20px "Cormorant Garamond", Georgia, serif'; c.fillText('apparaîtra ici', rx + rw / 2, ry + rh / 2 + 24); c.restore();
           }
           // texte central
           var cx = 650, maxW = 400, pre = (($('sfmBvPrenom') || {}).value || '').trim() || 'Prénom';
@@ -4120,7 +4129,7 @@ ${e}`);return o}deleteShader(e){this.gl.deleteShader(e)}bindTextureToUniform(e,t
           fit(c, 'prévenir · transformer · réparer', '600 {s}px "Cormorant Garamond", Georgia, serif', 26, maxW + 30); c.fillText('prévenir · transformer · réparer', cx, Math.min(ly + 30, H - 24));
           ls(c, '0px');
         }
-        function setPhoto(canvas) { S.cut = canvas; S.photo = canvas; draw(); }
+        function setPhoto(canvas) { S.cut = canvas || null; S.photo = canvas || null; draw(); }
         // ── moteur de détourage (chargé depuis le tableau de bord, le modèle se télécharge à la 1re utilisation) ──
         function engine() {
           if (S.mod) return Promise.resolve(S.mod);
@@ -4175,10 +4184,11 @@ ${e}`);return o}deleteShader(e){this.gl.deleteShader(e)}bindTextureToUniform(e,t
         function blobOf(canvas, type) { return new Promise(function (res) { canvas.toBlob(res, type || 'image/png'); }); }
         function fname(sfx) { var p = (($('sfmBvPrenom') || {}).value || 'cliente').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'cliente'; return 'bienvenue-' + p + (sfx || '') + '.png'; }
         function save(blob, name) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); URL.revokeObjectURL(a.href); }, 1500); }
-        window.sfmBvDownload = function () { draw(); blobOf($('sfmBvCanvas')).then(function (b) { save(b, fname('')); }); };
+        window.sfmBvDownload = function () { draw(true); blobOf($('sfmBvCanvas')).then(function (b) { draw(); save(b, fname('')); }); };
         window.sfmBvDownloadCut = function () { if (!S.cut) { msg('Choisis d’abord une photo.', true); return; } blobOf(S.cut).then(function (b) { save(b, fname('-sans-fond')); }); };
         window.sfmBvCopy = function () {
-          draw(); blobOf($('sfmBvCanvas')).then(function (b) {
+          draw(true); blobOf($('sfmBvCanvas')).then(function (b) {
+            draw();
             if (navigator.clipboard && window.ClipboardItem) return navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]).then(function () { msg('📋 Image copiée : colle-la dans ton e-mail ou ta messagerie.'); });
             msg('Copie non disponible ici : utilise « Télécharger ».', true);
           }).catch(function () { msg('Copie refusée par le navigateur : utilise « Télécharger ».', true); });
@@ -4189,14 +4199,17 @@ ${e}`);return o}deleteShader(e){this.gl.deleteShader(e)}bindTextureToUniform(e,t
           blobOf(small).then(function (b) { return idbSet('photo', b); }).then(function () { msg('💾 Cette photo s’affichera maintenant à l’ouverture.'); }).catch(function () { msg('❌ Impossible de l’enregistrer dans ce navigateur.', true); });
         };
         window.sfmBvResetDefault = function () {
-          idbSet('photo', null).catch(function () {}).then(function () { return loadImg(ASSET.sample); }).then(function (im) { setPhoto(trim(toCanvas(im, 1600))); msg('↺ Photo d’exemple d’origine remise.'); });
+          idbSet('photo', null).catch(function () {}).then(function () { setPhoto(null); msg('↺ Retour à ta page de base, sans photo de cliente.'); });
         };
-        window.sfmBvDraw = draw;
+        window.sfmBvExample = function () { // simple aperçu : rien n'est enregistré
+          loadImg(ASSET.sample).then(function (im) { setPhoto(trim(toCanvas(im, 1600))); if (!($('sfmBvPrenom').value || '').trim()) $('sfmBvPrenom').value = 'Anne'; draw(); msg('👀 Exemple (non enregistré). Choisis une vraie photo pour le remplacer.'); });
+        };
+        window.sfmBvDraw = function () { draw(); };
         window.sfmBvInit = function () {
           if (S.ready) { draw(); return; } S.ready = true;
           Promise.all([loadImg(ASSET.base), loadImg(ASSET.logo), loadFonts()]).then(function (r) { S.imgs.base = r[0]; S.imgs.logo = r[1]; draw(); return idbGet('photo'); }).then(function (b) {
-            return b ? loadImg(URL.createObjectURL(b)) : loadImg(ASSET.sample);
-          }).then(function (im) { setPhoto(trim(toCanvas(im, 1600))); setTimeout(draw, 400); }).catch(function (e) { S.ready = false; msg('❌ ' + (e && e.message), true); });
+            return b ? loadImg(URL.createObjectURL(b)) : null;
+          }).then(function (im) { setPhoto(im ? trim(toCanvas(im, 1600)) : null); setTimeout(draw, 400); }).catch(function (e) { S.ready = false; msg('❌ ' + (e && e.message), true); });
         };
       })();
       </script>
@@ -30375,17 +30388,18 @@ function coMailBrand(o) {
   // Cartes vendues (numéro, solde, historique) : cartes_secure/cartes — lisible UNIQUEMENT par toi, écrit par les fonctions Firebase.
   var CCD = { draft: null, media: {}, mediaLoaded: false, cartes: null, listening: false, filter: 'actives', q: '', saved: '' };
   var CCD_MSG_NOEL = ['Joyeux Noël ! Prends un moment rien que pour toi.', 'Un cadeau pour que tu prennes soin de toi, tout simplement.', 'Parce que tu mérites de te sentir bien, dans ton corps comme dans ta tête.', 'Offre-toi du temps, de l\u2019énergie et de la douceur.', 'Avec tout mon amour, pour que tu te retrouves.', 'Pour que la nouvelle année commence tout en douceur et en énergie.'];
+  var CCD_RECTO_NOEL = ['Un cadeau pour te reconnecter à toi, durablement', 'Prends du temps pour toi, tu le mérites', 'Offre-toi de l\u2019énergie et de la douceur', 'Pour que tu te sentes bien, dans ton corps comme dans ta tête'];
   var CCD_PRESETS = {
-    anniversaire: { nom: 'Anniversaire', titre: 'Offre une carte cadeau d\u2019anniversaire', messages: ['Joyeux anniversaire ! Un moment rien que pour toi.', 'Pour ton anniversaire, je t\u2019offre du temps pour prendre soin de toi.', 'Une nouvelle année qui commence en douceur et en énergie.', 'Tu mérites de te sentir bien, aujourd\u2019hui et tous les jours.'] },
-    saint_valentin: { nom: 'Saint-Valentin', titre: 'Offre une carte cadeau pour la Saint-Valentin', messages: ['Pour la Saint-Valentin : prends soin de toi, tu le mérites.', 'Le plus beau cadeau : du temps pour toi.', 'Parce que t\u2019aimer, c\u2019est aussi prendre soin de toi.', 'Avec tout mon amour.'] },
-    fete_des_meres: { nom: 'Fête des mères', titre: 'Offre une carte cadeau pour la fête des mères', messages: ['Bonne fête maman ! Prends enfin du temps pour toi.', 'Merci pour tout. Aujourd\u2019hui, c\u2019est ton tour d\u2019être chouchoutée.', 'Pour toi qui t\u2019occupes de tout le monde : un moment rien que pour toi.', 'Avec tout mon amour, maman.'] },
-    naissance: { nom: 'Naissance', titre: 'Offre une carte cadeau pour une naissance', messages: ['Félicitations ! Prends soin de toi aussi, jeune maman.', 'Pour retrouver ton énergie, tout en douceur.', 'Un cadeau pour la maman que tu es devenue.'] },
-    merci: { nom: 'Merci', titre: 'Offre une carte cadeau pour dire merci', messages: ['Merci du fond du cœur.', 'Un petit merci pour tout ce que tu fais.', 'Pour toi, avec toute ma gratitude.'] }
+    anniversaire: { nom: 'Anniversaire', titre: 'Offre une carte cadeau d\u2019anniversaire', recto: ['Joyeux anniversaire !', 'Un cadeau pour te reconnecter à toi, durablement', 'Une nouvelle année pour prendre soin de toi'], messages: ['Joyeux anniversaire ! Un moment rien que pour toi.', 'Pour ton anniversaire, je t\u2019offre du temps pour prendre soin de toi.', 'Une nouvelle année qui commence en douceur et en énergie.', 'Tu mérites de te sentir bien, aujourd\u2019hui et tous les jours.'] },
+    saint_valentin: { nom: 'Saint-Valentin', titre: 'Offre une carte cadeau pour la Saint-Valentin', recto: ['Joyeuse Saint-Valentin', 'T\u2019aimer, c\u2019est aussi prendre soin de toi', 'Un cadeau pour te reconnecter à toi, durablement'], messages: ['Pour la Saint-Valentin : prends soin de toi, tu le mérites.', 'Le plus beau cadeau : du temps pour toi.', 'Parce que t\u2019aimer, c\u2019est aussi prendre soin de toi.', 'Avec tout mon amour.'] },
+    fete_des_meres: { nom: 'Fête des mères', titre: 'Offre une carte cadeau pour la fête des mères', recto: ['Bonne fête maman !', 'Pour toi qui prends soin de tout le monde', 'Un cadeau pour te reconnecter à toi, durablement'], messages: ['Bonne fête maman ! Prends enfin du temps pour toi.', 'Merci pour tout. Aujourd\u2019hui, c\u2019est ton tour d\u2019être chouchoutée.', 'Pour toi qui t\u2019occupes de tout le monde : un moment rien que pour toi.', 'Avec tout mon amour, maman.'] },
+    naissance: { nom: 'Naissance', titre: 'Offre une carte cadeau pour une naissance', recto: ['Félicitations, maman !', 'Prends soin de toi aussi', 'Un cadeau pour te reconnecter à toi, durablement'], messages: ['Félicitations ! Prends soin de toi aussi, jeune maman.', 'Pour retrouver ton énergie, tout en douceur.', 'Un cadeau pour la maman que tu es devenue.'] },
+    merci: { nom: 'Merci', titre: 'Offre une carte cadeau pour dire merci', recto: ['Merci du fond du cœur', 'Pour toi, avec toute ma gratitude', 'Un cadeau pour te reconnecter à toi, durablement'], messages: ['Merci du fond du cœur.', 'Un petit merci pour tout ce que tu fais.', 'Pour toi, avec toute ma gratitude.'] }
   };
   function ccdDefault() {
     return { actif: true, montants: [50, 100, 200], libre: { actif: true, min: 201, max: 1000 }, validiteMois: 12, imprimee: { actif: false, supplement: 6.9, libelle: 'Une carte imprimée sur papier épais, envoyée par la poste' }, prevenir: true,
       mail: { on: false, sujet: 'Ta carte cadeau co-NAÎTRE est prête 🎁', corps: 'Bonjour {{prenom}},\n\nMerci ! Ta carte cadeau co-NAÎTRE de {{montant}} est prête.\n\nSon numéro : {{code_carte}}\nValable jusqu\u2019au {{validite}}.\n\nTu peux la retrouver, la télécharger en PDF et l\u2019imprimer à tout moment ici :\n{{lien_carte}}\n\nLa personne qui la reçoit entre simplement ce numéro lors de son inscription sur co-NAÎTRE : le montant est déduit, et ce qui reste est conservé pour plus tard.\n\nAnaïs' },
-      occasions: { noel: { nom: 'Noël', actif: true, ordre: 1, titre: 'Offre une carte cadeau de Noël', intro: 'Offre du temps pour prendre soin de soi. Personnalise la carte, puis reçois-la tout de suite à imprimer.', recto: 'cartes/noel_recto.jpg', verso: 'cartes/noel_verso.jpg', messages: CCD_MSG_NOEL.slice() } } };
+      occasions: { noel: { nom: 'Noël', actif: true, ordre: 1, titre: 'Offre une carte cadeau de Noël', intro: 'Offre du temps pour prendre soin de soi. Personnalise la carte, puis reçois-la tout de suite à imprimer.', recto: 'cartes/noel_recto.jpg', verso: 'cartes/noel_verso.jpg', rectoPhrases: CCD_RECTO_NOEL.slice(), messages: CCD_MSG_NOEL.slice() } } };
   }
   function ccdClone(o) { return JSON.parse(JSON.stringify(o)); }
   function ccdE(c) { c = (+c || 0) / 100; return c.toLocaleString('fr-FR', { minimumFractionDigits: c % 1 ? 2 : 0, maximumFractionDigits: 2 }) + ' €'; }
@@ -30407,7 +30421,7 @@ function coMailBrand(o) {
     dashFbDB.ref('acquisition/cartes_cadeaux/config').once('value').then(function(sn) {
       var v = sn.val(), d = ccdDefault();
       if (v) { d = Object.assign(d, v); d.libre = Object.assign({}, ccdDefault().libre, v.libre || {}); d.imprimee = Object.assign({}, ccdDefault().imprimee, v.imprimee || {}); d.mail = Object.assign({}, ccdDefault().mail, v.mail || {}); d.occasions = v.occasions || d.occasions; d.montants = (v.montants && v.montants.length) ? v.montants : d.montants; }
-      Object.keys(d.occasions).forEach(function(k) { var o = d.occasions[k]; if (!Array.isArray(o.messages)) o.messages = String(o.messages || '').split('\n').filter(Boolean); });
+      Object.keys(d.occasions).forEach(function(k) { var o = d.occasions[k]; if (!Array.isArray(o.messages)) o.messages = String(o.messages || '').split('\n').filter(Boolean); if (!Array.isArray(o.rectoPhrases) || !o.rectoPhrases.length) o.rectoPhrases = (k === 'noel' ? CCD_RECTO_NOEL : ['Un cadeau pour te reconnecter à toi, durablement']).slice(); });
       CCD.draft = ccdClone(d); CCD.isNew = !v; ccdRender();
     }).catch(function() { CCD.draft = ccdDefault(); ccdRender(); });
   };
@@ -30428,9 +30442,10 @@ function coMailBrand(o) {
       + '<label style="font-size:12px;font-weight:700;color:#66735F">Nom de l\u2019occasion (affiché sur la carte)</label><input type="text" style="' + inp + ';margin:4px 0 10px" value="' + esc(o.nom || '') + '" oninput="CCD.draft.occasions[' + jsAttr(id) + '].nom=this.value">'
       + '<label style="font-size:12px;font-weight:700;color:#66735F">Titre de la page</label><input type="text" style="' + inp + ';margin:4px 0 10px" value="' + esc(o.titre || '') + '" oninput="CCD.draft.occasions[' + jsAttr(id) + '].titre=this.value">'
       + '<label style="font-size:12px;font-weight:700;color:#66735F">Texte d\u2019introduction</label><textarea rows="2" style="' + inp + ';margin:4px 0 10px" oninput="CCD.draft.occasions[' + jsAttr(id) + '].intro=this.value">' + esc(o.intro || '') + '</textarea>'
-      + '<label style="font-size:12px;font-weight:700;color:#66735F">Messages proposés (un par ligne). La personne peut aussi écrire le sien.</label><textarea rows="6" style="' + inp + ';margin:4px 0 10px" oninput="CCD.draft.occasions[' + jsAttr(id) + '].messages=this.value.split(\'\\n\')">' + esc((o.messages || []).join('\n')) + '</textarea>'
+      + '<label style="font-size:12px;font-weight:700;color:#66735F">Phrases proposées pour le DEVANT de la carte (une par ligne). La première est choisie par défaut ; la personne peut aussi écrire la sienne (70 caractères).</label><textarea rows="5" style="' + inp + ';margin:4px 0 10px" oninput="CCD.draft.occasions[' + jsAttr(id) + '].rectoPhrases=this.value.split(\'\\n\')">' + esc((o.rectoPhrases || []).join('\n')) + '</textarea>'
+      + '<label style="font-size:12px;font-weight:700;color:#66735F">Petits mots proposés pour le DOS de la carte (un par ligne, facultatifs pour la cliente). Elle peut aussi écrire le sien.</label><textarea rows="6" style="' + inp + ';margin:4px 0 10px" oninput="CCD.draft.occasions[' + jsAttr(id) + '].messages=this.value.split(\'\\n\')">' + esc((o.messages || []).join('\n')) + '</textarea>'
       + '<div style="display:flex;gap:12px;flex-wrap:wrap">' + ccdThumb(id, 'recto') + ccdThumb(id, 'verso') + '</div>'
-      + '<div style="font-size:11.5px;color:#8a8577;margin-top:8px">Les visuels des autres occasions doivent garder la même disposition que le modèle Noël (mêmes emplacements pour « Offerte à », « De la part de », le mot et le médaillon du montant). Sans visuel, la carte reste en attente.</div>'
+      + '<div style="font-size:11.5px;color:#8a8577;margin-top:8px">Les visuels des autres occasions doivent garder la même disposition que le modèle Noël : un devant sans texte sous « CARTE CADEAU » (la phrase choisie s\u2019y inscrit), et au dos les emplacements « Offerte à », « De la part de », le petit mot et le médaillon du montant.</div>'
       + (id !== 'noel' ? '<div style="margin-top:8px"><a href="#" onclick="ccdDelOcc(' + jsAttr(id) + ');return false" style="font-size:12px;color:#A8402E">Supprimer cette occasion</a></div>' : '') + '</div>';
   }
   function ccdRender(keep) {
@@ -30467,9 +30482,9 @@ function coMailBrand(o) {
   }
   window.ccdAddOcc = function(k) {
     if (!k) return; var name = '', pre = CCD_PRESETS[k], id = k;
-    if (k === '__autre') { name = (window.prompt('Nom de l\u2019occasion (ex. Mariage, Retraite) :') || '').trim(); if (!name) return; id = ccdSlug(name); pre = { nom: name, titre: 'Offre une carte cadeau : ' + name, messages: ['Avec tout mon amour.', 'Prends soin de toi, tu le mérites.'] }; }
+    if (k === '__autre') { name = (window.prompt('Nom de l\u2019occasion (ex. Mariage, Retraite) :') || '').trim(); if (!name) return; id = ccdSlug(name); pre = { nom: name, titre: 'Offre une carte cadeau : ' + name, recto: ['Un cadeau pour te reconnecter à toi, durablement', 'Prends soin de toi, tu le mérites'], messages: ['Avec tout mon amour.', 'Prends soin de toi, tu le mérites.'] }; }
     if (!id || CCD.draft.occasions[id]) { showToast('Cette occasion existe déjà'); return; }
-    CCD.draft.occasions[id] = { nom: pre.nom, actif: false, ordre: Object.keys(CCD.draft.occasions).length + 1, titre: pre.titre, intro: 'Offre du temps pour prendre soin de soi. Personnalise la carte, puis reçois-la tout de suite à imprimer.', messages: pre.messages.slice() };
+    CCD.draft.occasions[id] = { nom: pre.nom, actif: false, ordre: Object.keys(CCD.draft.occasions).length + 1, titre: pre.titre, intro: 'Offre du temps pour prendre soin de soi. Personnalise la carte, puis reçois-la tout de suite à imprimer.', messages: pre.messages.slice(), rectoPhrases: (pre.recto || ['Un cadeau pour te reconnecter à toi, durablement']).slice() };
     ccdRender(); showToast('Ajoute les visuels, puis coche « Vendre cette carte »');
   };
   window.ccdDelOcc = function(id) { if (!window.confirm('Supprimer l\u2019occasion « ' + ((CCD.draft.occasions[id] || {}).nom || id) + ' » ? Les cartes déjà vendues restent valables.')) return; delete CCD.draft.occasions[id]; ccdRender(); };
@@ -30498,7 +30513,7 @@ function coMailBrand(o) {
     if (!d.montants.length) err = 'Indique au moins un montant (par exemple 50, 100, 200).';
     if (d.libre.actif !== false && (!(d.libre.min > 0) || d.libre.max < d.libre.min)) err = 'Pour « autre montant », le maximum doit être supérieur ou égal au minimum.';
     if (!Object.keys(d.occasions).length) err = 'Garde au moins une occasion.';
-    Object.keys(d.occasions).forEach(function(k) { var o = d.occasions[k]; o.messages = (o.messages || []).map(function(x) { return String(x).trim(); }).filter(Boolean); if (!o.messages.length) err = 'Ajoute au moins un message pour « ' + (o.nom || k) + ' ».'; if (!String(o.nom || '').trim()) err = 'Donne un nom à chaque occasion.'; });
+    Object.keys(d.occasions).forEach(function(k) { var o = d.occasions[k]; o.rectoPhrases = (o.rectoPhrases || []).map(function(x) { return String(x).trim().slice(0, 70); }).filter(Boolean); if (!o.rectoPhrases.length) o.rectoPhrases = ['Un cadeau pour te reconnecter à toi, durablement']; o.messages = (o.messages || []).map(function(x) { return String(x).trim(); }).filter(Boolean); if (!o.messages.length) o.messages = ['Avec tout mon amour.']; if (!String(o.nom || '').trim()) err = 'Donne un nom à chaque occasion.'; });
     if (err) { alert(err); return; }
     d.imprimee.supplement = Math.max(0, Math.round((+d.imprimee.supplement || 0) * 100) / 100); d.validiteMois = Math.max(1, Math.min(60, parseInt(d.validiteMois, 10) || 12));
     d.updatedAt = new Date().toISOString();
