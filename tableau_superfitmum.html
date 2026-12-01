@@ -2203,6 +2203,18 @@ body.hub-on.hub-fab #dmFab { display: block; }
             <button onclick="sfmBvCopy()" style="padding:9px 14px;background:#fff;border:1.5px solid #D6DFCC;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;color:#2C4432">📋 Copier l'image</button>
             <button onclick="sfmBvDownloadCut()" style="padding:9px 14px;background:#fff;border:1.5px solid #D6DFCC;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;color:#2C4432">✂️ Photo sans fond seule (PNG)</button>
           </div>
+          <div style="margin-top:14px;padding:12px;background:#EAF6EC;border:1.5px solid #BFE3C5;border-radius:10px">
+            <div style="font-size:13px;font-weight:700;color:#1E6B36;margin-bottom:8px">💬 Envoyer sur WhatsApp Business</div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+              <label style="flex:1 1 180px;font-size:12px;color:#3E4A3A">Téléphone de la cliente (facultatif)<input type="tel" id="sfmBvTel" placeholder="06 12 34 56 78 ou +33…" style="width:100%;margin-top:3px;padding:8px;border:1.5px solid #CBD9C6;border-radius:8px;font-size:13px;box-sizing:border-box"></label>
+            </div>
+            <label style="display:block;font-size:12px;color:#3E4A3A;margin-top:8px">Message qui accompagne l'image<textarea id="sfmBvWaTxt" rows="2" oninput="this.dataset.auto='0'" style="width:100%;margin-top:3px;padding:8px;border:1.5px solid #CBD9C6;border-radius:8px;font-size:13px;box-sizing:border-box;resize:vertical;font-family:inherit"></textarea></label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+              <button onclick="sfmBvWaShare()" style="padding:9px 14px;background:#25A244;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer">📲 Partager vers WhatsApp</button>
+              <button onclick="sfmBvWaChat()" style="padding:9px 14px;background:#fff;border:1.5px solid #25A244;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;color:#1E6B36">💬 Ouvrir la conversation et coller l'image</button>
+            </div>
+            <div style="font-size:11.5px;color:#66735F;margin-top:8px;line-height:1.45"><b>Sur ton téléphone</b> : « Partager » ouvre la liste des applis, choisis WhatsApp Business puis ta cliente. <b>Sur ton ordinateur</b> : « Ouvrir la conversation » copie l'image et ouvre la discussion avec ce numéro : fais simplement <b>Cmd + V</b> (Ctrl + V sur PC) dans la zone de message, puis envoie. WhatsApp ne permet pas l'envoi 100 % automatique d'une image : le dernier clic « Envoyer » reste à toi.</div>
+          </div>
         </div>
         <div style="flex:1 1 280px;min-width:260px;max-width:380px;display:flex;flex-direction:column;gap:12px">
           <div class="form-group" style="margin:0">
@@ -4204,10 +4216,34 @@ ${e}`);return o}deleteShader(e){this.gl.deleteShader(e)}bindTextureToUniform(e,t
         window.sfmBvExample = function () { // simple aperçu : rien n'est enregistré
           loadImg(ASSET.sample).then(function (im) { setPhoto(trim(toCanvas(im, 1600))); if (!($('sfmBvPrenom').value || '').trim()) $('sfmBvPrenom').value = 'Anne'; draw(); msg('👀 Exemple (non enregistré). Choisis une vraie photo pour le remplacer.'); });
         };
-        window.sfmBvDraw = function () { draw(); };
+        function waText() { var t = ($('sfmBvWaTxt') || {}).value; if (t && t.trim()) return t.trim(); return ''; }
+        function waDefaultText() { var p = (($('sfmBvPrenom') || {}).value || '').trim(); return 'Bienvenue' + (p ? ' ' + p : '') + ' ! 🌿 Je suis très heureuse de t’accueillir dans ton programme co-NAÎTRE.'; }
+        function waPhone(v) { var d = String(v || '').replace(/[^\d+]/g, ''); if (!d) return ''; if (d.charAt(0) === '+') d = d.slice(1); else if (d.slice(0, 2) === '00') d = d.slice(2); else if (d.charAt(0) === '0') d = '33' + d.slice(1); return d.replace(/\D/g, ''); }
+        window.sfmBvWaShare = function () { // feuille de partage du téléphone / du Mac : WhatsApp Business s'y trouve
+          if (!navigator.share) { msg('Le partage direct n’est pas disponible sur cet appareil : utilise « Ouvrir la conversation et coller l’image ».', true); return; }
+          draw(true); var txt = waText() || waDefaultText();
+          blobOf($('sfmBvCanvas')).then(function (b) {
+            draw(); var f = new File([b], fname(''), { type: 'image/png' });
+            if (navigator.canShare && !navigator.canShare({ files: [f] })) { msg('Ce navigateur ne sait pas partager une image : utilise « Ouvrir la conversation et coller l’image ».', true); return; }
+            return navigator.share({ files: [f], text: txt }).then(function () { msg('✅ Partage ouvert : choisis WhatsApp Business puis ta cliente.'); });
+          }).catch(function (e) { draw(); if (e && e.name === 'AbortError') return; msg('Partage impossible ici : utilise « Ouvrir la conversation et coller l’image ».', true); });
+        };
+        window.sfmBvWaChat = function () { // ouvre la discussion + met l'image dans le presse-papiers (Cmd+V pour la coller)
+          var ph = waPhone(($('sfmBvTel') || {}).value), txt = waText() || waDefaultText();
+          var url = 'https://wa.me/' + ph + '?text=' + encodeURIComponent(txt);
+          var w = null; try { w = window.open(url, '_blank'); } catch (e) {}
+          draw(true);
+          var canvas = $('sfmBvCanvas');
+          var done = function (okc) { draw(); msg(okc ? '📋 Image copiée. Dans WhatsApp : clique dans la zone de message puis Cmd + V (ou appui long → Coller) et envoie.' : 'Conversation ouverte, mais la copie automatique n’a pas marché : télécharge l’image puis glisse-la dans la discussion.', !okc); if (!w) msg('Ton navigateur a bloqué l’ouverture de WhatsApp : autorise les fenêtres pour ce site, puis réessaie.', true); };
+          if (navigator.clipboard && window.ClipboardItem) {
+            var pr = new Promise(function (res) { canvas.toBlob(res, 'image/png'); });
+            navigator.clipboard.write([new ClipboardItem({ 'image/png': pr })]).then(function () { done(true); }).catch(function () { done(false); });
+          } else done(false);
+        };
+        window.sfmBvDraw = function () { draw(); var t = $('sfmBvWaTxt'); if (t && (!t.value || t.dataset.auto === '1')) { t.value = waDefaultText(); t.dataset.auto = '1'; } };
         window.sfmBvInit = function () {
           if (S.ready) { draw(); return; } S.ready = true;
-          Promise.all([loadImg(ASSET.base), loadImg(ASSET.logo), loadFonts()]).then(function (r) { S.imgs.base = r[0]; S.imgs.logo = r[1]; draw(); return idbGet('photo'); }).then(function (b) {
+          Promise.all([loadImg(ASSET.base), loadImg(ASSET.logo), loadFonts()]).then(function (r) { S.imgs.base = r[0]; S.imgs.logo = r[1]; draw(); try { var t = $('sfmBvWaTxt'); if (t && !t.value) { t.value = waDefaultText(); t.dataset.auto = '1'; } } catch (e) {} return idbGet('photo'); }).then(function (b) {
             return b ? loadImg(URL.createObjectURL(b)) : null;
           }).then(function (im) { setPhoto(im ? trim(toCanvas(im, 1600)) : null); setTimeout(draw, 400); }).catch(function (e) { S.ready = false; msg('❌ ' + (e && e.message), true); });
         };
