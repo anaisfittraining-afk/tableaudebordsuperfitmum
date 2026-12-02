@@ -41971,7 +41971,7 @@ body.orga-open { overflow: hidden; }
     if (old) old.remove();
     delete bar.dataset.tilesBuilt; bar.style.display = 'flex';
     if (typeof window.buildSubNavTiles === 'function') window.buildSubNavTiles();
-    var g = pane.querySelector(':scope > .sub-nav-tiles'); if (g) g.style.display = pane.querySelector(':scope > .view-sub.active') ? 'none' : (disp || '');
+    var g = pane.querySelector(':scope > .sub-nav-tiles'); if (g) { var act = pane.querySelector(':scope > .view-sub.active'); g.style.display = (act && act.querySelector(':scope > .subview-back-btn')) ? 'none' : ''; }   // sous-page par défaut (déjà « active » au chargement, sans bouton Retour) : on garde les tuiles visibles, sinon on ne peut plus en sortir
   }
   function touchedSet() {
     var T = {}, c = ORG.cfg;
