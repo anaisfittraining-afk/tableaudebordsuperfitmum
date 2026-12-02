@@ -2075,7 +2075,7 @@ body.hub-on.hub-fab #dmFab { display: block; }
       <div class="sub-tab" onclick="showSubView('livraison_prog', this)">🏋️ Programmes</div>
       <div class="sub-tab" onclick="showSubView('livraison_alim', this)">🥗 Alimentation</div>
       <div class="sub-tab" onclick="showSubView('livraison_diete', this)">🥩 Création de diète macro</div>
-      <div class="sub-tab" onclick="showSubView('livraison_recettes', this)">🍽️ Recettes</div>
+      <div class="sub-tab" onclick="showSubView('livraison_recettes', this)">🍽️ Recettes<span id="recPropBadge" style="font-weight:700;color:#c05621"></span></div>
       <div class="sub-tab" onclick="showSubView('livraison_masterclass', this)">🎓 Masterclass</div>
       <div class="sub-tab" onclick="showSubView('livraison_medscript', this)">🧘 Méditations guidées</div>
       <div class="sub-tab" onclick="showSubView('livraison_pilates', this)">🧘‍♀️ Création cours de pilates</div>
@@ -4600,6 +4600,7 @@ ${e}`);return o}deleteShader(e){this.gl.deleteShader(e)}bindTextureToUniform(e,t
     <div class="section-title" style="margin-bottom:6px"><h2>🍽️ Recettes pour les applis</h2></div>
     <div class="ri-wrap">
       <p style="color:#66735F;font-size:14px;margin-bottom:14px;max-width:760px"><b>Les recettes que tu m'envoies en capture d'écran apparaissent ici toutes seules</b> (déjà saisies, avec photo) : tu vérifies, tu cliques sur « Envoyer ». Tu peux aussi déposer ici un PDF de recettes (même format que ton « ebook recettes »). Je lis chaque fiche — titre, photo, parts, ingrédients, préparation — tu vérifies, puis elles partent <b>en même temps dans l'application foyer et dans l'application co-NAÎTRE</b> (onglet Alimentation / Courses → Recettes, avec liste de courses automatique).</p>
+      <div id="recPropHost"></div>
       <label class="ri-drop" id="recImpDrop" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="event.preventDefault();this.classList.remove('over');recImpPick(event.dataTransfer.files)">
         📄 Clique ici ou glisse un ou plusieurs PDF
         <input type="file" id="recImpFile" accept="application/pdf" multiple style="display:none" onchange="recImpPick(this.files)">
@@ -22048,6 +22049,7 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
       dashFbDB.ref(app.registryPath).on('value', function(snap) {
         DASH_ACCESS_REGISTRY[app.key] = snap.val() || {};
         DASH_ACCESS_LOADED[app.key] = true;
+        if (app.key === 'menage') { try { recPropSync(); } catch (e) {} }
         renderAccesTab();
         try { renderNoConnexion(); } catch (e) {}
       });
@@ -35461,7 +35463,93 @@ function recImpDropSent() {
   var n = RIMP.list.length; RIMP.list = RIMP.list.filter(function (r) { return !(r._src === 'Claude' && have[recNorm(r.name)]); });
   if (RIMP.list.length !== n) recImpRender();
 }
-function renderRecImp() { recImpLoadQueued(); recImpRender(); recImpLoadSent(); }
+
+/* ═════ 📥 Recettes proposées par les clientes (appli foyer → bouton « Partager avec toutes ») ═════
+   La cliente écrit sa proposition dans clients/<code>/recettes_proposees/<id> et lève un drapeau clients/_registry/<code>/propRecettes.
+   Ici : on lit ces propositions, tu relis / complètes, puis « Ajouter à la bibliothèque » → recettes_cn_extra (visible par toutes). */
+var RPROP = { items: [], seen: {}, first: true, busy: false };
+function recPropSync() {
+  var db = initSyncFirebase(); if (!db) return;
+  var reg = (DASH_ACCESS_REGISTRY && DASH_ACCESS_REGISTRY.menage) || {};
+  var codes = Object.keys(reg).filter(function (c) { return c.charAt(0) !== '_' && reg[c] && reg[c].propRecettes; });
+  if (!codes.length) { RPROP.items = []; recPropRender(); return; }
+  var left = codes.length, all = [];
+  codes.forEach(function (code) {
+    db.ref('clients/' + code + '/recettes_proposees').once('value').then(function (sn) {
+      var v = sn.val() || {}, ks = Object.keys(v);
+      ks.forEach(function (id) { var r = v[id]; if (r && r.name) { r.ings = Array.isArray(r.ings) ? r.ings : Object.values(r.ings || {}); all.push({ code: code, id: id, who: (reg[code] && reg[code].name) || code, rec: r }); } });
+      if (!ks.length) db.ref('clients/_registry/' + code + '/propRecettes').remove().catch(function () {});
+    }).catch(function () {}).then(function () {
+      if (--left > 0) return;
+      all.sort(function (a, b) { return String(b.rec.at || '').localeCompare(String(a.rec.at || '')); });
+      var fresh = all.filter(function (x) { return !RPROP.seen[x.code + '/' + x.id]; }).length;
+      all.forEach(function (x) { RPROP.seen[x.code + '/' + x.id] = 1; });
+      // on garde ce que tu étais en train de corriger
+      var old = {}; RPROP.items.forEach(function (x) { old[x.code + '/' + x.id] = x; });
+      RPROP.items = all.map(function (x) { return old[x.code + '/' + x.id] || x; });
+      recPropRender();
+      if (fresh && !RPROP.first) { try { showToast('📥 ' + fresh + ' nouvelle' + (fresh > 1 ? 's' : '') + ' recette' + (fresh > 1 ? 's' : '') + ' proposée' + (fresh > 1 ? 's' : '') + ' par tes clientes'); } catch (e) {} }
+      RPROP.first = false;
+    });
+  });
+}
+function recPropRender() {
+  var n = RPROP.items.length, b = document.getElementById('recPropBadge'); if (b) b.textContent = n ? ' · ' + n : '';
+  var host = document.getElementById('recPropHost'); if (!host) return;
+  if (!n) { host.innerHTML = ''; return; }
+  var ex = recImpExistingNames();
+  var h = '<h3 class="ri-h3" style="margin-top:6px">📥 Recettes proposées par tes clientes (' + n + ')</h3>'
+    + '<p style="color:#66735F;font-size:13px;margin:0 0 10px;max-width:760px">Tes clientes peuvent partager une recette qu\'elles ont enregistrée dans l\'appli foyer. Relis-la, complète-la si tu veux (parts, préparation), puis ajoute-la à la bibliothèque : elle apparaît chez toutes. Ou refuse-la.</p>';
+  RPROP.items.forEach(function (it, i) {
+    var r = it.rec, dup = !!ex[recNorm(r.name)];
+    h += '<div class="ri-card" style="border-color:#E9D5A4;background:#FFFCF3"><div style="font-size:12.5px;color:#7A5A12;font-weight:700;margin-bottom:6px">👩 ' + esc(r.by || it.who) + (r.by && it.who && it.who !== r.by ? ' (' + esc(it.who) + ')' : '') + (r.at ? ' · ' + new Date(r.at).toLocaleDateString('fr-FR') : '') + (dup ? ' · <span class="ri-flag">⚠️ une recette de ce nom existe déjà ?</span>' : '') + '</div>'
+      + '<div class="ri-head"><div class="ri-noph">' + esc(r.emoji || '🍽️') + '</div><div class="ri-main"><input type="text" class="ri-name" value="' + esc(r.name) + '" oninput="RPROP.items[' + i + '].rec.name=this.value">'
+      + '<div class="ri-meta">👥 <input type="number" min="0" max="40" value="' + (r.portions || '') + '" oninput="RPROP.items[' + i + '].rec.portions=parseInt(this.value,10)||0" placeholder="?"> parts · ' + r.ings.length + ' ingrédient' + (r.ings.length > 1 ? 's' : '') + '</div></div></div>'
+      + '<details class="ri-det" open><summary>Ingrédients et préparation</summary>';
+    r.ings.forEach(function (g, j) {
+      h += '<div class="ri-ing"><input type="text" class="q" value="' + esc(g.q) + '" oninput="RPROP.items[' + i + '].rec.ings[' + j + '].q=this.value" placeholder="quantité">'
+        + '<input type="text" class="n" value="' + esc(g.n) + '" oninput="RPROP.items[' + i + '].rec.ings[' + j + '].n=this.value">'
+        + '<select onchange="RPROP.items[' + i + '].rec.ings[' + j + '].c=this.value">' + RIMP_CATS.map(function (c) { return '<option value="' + c[0] + '"' + (g.c === c[0] ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select>'
+        + '<button title="Retirer" onclick="RPROP.items[' + i + '].rec.ings.splice(' + j + ',1);recPropRender()">✕</button></div>';
+    });
+    h += '<div class="ri-k">Préparation (facultatif, une étape par paragraphe)</div><textarea rows="4" oninput="RPROP.items[' + i + '].rec.stepsTxt=this.value">' + esc(r.stepsTxt || '') + '</textarea>'
+      + '<div class="ri-k">Petit mot affiché sur la recette</div><input type="text" style="width:100%;box-sizing:border-box;border:1.5px solid #E2DCC8;border-radius:8px;padding:8px;font:inherit;font-size:13px" value="' + esc(r.note != null ? r.note : (r.by ? 'Recette partagée par ' + r.by + '.' : '')) + '" oninput="RPROP.items[' + i + '].rec.note=this.value">'
+      + '</details><div class="ri-bar"><button class="ri-btn main" onclick="recPropApprove(' + i + ')">✅ Ajouter à la bibliothèque</button><button class="ri-btn" onclick="recPropRefuse(' + i + ')" style="color:#9B4A32;border-color:#E5C3B6">Refuser</button></div></div>';
+  });
+  host.innerHTML = h;
+}
+async function recPropDone(it) {
+  var db = initSyncFirebase();
+  await db.ref('clients/' + it.code + '/recettes_proposees/' + it.id).remove();
+  var left = (await db.ref('clients/' + it.code + '/recettes_proposees').once('value')).val();
+  if (!left || !Object.keys(left).length) await db.ref('clients/_registry/' + it.code + '/propRecettes').remove();
+}
+async function recPropApprove(i) {
+  var it = RPROP.items[i]; if (!it || RPROP.busy) return;
+  var db = initSyncFirebase(); if (!db) { showToast('Pas de connexion à la base : réessaie dans un instant'); return; }
+  var r = it.rec, ings = (r.ings || []).filter(function (g) { return g.n && String(g.n).trim(); });
+  if (!String(r.name || '').trim() || !ings.length) { showToast('Il faut un nom et au moins un ingrédient'); return; }
+  RPROP.busy = true;
+  try {
+    var steps = String(r.stepsTxt || '').split(/\n\s*\n/).map(function (s) { return s.replace(/\s+/g, ' ').trim(); }).filter(Boolean);
+    var obj = { name: String(r.name).trim(), emoji: r.emoji || '🍽️', cat: 'cn', portions: r.portions || 0, note: r.note != null ? String(r.note) : (r.by ? 'Recette partagée par ' + r.by + '.' : ''),
+      ings: ings.map(function (g) { return { q: g.q || '', n: String(g.n).trim(), c: g.c || 'epicerie' }; }), steps: steps, photo: '', added: new Date().toISOString(), from: it.code };
+    await db.ref(RIMP_FB + '/x' + Date.now().toString(36)).set(obj);
+    await recPropDone(it);
+    RPROP.items.splice(i, 1); recPropRender();
+    showToast('✅ « ' + obj.name + ' » ajoutée à la bibliothèque (visible chez toutes tes clientes)');
+    try { recImpLoadSent(); } catch (e) {}
+  } catch (e) { showToast('Ajout impossible pour le moment : réessaie'); }
+  RPROP.busy = false;
+}
+async function recPropRefuse(i) {
+  var it = RPROP.items[i]; if (!it || RPROP.busy) return;
+  if (!confirm('Refuser cette recette ? Elle disparaît de ta liste (la cliente la garde dans ses recettes mémorisées).')) return;
+  RPROP.busy = true;
+  try { await recPropDone(it); RPROP.items.splice(i, 1); recPropRender(); showToast('Recette refusée'); } catch (e) { showToast('Impossible pour le moment : réessaie'); }
+  RPROP.busy = false;
+}
+function renderRecImp() { recImpLoadQueued(); recImpRender(); recImpLoadSent(); try { recPropSync(); } catch (e) {} }
 
 </script>
 <script>
