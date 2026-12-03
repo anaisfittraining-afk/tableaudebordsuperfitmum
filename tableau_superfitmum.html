@@ -32866,6 +32866,29 @@ function coMailBrand(o) {
     }
     return null;
   }
+  // À qui correspond un code d'appli ? (carte « Appareils des applis ») : conaitre = Mon espace, foyer = co-NAÎTRE son foyer,
+  // mouvement = code de réservation de la fiche adhérente. Renvoie { nom, email } (vides si on ne retrouve personne).
+  window.dashSecWho = function(app, code) {
+    var nm = '', em = '';
+    try {
+      var ak = app === 'conaitre' ? 'epanouissement' : (app === 'foyer' ? 'menage' : '');
+      if (ak) {
+        var entry = (DASH_ACCESS_REGISTRY[ak] || {})[code] || {}, m = null;
+        try { m = dashAccessResolveClient(ak, code, entry); } catch (e0) {}
+        nm = entry.name || (m && m.name) || ''; em = entry.email || (m && m.email) || '';
+        if (!nm) { var ck = dashAccessCodeToClientKey(ak, code); if (ck) nm = String(ck).replace(/[_-]+/g, ' '); }
+        if (!nm || !em) {
+          // un même code peut aussi être connu de l'autre registre (même cliente) : on complète
+          var l = getAssoAdherents().concat(getFpClients()).filter(function(a) { return a && a.clientKey && dashAccessCodeToClientKey(ak, code) === a.clientKey; })[0];
+          if (l) { nm = nm || l.nom || ''; em = em || l.email || ''; }
+        }
+      } else {
+        var a = getAssoAdherents().concat(getFpClients()).filter(function(x) { return x && x.resaCode === code; })[0];
+        if (a) { nm = a.nom || ''; em = a.email || ''; }
+      }
+    } catch (e) {}
+    return { nom: nm, email: em };
+  };
   // Change le mot de passe propriétaire de l'appli foyer (« Je suis Anaïs ») : seule l'empreinte PBKDF2 est enregistrée
   // (Firebase epanouissement_global/foyer_owner), lue par l'appli au moment de la saisie. Jamais le mot de passe lui-même.
   function foyerOwnerPwdChange() {
@@ -37161,14 +37184,14 @@ function formPageEdit(fid) {
     h += '<div class="avcard"><h3>Créer un code pour une personne</h3><p class="avs">Pour une maman qui a payé autrement (virement, espèces…) ou que tu veux inviter : crée son code, puis envoie-le lui.</p><div class="avgrid">' + fld('avNmN', 'Prénom (et nom)', '', 'Marie Dupont') + fld('avNmE', 'Adresse mail', '', 'marie@mail.fr') + '</div><div class="avrow">' + btn('Créer son code', 'avNewCode()', 'main') + '</div><div id="avNmOut"></div></div>';
     // Appareils des applis
     var ap = sec.appareils || {}, lines = [];
-    Object.keys(SEC_APPS).forEach(function (a) { var cs = ap[a] || {}; Object.keys(cs).forEach(function (c) { lines.push({ app: a, code: c, devs: secDevs(cs[c]) }); }); });
+    Object.keys(SEC_APPS).forEach(function (a) { var cs = ap[a] || {}; Object.keys(cs).forEach(function (c) { lines.push({ app: a, code: c, devs: secDevs(cs[c]), who: (window.dashSecWho ? dashSecWho(a, c) : { nom: '', email: '' }) }); }); });
     lines.sort(function (x, y) { return y.devs.length - x.devs.length || x.code.localeCompare(y.code); });
-    var q = String(AV.secQ || '').toLowerCase(), shown = lines.filter(function (l) { return !q || (l.code + ' ' + SEC_APPS[l.app]).toLowerCase().indexOf(q) >= 0; });
+    var q = String(AV.secQ || '').toLowerCase(), shown = lines.filter(function (l) { return !q || (l.code + ' ' + SEC_APPS[l.app] + ' ' + (l.who ? l.who.nom + ' ' + l.who.email : '')).toLowerCase().indexOf(q) >= 0; });
     h += '<div class="avcard"><h3>Appareils des applis (co-NAÎTRE, foyer, en mouvement)</h3><p class="avs">Chaque lien personnel de cliente s’ouvre sur ' + (parseInt(cf.maxApps, 10) || 2) + ' appareils : les deux premiers qui l’ouvrent sont enregistrés. Si une cliente change de téléphone, clique sur « Libérer » : elle pourra reconnecter ses appareils. Ton ordinateur (celui du tableau de bord) n’est jamais compté.</p>'
-      + '<input type="text" id="avSecQ" placeholder="Chercher un code ou une appli…" value="' + esc(AV.secQ || '') + '" oninput="avSecSearch(this.value)" style="padding:9px;border:1.5px solid #E2DCC8;border-radius:8px;width:100%;max-width:340px;margin-bottom:10px">';
+      + '<input type="text" id="avSecQ" placeholder="Chercher un prénom, un e-mail, un code ou une appli…" value="' + esc(AV.secQ || '') + '" oninput="avSecSearch(this.value)" style="padding:9px;border:1.5px solid #E2DCC8;border-radius:8px;width:100%;max-width:340px;margin-bottom:10px">';
     if (!shown.length) h += '<p class="avs">Aucun appareil enregistré' + (q ? ' pour cette recherche' : ' pour l’instant (ils s’enregistrent quand une cliente ouvre son lien après la mise à jour)') + '.</p>';
-    else h += '<div style="overflow-x:auto"><table class="avtb"><thead><tr><th>Appli</th><th>Code de la cliente</th><th>Appareils</th><th></th></tr></thead><tbody>' + shown.slice(0, 200).map(function (l) {
-      return '<tr><td>' + esc(SEC_APPS[l.app]) + '</td><td><code>' + esc(l.code) + '</code></td><td>' + l.devs.length + '/' + (parseInt(cf.maxApps, 10) || 2) + '<div class="avs">' + l.devs.map(function (d) { return esc(uaTxt(d.ua)); }).join(' · ') + '</div></td><td>' + btn('Libérer', 'avFreeApp(\'' + l.app + '\',\'' + esc(l.code) + '\')', 'line') + '</td></tr>';
+    else h += '<div style="overflow-x:auto"><table class="avtb"><thead><tr><th>Cliente</th><th>Appli</th><th>Code</th><th>Appareils</th><th></th></tr></thead><tbody>' + shown.slice(0, 200).map(function (l) {
+      return '<tr><td>' + (l.who && l.who.nom ? '<b>' + esc(l.who.nom) + '</b>' + (l.who.email ? '<div class="avs">' + esc(l.who.email) + '</div>' : '') : '<span style="color:#B96A46">Inconnue</span>') + '</td><td>' + esc(SEC_APPS[l.app]) + '</td><td><code>' + esc(l.code) + '</code></td><td>' + l.devs.length + '/' + (parseInt(cf.maxApps, 10) || 2) + '<div class="avs">' + l.devs.map(function (d) { return esc(uaTxt(d.ua)); }).join(' · ') + '</div></td><td>' + btn('Libérer', 'avFreeApp(\'' + l.app + '\',\'' + esc(l.code) + '\')', 'line') + '</td></tr>';
     }).join('') + '</tbody></table></div>';
     h += '</div>';
     h += '<div class="avcard"><h3>Nombre d’appareils autorisés</h3><div class="avgrid">' + fld('avMaxC', 'Calendrier : appareils par code', parseInt(cf.maxCalendrier, 10) || 1, '1') + fld('avMaxA', 'Applis : appareils par cliente', parseInt(cf.maxApps, 10) || 2, '2') + '</div><div class="avrow">' + btn('Enregistrer', 'avSaveMax()', 'main') + '</div></div>';
