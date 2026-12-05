@@ -1540,6 +1540,8 @@ body.hub-on.hub-fab #dmFab { display: block; }
       </div>
       <button type="submit" id="syncGateSubmitBtn">Déverrouiller</button>
     </form>
+    <button type="button" id="dmLockBtn" onclick="dmLockOpen()" style="display:block;width:100%;margin-top:14px;padding:13px 14px;border:1.5px solid #CFE0C9;background:#F4F8F1;color:#2C4432;border-radius:12px;font:700 15px 'Karla',sans-serif;cursor:pointer">🧠 Décharge mentale rapide<br><span style="font-weight:500;font-size:12px;color:#66735F">dicter une idée sans mot de passe</span></button>
+    <div id="dmLockPending" style="display:none;margin-top:8px;font-size:12px;color:#66735F;text-align:center"></div>
   </div>
 </div>
 
@@ -22688,6 +22690,7 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
       keep[ASSO_ADHERENTS_LAST_APPLIED_KEY] = localStorage.getItem(ASSO_ADHERENTS_LAST_APPLIED_KEY);
       var keepBilData = localStorage.getItem('sfm2_bilan_data'), keepBilTomb = localStorage.getItem(BILAN_TOMB_KEY);
       var keepAssoDocs = localStorage.getItem('sfm_asso_saved_docs_v1');
+      var keepDechInbox = localStorage.getItem('sfm_decharge_inbox_v1');   // notes dictées sans mot de passe : jamais perdues par la copie du cloud
       // Réglages d'accès / équipe et marqueurs propres à CET appareil : jamais écrasés ni effacés par la copie du cloud
       // (sinon la protection disparaissait juste après le mot de passe, le temps que le cloud la ramène).
       var ACC_KEEP = ['sfm_acces_v1','sfm_acces_cloud_t','sfm_acces_device_v1','sfm_acces_reset_v2','sfm_acces_rescue_v2','sfm_coach_device','sfm_dev_id'];
@@ -22713,6 +22716,7 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
       } catch (e) {}
       // Les documents d'association enregistrés sur CET ordinateur ne sont jamais perdus non plus : fusion avec ceux du cloud.
       try { if (keepAssoDocs != null) localStorage.setItem('sfm_asso_saved_docs_v1', assoDocsUnion(keepAssoDocs, snap.localStorage['sfm_asso_saved_docs_v1'])); } catch (e) {}
+      try { if (keepDechInbox != null) localStorage.setItem('sfm_decharge_inbox_v1', keepDechInbox); } catch (e) {}
     }
     if (snap.globals) {
       var syncNewer = function(a, b) { var ta = a && a.generatedAt ? Date.parse(a.generatedAt) : 0, tb = b && b.generatedAt ? Date.parse(b.generatedAt) : 0; return (ta || 0) > (tb || 0); };
@@ -34227,6 +34231,7 @@ function coMailBrand(o) {
     if (!restored) sfmResumeSave();
   }
   function syncFinishBootAndInit() {
+    window.__sfmBootDone = true;   // le tableau est déverrouillé et à jour : on peut ranger les notes prises sans mot de passe
     bootLoadingHide();
     try { window.accCloudNow && window.accCloudNow(); } catch (e) {}   // relit tout de suite les réglages d'équipe : l'écran de choix du profil apparaît sans attendre
     initDashboardAccessControl();
@@ -41853,6 +41858,19 @@ getH().then(function(h){CUR=h;});
     if (fromQuick) closeQuickPanel();
     renderZones(); updateCount();
   };
+  // 📥 Notes prises sur l'écran du mot de passe (sans le déverrouiller) : une fois le tableau déverrouillé, on les range ici.
+  function foldInbox() {
+    var raw = null; try { raw = localStorage.getItem('sfm_decharge_inbox_v1'); } catch (e) { return; }
+    if (!raw) return;
+    var list = []; try { list = JSON.parse(raw) || []; } catch (e) { list = []; }
+    if (!Array.isArray(list) || !list.length) { try { localStorage.removeItem('sfm_decharge_inbox_v1'); } catch (e) {} return; }
+    var d = load(), have = {}, n = 0; d.items.forEach(function (x) { if (x && x.id) have[x.id] = 1; });
+    list.forEach(function (x) { if (x && x.text && !have[x.id]) { d.items.push({ id: x.id || newId(), zone: zoneOf(x.zone).id, text: String(x.text), ts: x.ts || Date.now() }); n++; } });
+    try { localStorage.setItem(KEY, JSON.stringify(d)); localStorage.removeItem('sfm_decharge_inbox_v1'); } catch (e) { return; }
+    try { updateCount(); if (state === 'decharge') renderZones(); } catch (e) {}
+    if (n) toast('🧠 ' + n + (n > 1 ? ' notes prises sans mot de passe sont rangées' : ' note prise sans mot de passe est rangée') + ' dans « Déposer »…');
+  }
+  window.dmInboxFold = foldInbox;
   function updateCount() {
     var n = load().items.length, e = $('dmCount'); if (e) e.textContent = n + (n > 1 ? ' notes rangées' : ' note rangée');
   }
@@ -42050,7 +42068,7 @@ getH().then(function(h){CUR=h;});
     closePop(); stopDict(); closeQuickPanel();
     document.body.classList.remove('hub-on', 'hub-pane', 'hub-fab'); state = null;
   }
-  function tick() { var o = isOwner(); if (o !== owner) { owner = o; if (o) activate(); else deactivate(); } }
+  function tick() { var o = isOwner(); if (o !== owner) { owner = o; if (o) activate(); else deactivate(); } if (owner && window.__sfmBootDone) foldInbox(); }
   tick(); setInterval(tick, 700);
 })();
 </script>
@@ -43440,6 +43458,70 @@ body.orga-open { overflow: hidden; }
     if (!window.confirm('Supprimer « ' + (x.occasion || 'Sans titre') + ' » de l\'historique ? Cette action est définitive.')) return;
     d.hist = d.hist.filter(function (h) { return h.id !== id; }); save(d); render();
   };
+})();
+</script>
+<script id="dm-lock-script">
+(function () {
+  var INBOX = 'sfm_decharge_inbox_v1', ZONES = [['securiser', '1. Sécuriser'], ['concretiser', '2. Concrétiser'], ['murir', '3. Faire mûrir'], ['deposer', '4. Déposer']], zone = 'deposer', rec = null, on = false, before = '';
+  function $(id) { return document.getElementById(id); }
+  function readInbox() { try { var a = JSON.parse(localStorage.getItem(INBOX) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function pending() {
+    var n = readInbox().length, e = $('dmLockPending'), p = $('dmLockN');
+    var txt = n ? (n + (n > 1 ? ' notes en attente' : ' note en attente') + ' · elles seront rangées dans ta Décharge mentale quand tu déverrouilles') : '';
+    if (e) { e.textContent = txt; e.style.display = n ? 'block' : 'none'; }
+    if (p) p.textContent = txt;
+  }
+  function css() {
+    if ($('dmLockCss')) return; var s = document.createElement('style'); s.id = 'dmLockCss';
+    s.textContent = '#dmLockPanel{position:fixed;inset:0;z-index:100000;background:#F7F1E6;overflow-y:auto;-webkit-overflow-scrolling:touch;font-family:Karla,sans-serif;color:#26312A;display:none}#dmLockPanel.open{display:block}'
+      + '#dmLockPanel .w{max-width:560px;margin:0 auto;padding:22px 16px 40px}#dmLockPanel h2{font-family:Fraunces,Georgia,serif;font-size:24px;color:#2C4432;margin:0 0 6px}'
+      + '#dmLockPanel p{font-size:13.5px;line-height:1.5;color:#66735F;margin:0 0 12px}#dmLockPanel textarea{width:100%;box-sizing:border-box;min-height:200px;border:2px solid #D9D2BC;border-radius:14px;padding:14px;font:17px/1.55 Karla,sans-serif;resize:vertical;background:#fff;color:#26312A}'
+      + '#dmLockPanel .ch{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}#dmLockPanel .ch button{border:1.5px solid #CFE0C9;background:#fff;color:#3F5D46;border-radius:99px;padding:8px 12px;font:700 13px Karla,sans-serif;cursor:pointer}#dmLockPanel .ch button.on{background:#3F5D46;color:#fff;border-color:#3F5D46}'
+      + '#dmLockPanel .row{display:flex;gap:10px;margin-top:6px}#dmLockPanel .row button{flex:1;padding:16px 10px;border-radius:14px;border:none;font:800 16px Karla,sans-serif;cursor:pointer}#dmLockMic{background:#E7EEE1;color:#2C4432}#dmLockMic.rec{background:#C0392B;color:#fff}#dmLockSave{background:#3F5D46;color:#fff}'
+      + '#dmLockPanel .back{background:none;border:none;color:#3F5D46;font:700 14px Karla,sans-serif;cursor:pointer;padding:6px 0;margin-bottom:8px}#dmLockMsg{min-height:22px;margin-top:12px;font-weight:700;color:#2C6B3F;font-size:14px}#dmLockN{font-size:12.5px;color:#66735F;margin-top:6px}';
+    document.head.appendChild(s);
+  }
+  function chips() { var c = $('dmLockCh'); if (!c) return; c.innerHTML = ZONES.map(function (z) { return '<button type="button" class="' + (zone === z[0] ? 'on' : '') + '" onclick="dmLockZone(\'' + z[0] + '\')">' + z[1] + '</button>'; }).join(''); }
+  function punct(t) {
+    return t.replace(/\s*\bnouvelle id[ée]e\b\s*/gi, '\n\n').replace(/\s*\bà la ligne\b\s*/gi, '\n').replace(/\s*\bpoint d'interrogation\b/gi, ' ?').replace(/\s*\bpoint d'exclamation\b/gi, ' !').replace(/\s*\bvirgule\b/gi, ',').replace(/\s*\bpoint\b/gi, '.');
+  }
+  function micUi() { var b = $('dmLockMic'); if (!b) return; b.classList.toggle('rec', on); b.textContent = on ? '⏹ Arrêter' : '🎙️ Dicter'; }
+  function stopDict() { on = false; try { if (rec) { rec.onend = null; rec.stop(); } } catch (e) {} rec = null; micUi(); }
+  function startDict() {
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition, ta = $('dmLockTa'); if (!ta) return;
+    if (!SR) { msg('La dictée du navigateur n\'est pas disponible ici : utilise le micro du clavier de ton téléphone.', true); return; }
+    stopDict(); on = true; before = ta.value ? ta.value.replace(/\s+$/, '') + ' ' : ''; rec = new SR(); rec.lang = 'fr-FR'; rec.continuous = true; rec.interimResults = true;
+    rec.onresult = function (e) { var f = '', i; for (i = 0; i < e.results.length; i++) f += e.results[i][0].transcript; ta.value = before + punct(f); };
+    rec.onend = function () { if (!on) return; before = ta.value.replace(/\s+$/, '') + ' '; try { rec.start(); } catch (e) {} };
+    rec.onerror = function (e) { if (e && (e.error === 'not-allowed' || e.error === 'service-not-allowed')) { stopDict(); msg('Le micro est refusé : autorise-le dans les réglages du navigateur, ou utilise le micro du clavier.', true); } };
+    try { rec.start(); } catch (e) {} micUi();
+  }
+  function msg(t, bad) { var m = $('dmLockMsg'); if (m) { m.textContent = t; m.style.color = bad ? '#B0392B' : '#2C6B3F'; } }
+  function build() {
+    css(); var p = $('dmLockPanel'); if (p) return p;
+    p = document.createElement('div'); p.id = 'dmLockPanel'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Décharge mentale rapide');
+    p.innerHTML = '<div class="w"><button type="button" class="back" onclick="dmLockClose()">← Retour</button><h2>🧠 Décharge mentale rapide</h2>'
+      + '<p>Dicte ou écris ce qui tourne dans ta tête. Rien du tableau de bord n\'est affiché ici : ta note est gardée sur cet appareil et rangée dans ta Décharge mentale dès que tu déverrouilles.</p>'
+      + '<textarea id="dmLockTa" placeholder="Parle ou écris… (dis « nouvelle idée » entre deux pensées)" aria-label="Ce qui tourne dans ma tête"></textarea>'
+      + '<div class="ch" id="dmLockCh" role="group" aria-label="Où ranger cette note"></div>'
+      + '<div class="row"><button type="button" id="dmLockMic" onclick="dmLockMic()">🎙️ Dicter</button><button type="button" id="dmLockSave" onclick="dmLockSave()">✔ Enregistrer</button></div>'
+      + '<div id="dmLockMsg" role="status"></div><div id="dmLockN"></div></div>';
+    document.body.appendChild(p); return p;
+  }
+  window.dmLockOpen = function () { var p = build(); zone = 'deposer'; chips(); p.classList.add('open'); msg(''); pending(); var ta = $('dmLockTa'); if (ta) ta.focus(); startDict(); };
+  window.dmLockClose = function () { stopDict(); var p = $('dmLockPanel'); if (p) p.classList.remove('open'); pending(); };
+  window.dmLockZone = function (z) { zone = z; chips(); };
+  window.dmLockMic = function () { if (on) stopDict(); else startDict(); };
+  window.dmLockSave = function () {
+    var ta = $('dmLockTa'); if (!ta) return; stopDict();
+    var raw = (ta.value || '').trim(); if (!raw) { msg('Rien à enregistrer pour l\'instant.', true); return; }
+    var parts = raw.split(/\n\s*\n/).map(function (x) { return x.replace(/^[\s,.;:]+/, '').trim(); }).filter(Boolean), list = readInbox(), now = Date.now();
+    parts.forEach(function (t, i) { list.push({ id: 'd' + now.toString(36) + i + Math.random().toString(36).slice(2, 6), zone: zone, text: t, ts: now + i }); });
+    try { localStorage.setItem(INBOX, JSON.stringify(list)); } catch (e) { msg('⚠️ Enregistrement impossible sur cet appareil.', true); return; }
+    ta.value = ''; zone = 'deposer'; chips(); msg('✓ Noté (' + parts.length + (parts.length > 1 ? ' notes' : ' note') + '). Tu peux en dicter une autre.'); pending();
+  };
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var p = $('dmLockPanel'); if (p && p.classList.contains('open')) window.dmLockClose(); } });
+  document.addEventListener('DOMContentLoaded', pending); setTimeout(pending, 400); setInterval(pending, 3000);
 })();
 </script>
 </body>
