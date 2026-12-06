@@ -41955,6 +41955,17 @@ getH().then(function(h){CUR=h;});
       h += '<div class="dm-pt">Mes tâches du jour (page Aujourd’hui)</div><button type="button" role="menuitem" onclick="dmSendDay(\'' + id + '\',0)">✅ Aujourd’hui</button><button type="button" role="menuitem" onclick="dmSendDay(\'' + id + '\',1)">✅ Demain</button>';
       h += '<div class="dm-pt">Ou dans une liste</div><button type="button" role="menuitem" onclick="dmSend(\'' + id + '\',\'perso\')">🏡 Tâches perso (onglet Perso)</button>';
       POLES.forEach(function (p) { h += '<button type="button" role="menuitem" onclick="dmSend(\'' + id + '\',\'pro\',\'' + p + '\')">🏢 Mes priorités pro · ' + p + '</button>'; });
+      /* 🎁 idée cadeau → liste de l'onglet « Cadeaux enfants » (Finances perso) */
+      try {
+        var gm = window.cadMeta && window.cadMeta();
+        if (gm) {
+          h += '<div class="dm-pt">🎁 Idée cadeau (Finances perso › Cadeaux enfants)</div>';
+          if (gm.lists.length > 1) {
+            h += '<div style="padding:2px 10px 6px"><select id="dmGiftList" aria-label="Dans quelle liste ?" style="width:100%;padding:7px;border:1.5px solid #E2DCC8;border-radius:8px;font-size:13px">' + gm.lists.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === gm.sel ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></div>';
+          }
+          gm.kids.forEach(function (k, ki) { h += '<button type="button" role="menuitem" onclick="dmSendGift(\'' + id + '\',' + ki + ')">🎁 Pour ' + esc(k) + '</button>'; });
+        }
+      } catch (e) {}
       h += '<div class="dm-pt">Envoyer dans Mon Histoire (Perso)</div>';
       [['idee', '💡 Idée'], ['souvenir', '🧠 Souvenir'], ['phrase', '✨ Phrase'], ['question', '❓ Question']].forEach(function (t) { h += '<button type="button" role="menuitem" onclick="dmSendHist(\'' + id + '\',\'' + t[0] + '\')">📖 Mes idées · ' + t[1] + '</button>'; });
     }
@@ -42010,6 +42021,13 @@ getH().then(function(h){CUR=h;});
   // ── Envoyer une note dans « Mon Histoire » (Perso) > Ma matière > Mes idées ──
   function histRefresh() { try { var r = document.getElementById('histRoot'); if (r && r.innerHTML && typeof histRender === 'function') histRender(); } catch (e) {} }
   function histReload() { try { if (typeof histFlush === 'function') histFlush(); histLoad(); } catch (e) {} }
+  window.dmSendGift = function (id, kid) {
+    var sel = $('dmGiftList'), lid = sel ? sel.value : null;
+    closePop(); var d = load(), i = find(d, id); if (i < 0 || !window.cadAddIdea) return;
+    var ref = window.cadAddIdea(d.items[i].text, kid, lid); if (!ref) return;
+    /* comme pour les autres envois : la note reste dans la décharge mentale, seule la copie peut être annulée */
+    toast('🎁 Ajouté pour ' + ref.kidName + ' dans « ' + ref.listName + ' » (la note reste dans ta décharge)', 'Annuler', function () { window.cadRemoveIdea(ref); });
+  };
   window.dmSendHist = function (id, type) {
     closePop(); var d = load(), i = find(d, id); if (i < 0) return;
     if (typeof histLoad !== 'function' || typeof histSaveNow !== 'function' || typeof histMat !== 'function') { toast('Mon Histoire n’est pas disponible pour le moment : recharge la page.'); return; }
@@ -43360,6 +43378,17 @@ body.orga-open { overflow: hidden; }
 #cadRoot .cad-hist-det div.l{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed #EFEBDD;padding:2px 0}
 #cadRoot .cad-empty{color:#8C9686;font-size:13.5px;padding:10px 2px}
 </style>
+<style id="cad-tabs-css">
+#cadRoot .cad-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
+#cadRoot .cad-tab{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:8px 14px;border:1.5px solid #E2DCC8;border-radius:12px;background:#fff;color:#3E4A3A;cursor:pointer;font-family:inherit;text-align:left;max-width:100%}
+#cadRoot .cad-tab b{font-size:14px;max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cadRoot .cad-tab span{font-size:11.5px;color:#66735F;font-variant-numeric:tabular-nums}
+#cadRoot .cad-tab.on{background:#3F5D46;border-color:#3F5D46;color:#fff}
+#cadRoot .cad-tab.on span{color:#DCE9D6}
+#cadRoot .cad-new{padding:10px 14px;border:1.5px dashed #9DBA97;border-radius:12px;background:#F4F8F1;color:#2C4432;font-weight:800;font-size:13.5px;cursor:pointer;font-family:inherit}
+#cadRoot .cad-row.idea .cad-n{background:#FFF8E8;border-color:#EAD9A6}
+#cadRoot .cad-allsum{font-size:12.5px;color:#66735F;margin:-6px 0 12px}
+</style>
 <script>
 (function () {
   var KEY = 'sfm_cadeaux_enfants_v1', DEF_KIDS = ['Léane', 'Tom', 'Loélie'], OPEN = {};
@@ -43367,43 +43396,60 @@ body.orga-open { overflow: hidden; }
   function uid() { return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   function num(v) { var n = parseFloat(String(v == null ? '' : v).replace(/\s/g, '').replace(',', '.')); return isFinite(n) && n > 0 ? n : 0; }
   function fmt(n) { return (Math.round(n * 100) / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; }
+  function newList(name) { return { id: uid(), occasion: name || '', lists: [[], [], []] }; }
   function load() {
     var d = null; try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
     if (!d || typeof d !== 'object') d = {};
     if (!Array.isArray(d.kids) || d.kids.length !== 3) d.kids = DEF_KIDS.slice();
-    if (!d.cur || typeof d.cur !== 'object') d.cur = { occasion: '' };
-    if (!Array.isArray(d.cur.lists)) d.cur.lists = [[], [], []];
-    for (var i = 0; i < 3; i++) if (!Array.isArray(d.cur.lists[i])) d.cur.lists[i] = [];
+    if (!Array.isArray(d.lists)) {           // ancienne version : une seule liste « en cours » → première liste
+      var c = d.cur && typeof d.cur === 'object' ? d.cur : {};
+      d.lists = [{ id: uid(), occasion: c.occasion || '', lists: Array.isArray(c.lists) ? c.lists : [[], [], []] }];
+    }
+    delete d.cur;
+    if (!d.lists.length) d.lists.push(newList(''));
+    d.lists.forEach(function (L) { if (!L.id) L.id = uid(); if (!Array.isArray(L.lists)) L.lists = [[], [], []]; for (var i = 0; i < 3; i++) if (!Array.isArray(L.lists[i])) L.lists[i] = []; });
     if (!Array.isArray(d.hist)) d.hist = [];
+    if (!d.sel || !d.lists.some(function (L) { return L.id === d.sel; })) d.sel = d.lists[0].id;
     return d;
   }
   function save(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { alert('Enregistrement impossible sur cet appareil.'); } }
+  function cur(d) { return d.lists.filter(function (L) { return L.id === d.sel; })[0] || d.lists[0]; }
   function tot(l, onlyDone) { return (l || []).reduce(function (t, x) { return t + ((!onlyDone || x.done) ? num(x.amount) : 0); }, 0); }
-  function find(d, ci, id) { return (d.cur.lists[ci] || []).filter(function (x) { return x.id === id; })[0]; }
+  function listTot(L) { return tot(L.lists[0]) + tot(L.lists[1]) + tot(L.lists[2]); }
+  function nItems(L) { return L.lists[0].length + L.lists[1].length + L.lists[2].length; }
+  function find(d, ci, id) { return (cur(d).lists[ci] || []).filter(function (x) { return x.id === id; })[0]; }
   function frDate(iso) { try { return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return ''; } }
   function upd() {
-    var d = load(), g = 0, gd = 0;
+    var d = load(), L = cur(d), g = 0, gd = 0;
     for (var i = 0; i < 3; i++) {
-      var t = tot(d.cur.lists[i]), b = tot(d.cur.lists[i], true); g += t; gd += b;
+      var t = tot(L.lists[i]), b = tot(L.lists[i], true); g += t; gd += b;
       var a = document.getElementById('cadTot' + i), s = document.getElementById('cadSub' + i);
       if (a) a.textContent = fmt(t); if (s) s.textContent = b > 0 ? 'dont déjà acheté : ' + fmt(b) : '';
     }
     var G = document.getElementById('cadGlobal'), GS = document.getElementById('cadGlobalSub');
     if (G) G.textContent = fmt(g); if (GS) GS.textContent = gd > 0 ? 'dont déjà acheté : ' + fmt(gd) + ' · reste à acheter : ' + fmt(Math.max(0, g - gd)) : '';
+    d.lists.forEach(function (x) { var s2 = document.getElementById('cadTabSub_' + x.id); if (s2) s2.textContent = nItems(x) + (nItems(x) > 1 ? ' idées' : ' idée') + ' · ' + fmt(listTot(x)); });
+    var all = document.getElementById('cadAll'); if (all) all.textContent = d.lists.length > 1 ? 'Toutes les listes en cours : ' + fmt(d.lists.reduce(function (t, x) { return t + listTot(x); }, 0)) : '';
   }
   function render() {
     var root = document.getElementById('cadRoot'); if (!root) return;
-    var d = load(), out = '';
-    out += '<div class="cad-top"><input class="cad-occ" id="cadOcc" placeholder="Nom de l\'occasion (ex. : Noël 2026, Anniversaire de Tom…)" value="' + E(d.cur.occasion) + '" oninput="cadOcc(this.value)">'
-      + '<button class="cad-btn" onclick="cadArchive()">📥 Terminer et archiver</button></div>';
-    out += '<div class="cad-global"><span>Total global</span><b id="cadGlobal">0,00 €</b><span id="cadGlobalSub" style="font-size:12.5px;color:#66735F"></span></div>';
+    var d = load(), L = cur(d), out = '';
+    out += '<div class="cad-tabs" role="tablist" aria-label="Mes listes de cadeaux">';
+    d.lists.forEach(function (x) {
+      out += '<button type="button" role="tab" aria-selected="' + (x.id === d.sel) + '" class="cad-tab' + (x.id === d.sel ? ' on' : '') + '" onclick="cadSel(\'' + x.id + '\')"><b id="cadTabName_' + x.id + '">' + E(x.occasion || 'Liste sans nom') + '</b><span id="cadTabSub_' + x.id + '"></span></button>';
+    });
+    out += '<button type="button" class="cad-new" onclick="cadNewList()">➕ Nouvelle liste</button></div>';
+    out += '<div class="cad-allsum" id="cadAll"></div>';
+    out += '<div class="cad-top"><input class="cad-occ" id="cadOcc" placeholder="Nom de la liste (ex. : Noël 2026, Anniversaire de Tom…)" value="' + E(L.occasion) + '" oninput="cadOcc(this.value)">'
+      + '<button class="cad-btn" onclick="cadArchive()">📥 Terminer et archiver</button>'
+      + (d.lists.length > 1 || nItems(L) ? '<button class="cad-btn red" onclick="cadDropList()" title="Supprimer cette liste">🗑</button>' : '') + '</div>';
+    out += '<div class="cad-global"><span>Total de cette liste</span><b id="cadGlobal">0,00 €</b><span id="cadGlobalSub" style="font-size:12.5px;color:#66735F"></span></div>';
     out += '<div class="cad-cols">';
     for (var i = 0; i < 3; i++) {
       out += '<div class="cad-col"><input class="cad-kid" value="' + E(d.kids[i]) + '" aria-label="Prénom de l\'enfant" onchange="cadKid(' + i + ',this.value)">';
       out += '<div class="cad-head"><span>Cadeau</span><span>Montant</span><span title="Déjà acheté">✓</span><span></span></div>';
-      var l = d.cur.lists[i];
-      l.forEach(function (x, idx) {
-        out += '<div class="cad-row' + (x.done ? ' done' : '') + '"><input class="cad-n" placeholder="Nom du cadeau" value="' + E(x.name) + '" oninput="cadField(' + i + ',\'' + x.id + '\',\'name\',this.value)">'
+      L.lists[i].forEach(function (x, idx) {
+        out += '<div class="cad-row' + (x.done ? ' done' : '') + (x.amount === '' || x.amount == null ? ' idea' : '') + '"><input class="cad-n" placeholder="Nom du cadeau" value="' + E(x.name) + '" oninput="cadField(' + i + ',\'' + x.id + '\',\'name\',this.value)">'
           + '<input class="cad-m" inputmode="decimal" placeholder="0" value="' + E(x.amount) + '" oninput="cadField(' + i + ',\'' + x.id + '\',\'amount\',this.value)">'
           + '<input type="checkbox" title="Déjà acheté"' + (x.done ? ' checked' : '') + ' onchange="cadDone(' + i + ',\'' + x.id + '\',this.checked)">'
           + '<button class="cad-x" title="Supprimer cette ligne" onclick="cadDel(' + i + ',\'' + x.id + '\')">✕</button></div>';
@@ -43414,14 +43460,14 @@ body.orga-open { overflow: hidden; }
     out += '</div>';
     out += '<h3 class="cad-h">🕘 Historique</h3>';
     var h = d.hist.slice().sort(function (a, b) { return (b.date || '') < (a.date || '') ? -1 : 1; });
-    if (!h.length) out += '<div class="cad-empty">Aucune occasion archivée pour l\'instant. Quand c\'est terminé, clique sur « Terminer et archiver » : tu la retrouveras ici.</div>';
+    if (!h.length) out += '<div class="cad-empty">Aucune liste archivée pour l\'instant. Quand c\'est terminé, clique sur « Terminer et archiver » : tu la retrouveras ici.</div>';
     h.forEach(function (x) {
       var ts = [0, 1, 2].map(function (i) { return tot(x.lists[i]); }), g = ts[0] + ts[1] + ts[2], op = !!OPEN[x.id];
       out += '<div class="cad-hist"><div class="cad-hist-top"><span class="cad-hist-t">' + E(x.occasion || 'Sans titre') + '</span><span class="cad-hist-d">' + E(frDate(x.date)) + ' · <b style="color:#2C4432;font-size:14px">' + fmt(g) + '</b></span></div>';
       out += '<div class="cad-hist-kids">' + [0, 1, 2].map(function (i) { return E(x.kids[i]) + ' : <b>' + fmt(ts[i]) + '</b>'; }).join(' · ') + '</div>';
       if (op) {
         out += '<div class="cad-hist-det">' + [0, 1, 2].map(function (i) {
-          return '<div><b>' + E(x.kids[i]) + '</b>' + (x.lists[i].length ? x.lists[i].map(function (it) { return '<div class="l"><span>' + E(it.name || '—') + '</span><span>' + fmt(num(it.amount)) + '</span></div>'; }).join('') : '<div class="cad-empty" style="padding:2px 0">Aucun cadeau</div>') + '</div>';
+          return '<div><b>' + E(x.kids[i]) + '</b>' + (x.lists[i].length ? x.lists[i].map(function (it) { return '<div class="l"><span>' + E(it.name || '—') + '</span><span>' + fmt(num(it.amount)) + '</span></div>'; }).join('') : '<div class="cad-empty" style="padding:2px 0">—</div>') + '</div>';
         }).join('') + '</div>';
       }
       out += '<div style="display:flex;flex-wrap:wrap;gap:8px"><button class="cad-btn ghost" onclick="cadToggle(\'' + x.id + '\')">' + (op ? '▲ Masquer le détail' : '🔍 Voir le détail') + '</button><button class="cad-btn ghost" onclick="cadReuse(\'' + x.id + '\')">♻️ Réutiliser comme base</button><button class="cad-btn red" onclick="cadDelHist(\'' + x.id + '\')">🗑 Supprimer</button></div></div>';
@@ -43429,34 +43475,66 @@ body.orga-open { overflow: hidden; }
     root.innerHTML = out; upd();
   }
   window.cadRender = render;
-  window.cadOcc = function (v) { var d = load(); d.cur.occasion = v; save(d); };
+  window.cadSel = function (id) { var d = load(); d.sel = id; save(d); render(); };
+  window.cadNewList = function () {
+    var d = load(), L = newList(''); d.lists.push(L); d.sel = L.id; save(d); render();
+    var o = document.getElementById('cadOcc'); if (o) o.focus();
+  };
+  window.cadOcc = function (v) {
+    var d = load(); cur(d).occasion = v; save(d);
+    var t = document.getElementById('cadTabName_' + d.sel); if (t) t.textContent = v.trim() || 'Liste sans nom';
+  };
   window.cadKid = function (i, v) { var d = load(); d.kids[i] = String(v || '').trim() || DEF_KIDS[i]; save(d); render(); };
-  window.cadAdd = function (i) { var d = load(); d.cur.lists[i].push({ id: uid(), name: '', amount: '', done: false }); save(d); render(); var rows = document.querySelectorAll('#cadRoot .cad-col:nth-child(' + (i + 1) + ') .cad-n'); if (rows.length) rows[rows.length - 1].focus(); };
+  window.cadAdd = function (i) { var d = load(); cur(d).lists[i].push({ id: uid(), name: '', amount: '', done: false }); save(d); render(); var rows = document.querySelectorAll('#cadRoot .cad-col:nth-child(' + (i + 1) + ') .cad-n'); if (rows.length) rows[rows.length - 1].focus(); };
   window.cadField = function (i, id, f, v) { var d = load(), x = find(d, i, id); if (!x) return; x[f] = v; save(d); upd(); };
   window.cadDone = function (i, id, c) { var d = load(), x = find(d, i, id); if (!x) return; x.done = !!c; save(d); render(); };
-  window.cadDel = function (i, id) { var d = load(); d.cur.lists[i] = d.cur.lists[i].filter(function (x) { return x.id !== id; }); save(d); render(); };
+  window.cadDel = function (i, id) { var d = load(), L = cur(d); L.lists[i] = L.lists[i].filter(function (x) { return x.id !== id; }); save(d); render(); };
   window.cadToggle = function (id) { OPEN[id] = !OPEN[id]; render(); };
+  function removeCurrent(d) {
+    d.lists = d.lists.filter(function (x) { return x.id !== d.sel; });
+    if (!d.lists.length) d.lists.push(newList(''));
+    d.sel = d.lists[0].id;
+  }
   window.cadArchive = function () {
-    var d = load(); if (![0, 1, 2].some(function (i) { return d.cur.lists[i].length; })) { alert('La liste est vide : rien à archiver.'); return; }
-    var nm = String(d.cur.occasion || '').trim();
-    if (!nm) { alert('Donne d\'abord un nom à cette occasion (ex. : Noël 2026), pour la retrouver dans l\'historique.'); var o = document.getElementById('cadOcc'); if (o) o.focus(); return; }
-    if (!window.confirm('Archiver « ' + nm + ' » dans l\'historique et repartir d\'une liste vide ?')) return;
-    var snap = { id: uid(), occasion: nm, date: new Date().toISOString(), kids: d.kids.slice(), lists: JSON.parse(JSON.stringify(d.cur.lists)) };
-    d.hist.push(snap); d.cur = { occasion: '', lists: [[], [], []] }; save(d); render();
+    var d = load(), L = cur(d); if (!nItems(L)) { alert('Cette liste est vide : rien à archiver.'); return; }
+    var nm = String(L.occasion || '').trim();
+    if (!nm) { alert('Donne d\'abord un nom à cette liste (ex. : Noël 2026), pour la retrouver dans l\'historique.'); var o = document.getElementById('cadOcc'); if (o) o.focus(); return; }
+    if (!window.confirm('Archiver « ' + nm + ' » dans l\'historique ? Tes autres listes restent en cours.')) return;
+    d.hist.push({ id: uid(), occasion: nm, date: new Date().toISOString(), kids: d.kids.slice(), lists: JSON.parse(JSON.stringify(L.lists)) });
+    removeCurrent(d); save(d); render();
     try { showToast('📥 « ' + nm + ' » archivée dans l\'historique'); } catch (e) {}
+  };
+  window.cadDropList = function () {
+    var d = load(), L = cur(d), nm = String(L.occasion || '').trim() || 'cette liste';
+    if (nItems(L) && !window.confirm('Supprimer « ' + nm + ' » et ses ' + nItems(L) + ' idées ? Cette action est définitive (pour la garder, utilise plutôt « Terminer et archiver »).')) return;
+    removeCurrent(d); save(d); render();
   };
   window.cadReuse = function (id) {
     var d = load(), x = d.hist.filter(function (h) { return h.id === id; })[0]; if (!x) return;
-    if ([0, 1, 2].some(function (i) { return d.cur.lists[i].length; }) && !window.confirm('Remplacer la liste en cours par celle de « ' + (x.occasion || 'Sans titre') + ' » ?')) return;
-    d.kids = x.kids.slice();
-    d.cur = { occasion: '', lists: x.lists.map(function (l) { return l.map(function (it) { return { id: uid(), name: it.name, amount: it.amount, done: false }; }); }) };
-    save(d); render(); window.scrollTo(0, 0);
-    try { showToast('♻️ Liste reprise : donne-lui un nom et ajuste les montants'); } catch (e) {}
+    var L = { id: uid(), occasion: '', lists: x.lists.map(function (l) { return l.map(function (it) { return { id: uid(), name: it.name, amount: it.amount, done: false }; }); }) };
+    d.kids = x.kids.slice(); d.lists.push(L); d.sel = L.id; save(d); render(); window.scrollTo(0, 0);
+    var o = document.getElementById('cadOcc'); if (o) o.focus();
+    try { showToast('♻️ Nouvelle liste créée à partir de « ' + (x.occasion || 'Sans titre') + ' » : donne-lui un nom et ajuste les montants'); } catch (e) {}
   };
   window.cadDelHist = function (id) {
     var d = load(), x = d.hist.filter(function (h) { return h.id === id; })[0]; if (!x) return;
     if (!window.confirm('Supprimer « ' + (x.occasion || 'Sans titre') + ' » de l\'historique ? Cette action est définitive.')) return;
     d.hist = d.hist.filter(function (h) { return h.id !== id; }); save(d); render();
+  };
+  // ── Pont avec la Décharge mentale : envoyer une idée dans une liste ──
+  window.cadMeta = function () { var d = load(); return { kids: d.kids.slice(), sel: d.sel, lists: d.lists.map(function (x) { return { id: x.id, name: x.occasion || 'Liste sans nom' }; }) }; };
+  window.cadAddIdea = function (text, kid, listId) {
+    var d = load(), L = d.lists.filter(function (x) { return x.id === listId; })[0] || cur(d), t = String(text || '').trim();
+    if (!t || !(kid >= 0 && kid < 3)) return null;
+    var it = { id: uid(), name: t, amount: '', done: false };
+    L.lists[kid].push(it); save(d);
+    var v = document.getElementById('subview-finances_cadeaux'); if (v && v.classList.contains('active')) render();
+    return { listId: L.id, kid: kid, id: it.id, listName: L.occasion || 'Liste sans nom', kidName: d.kids[kid] };
+  };
+  window.cadRemoveIdea = function (ref) {
+    if (!ref) return; var d = load(), L = d.lists.filter(function (x) { return x.id === ref.listId; })[0]; if (!L) return;
+    L.lists[ref.kid] = L.lists[ref.kid].filter(function (x) { return x.id !== ref.id; }); save(d);
+    var v = document.getElementById('subview-finances_cadeaux'); if (v && v.classList.contains('active')) render();
   };
 })();
 </script>
