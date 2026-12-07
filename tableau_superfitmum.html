@@ -1612,6 +1612,7 @@ body.hub-on.hub-fab #dmFab { display: block; }
   <div class="nav-tab" data-mode="perso" data-view="raccourcis_perso" onclick="showView('raccourcis_perso', this)"><span class="nav-tab-ic">🔗</span><span class="nav-tab-lb">Raccourcis</span></div>
   <div class="nav-tab" data-mode="perso" data-view="coffre_perso" onclick="showView('coffre_perso', this)"><span class="nav-tab-ic">🔐</span><span class="nav-tab-lb">Coffre-fort</span></div>
   <div class="nav-tab" data-mode="perso" data-view="gestion_finances" onclick="showView('gestion_finances', this)"><span class="nav-tab-ic">💶</span><span class="nav-tab-lb">Finances</span></div>
+  <div class="nav-tab" data-mode="perso" data-view="objectifs_perso" onclick="showView('objectifs_perso', this)"><span class="nav-tab-ic">🎯</span><span class="nav-tab-lb">Mes objectifs</span></div>
   <div class="nav-tab" data-mode="perso" data-view="histoire" onclick="showView('histoire', this)"><span class="nav-tab-ic">📖</span><span class="nav-tab-lb">Mon Histoire</span></div>
   <div class="nav-tab" data-mode="perso" data-view="toi" onclick="showView('toi', this)"><span class="nav-tab-ic">✨</span><span class="nav-tab-lb">Toi</span></div>
 </nav>
@@ -1748,6 +1749,10 @@ body.hub-on.hub-fab #dmFab { display: block; }
       <div class="home-tile" data-mode="perso" onclick="showView('gestion_finances', document.querySelector('.nav-tab[data-view=gestion_finances]'))">
         <div class="home-tile-ico" style="background:#FBF0D3;color:#92751C;">💶</div>
         <div><div class="home-tile-label">Gestion finances</div><div class="home-tile-sub">Tes finances personnelles</div></div>
+      </div>
+      <div class="home-tile" data-mode="perso" onclick="showView('objectifs_perso', document.querySelector('.nav-tab[data-view=objectifs_perso]'))">
+        <div class="home-tile-ico" style="background:#E4EFE3;color:#2F5A3A;">🎯</div>
+        <div><div class="home-tile-label">Mes objectifs</div><div class="home-tile-sub">Mon arbre d'objectifs, en SMARTER</div></div>
       </div>
       <div class="home-tile" data-mode="perso" onclick="window.open('https://anaisfittraining-afk.github.io/Cooperation-familiale/', '_blank', 'noopener')">
         <div class="home-tile-ico" style="background:#EDEEE3;color:#5C7A58;">🏡</div>
@@ -5842,6 +5847,85 @@ ${e}`);return o}deleteShader(e){this.gl.deleteShader(e)}bindTextureToUniform(e,t
     <div id="toiLb"></div>
   </div>
 
+  <div class="view" id="view-objectifs_perso">
+    <style>
+      #view-objectifs_perso{--op-green:#3F5D46;--op-dark:#2C4432;--op-line:#E2DCC8;--op-mute:#66735F}
+      #view-objectifs_perso .op-intro{color:#66735F;font-size:14px;margin:0 0 12px;max-width:760px;line-height:1.5}
+      #view-objectifs_perso .op-bar-top{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
+      #view-objectifs_perso .op-seg{display:inline-flex;border:1.5px solid var(--op-line);border-radius:10px;overflow:hidden;background:#fff}
+      #view-objectifs_perso .op-seg button{padding:8px 14px;border:0;background:transparent;font:inherit;font-size:13px;font-weight:700;color:var(--op-mute);cursor:pointer}
+      #view-objectifs_perso .op-seg button.on{background:var(--op-green);color:#fff}
+      #view-objectifs_perso .op-btn{padding:8px 14px;border-radius:10px;border:1.5px solid var(--op-line);background:#fff;font:inherit;font-size:13px;font-weight:700;color:var(--op-dark);cursor:pointer}
+      #view-objectifs_perso .op-btn.main{background:var(--op-green);border-color:var(--op-green);color:#fff}
+      #view-objectifs_perso .op-btn.sm{padding:5px 10px;font-size:12px}
+      #view-objectifs_perso .op-btn:hover{filter:brightness(.97)}
+      #view-objectifs_perso .op-stats{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+      #view-objectifs_perso .op-stat{background:#fff;border:1.5px solid var(--op-line);border-radius:12px;padding:9px 14px;min-width:92px}
+      #view-objectifs_perso .op-stat b{display:block;font-size:20px;color:var(--op-dark);font-variant-numeric:tabular-nums}
+      #view-objectifs_perso .op-stat span{font-size:11px;font-weight:700;color:#8C9686;text-transform:uppercase;letter-spacing:.04em}
+      #view-objectifs_perso details.op-what{background:#fff;border:1.5px solid var(--op-line);border-radius:12px;padding:10px 14px;margin:0 0 14px;max-width:760px}
+      #view-objectifs_perso details.op-what summary{cursor:pointer;font-weight:700;font-size:13.5px;color:var(--op-dark)}
+      #view-objectifs_perso details.op-what ul{margin:8px 0 2px;padding:0;list-style:none;display:grid;gap:5px;font-size:13px;color:#3E4A3A}
+      #view-objectifs_perso details.op-what li b{display:inline-block;min-width:92px}
+      #view-objectifs_perso .op-node{margin:0 0 8px}
+      #view-objectifs_perso .op-card{background:var(--card,#FFFDF8);border:1.5px solid var(--op-line);border-radius:12px;padding:9px 11px}
+      #view-objectifs_perso .op-done>.op-card .op-text{text-decoration:line-through;color:#8C9686}
+      #view-objectifs_perso .op-head{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+      #view-objectifs_perso .op-fold{width:24px;height:28px;border:0;background:transparent;color:var(--op-mute);font-size:14px;cursor:pointer;padding:0;flex-shrink:0}
+      #view-objectifs_perso .op-chk{width:24px;height:24px;border-radius:50%;border:2px solid #B9C2B2;background:#fff;color:#fff;font-size:13px;line-height:1;cursor:pointer;padding:0;flex-shrink:0}
+      #view-objectifs_perso .op-chk.on{background:var(--op-green);border-color:var(--op-green)}
+      #view-objectifs_perso .op-grade{padding:5px 8px;border-radius:999px;border:0;font:inherit;font-size:12px;font-weight:700;cursor:pointer;max-width:170px}
+      #view-objectifs_perso .op-g-final>.op-card .op-grade{background:#E0EBDD;color:#2C4432}
+      #view-objectifs_perso .op-g-long>.op-card .op-grade{background:#E4EFE3;color:#2F5A3A}
+      #view-objectifs_perso .op-g-moyen>.op-card .op-grade{background:#EEF2DC;color:#5B6B22}
+      #view-objectifs_perso .op-g-court>.op-card .op-grade{background:#FBF0D3;color:#92751C}
+      #view-objectifs_perso .op-g-tres_court>.op-card .op-grade{background:#F3E7DE;color:#8A4A21}
+      #view-objectifs_perso .op-text{flex:1 1 200px;min-width:0;padding:7px 9px;border:1.5px solid var(--op-line);border-radius:8px;font:inherit;font-size:14px;font-weight:600;color:#26312A;background:#fff}
+      #view-objectifs_perso .op-tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:7px;padding-left:30px}
+      #view-objectifs_perso .op-smbtn{padding:4px 10px;border-radius:999px;border:1.5px solid var(--op-line);background:#fff;font:inherit;font-size:12px;font-weight:700;color:var(--op-dark);cursor:pointer}
+      #view-objectifs_perso .op-smbtn.on{border-color:var(--op-green)}
+      #view-objectifs_perso .op-chip{display:inline-block;margin-left:4px;padding:1px 7px;border-radius:999px;background:#EFEBDD;color:#66735F;font-size:11px;font-variant-numeric:tabular-nums}
+      #view-objectifs_perso .op-chip.full{background:var(--op-green);color:#fff}
+      #view-objectifs_perso .op-due{font-size:12px;font-weight:700;color:#5C6B54}
+      #view-objectifs_perso .op-due.late{color:#B33A2E}
+      #view-objectifs_perso .op-prog{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--op-mute);font-variant-numeric:tabular-nums}
+      #view-objectifs_perso .op-prog .op-pb{width:70px;height:6px;border-radius:3px;background:#EAE4D2;overflow:hidden;display:inline-block}
+      #view-objectifs_perso .op-prog .op-pb i{display:block;height:100%;background:var(--op-green)}
+      #view-objectifs_perso .op-mini{margin-left:auto;display:inline-flex;gap:4px}
+      #view-objectifs_perso .op-mini button{width:28px;height:26px;border-radius:7px;border:1px solid var(--op-line);background:#fff;color:var(--op-mute);font-size:12px;cursor:pointer;padding:0}
+      #view-objectifs_perso .op-mini button.del{color:#c53030;border-color:#fed7d7;background:#fff5f5}
+      #view-objectifs_perso .op-sm{margin:9px 0 2px 30px;display:grid;gap:7px;background:#F8F4E8;border-radius:10px;padding:10px}
+      #view-objectifs_perso .op-sm-row{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px;align-items:start}
+      #view-objectifs_perso .op-sm-l{display:flex;gap:6px;align-items:baseline;padding-top:6px}
+      #view-objectifs_perso .op-sm-l b{font-size:18px;color:var(--op-green);width:16px}
+      #view-objectifs_perso .op-sm-l span{font-size:12px;font-weight:700;color:#3E4A3A}
+      #view-objectifs_perso .op-sm textarea{width:100%;box-sizing:border-box;padding:7px 9px;border:1.5px solid var(--op-line);border-radius:8px;font:inherit;font-size:13px;resize:vertical;background:#fff}
+      #view-objectifs_perso .op-date{display:flex;gap:6px;align-items:center;font-size:12px;font-weight:700;color:#3E4A3A;margin-top:5px}
+      #view-objectifs_perso .op-date input{padding:4px 7px;border:1.5px solid var(--op-line);border-radius:7px;font:inherit;font-size:12.5px;background:#fff}
+      #view-objectifs_perso .op-acts{margin:8px 0 0 30px;display:grid;gap:4px}
+      #view-objectifs_perso .op-act{display:flex;gap:7px;align-items:center;font-size:13px;color:#26312A;padding:3px 0}
+      #view-objectifs_perso .op-act.done span{text-decoration:line-through;color:#8C9686}
+      #view-objectifs_perso .op-act button.x{margin-left:auto;border:0;background:transparent;color:#B33A2E;cursor:pointer;font-size:12px}
+      #view-objectifs_perso .op-act .op-chk{width:18px;height:18px;font-size:10px}
+      #view-objectifs_perso .op-addact{display:flex;gap:6px;margin:6px 0 0 30px}
+      #view-objectifs_perso .op-addact input{flex:1;min-width:0;padding:6px 9px;border:1.5px dashed var(--op-line);border-radius:8px;font:inherit;font-size:13px;background:#fff}
+      #view-objectifs_perso .op-kids{margin:8px 0 0 12px;padding-left:12px;border-left:2px solid var(--op-line)}
+      #view-objectifs_perso .op-addrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0 0}
+      #view-objectifs_perso .op-addrow select,#view-objectifs_perso .op-root select{padding:6px 8px;border:1.5px solid var(--op-line);border-radius:8px;font:inherit;font-size:12.5px;background:#fff}
+      #view-objectifs_perso .op-root{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0 0}
+      #view-objectifs_perso .op-empty{background:#fff;border:1.5px dashed var(--op-line);border-radius:12px;padding:22px;text-align:center;color:var(--op-mute);font-size:14px}
+      #view-objectifs_perso .op-grp{margin:0 0 18px}
+      #view-objectifs_perso .op-grp h3{margin:0 0 8px;font-size:15px;color:var(--op-dark);display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+      #view-objectifs_perso .op-grp h3 small{font-weight:500;font-size:12px;color:var(--op-mute)}
+      #view-objectifs_perso .op-row{background:#fff;border:1.5px solid var(--op-line);border-radius:10px;padding:8px 10px;margin:0 0 6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+      #view-objectifs_perso .op-row .op-trail{flex-basis:100%;font-size:11.5px;color:#8C9686;padding-left:30px}
+      #view-objectifs_perso .op-row.done .op-text{text-decoration:line-through;color:#8C9686}
+      @media (max-width:640px){#view-objectifs_perso .op-sm-row{grid-template-columns:1fr}#view-objectifs_perso .op-sm-l{padding-top:0}#view-objectifs_perso .op-tools,#view-objectifs_perso .op-sm,#view-objectifs_perso .op-acts,#view-objectifs_perso .op-addact{margin-left:0;padding-left:0}#view-objectifs_perso .op-kids{margin-left:4px;padding-left:8px}#view-objectifs_perso .op-mini{margin-left:0}}
+    </style>
+    <div class="section-title" style="margin-bottom:6px"><h2>🎯 Mes objectifs</h2></div>
+    <div id="objpRoot"></div>
+  </div>
+
   <div class="view" id="view-gestion_finances">
     <div class="section-title" style="margin-bottom:6px"><h2>💶 Gestion finances</h2></div>
     <div class="sub-nav-bar" style="display:flex;gap:6px;margin-bottom:20px;border-bottom:1px solid #E2DCC8;overflow-x:auto">
@@ -8241,6 +8325,7 @@ ${e}`);return o}deleteShader(e){this.gl.deleteShader(e)}bindTextureToUniform(e,t
     else if (window.coffreLock) coffreLock();
     if (id === 'raccourcis_perso') setTimeout(renderRaccourcisPerso, 50);
     if (id === 'gestion_finances') setTimeout(renderGestionFinances, 50);
+    if (id === 'objectifs_perso') setTimeout(function(){ if (window.objP) objP.render(); }, 50);
     if (id === 'histoire') setTimeout(histInit, 50);
     if (id === 'toi') setTimeout(function(){ if (window.toi) toi.init(); }, 50);
     else if (window.toi && id !== 'histoire') { try { toi.leave(); } catch (e) {} }
@@ -43868,6 +43953,244 @@ body.orga-open { overflow: hidden; }
   };
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var p = $('dmLockPanel'); if (p && p.classList.contains('open')) window.dmLockClose(); } });
   document.addEventListener('DOMContentLoaded', pending); setTimeout(pending, 400); setInterval(pending, 3000);
+})();
+</script>
+<script>
+/* objpInit — 🎯 Mes objectifs (onglet Perso) : arbre d'objectifs sans limite, 5 niveaux d'échéance, fiche SMARTER */
+(function () {
+  var KEY = 'sfm_objectifs_perso_v1';
+  var GR = [
+    { k: 'final', ic: '🌳', lb: 'Objectif final', sub: 'la cime : ce que je veux au bout du chemin', ph: 'Mon objectif final…' },
+    { k: 'long', ic: '🌲', lb: 'Long terme', sub: 'un à trois ans', ph: 'Un objectif à long terme…' },
+    { k: 'moyen', ic: '🌿', lb: 'Moyen terme', sub: 'quelques mois', ph: 'Une étape à quelques mois de là…' },
+    { k: 'court', ic: '🍂', lb: 'Court terme', sub: 'les semaines qui viennent', ph: 'La prochaine étape, dans les semaines qui viennent…' },
+    { k: 'tres_court', ic: '🍃', lb: 'Très court terme', sub: 'cette semaine, les jours qui viennent', ph: 'Ce que je fais très vite…' }
+  ];
+  var SM = [
+    { k: 's', l: 'S', t: 'Spécifique', q: 'Que veux-je précisément ? Quoi, avec qui, où, et pourquoi c\'est important ?' },
+    { k: 'm', l: 'M', t: 'Mesurable', q: 'Comment saurai-je que c\'est atteint ? Quel chiffre, quel signe concret ?' },
+    { k: 'a', l: 'A', t: 'Atteignable', q: 'Est-ce à ma portée ? De quoi ai-je besoin (temps, aide, ressources) ?' },
+    { k: 'r', l: 'R', t: 'Réaliste', q: 'Est-ce réaliste dans ma vie actuelle, et est-ce que ça compte vraiment pour moi ?' },
+    { k: 't', l: 'T', t: 'Temporel', q: 'Pour quand ? Quelles étapes et quelles dates intermédiaires ?' },
+    { k: 'e', l: 'E', t: 'Évalué', q: 'Quand et comment je fais le point ? Qu\'est-ce que je regarde ?' },
+    { k: 'rr', l: 'R', t: 'Réajusté', q: 'Qu\'est-ce que je change si ça n\'avance pas comme prévu ?' }
+  ];
+  var ui = { view: 'arbre' };
+  var DATA = null;
+
+  function uid(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function load() { try { var d = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(d) ? d : []; } catch (e) { return []; } }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(DATA)); } catch (e) {} }
+  function data() { if (!DATA) DATA = load(); return DATA; }
+  function gi(k) { for (var i = 0; i < GR.length; i++) if (GR[i].k === k) return i; return 0; }
+  function gr(k) { return GR[gi(k)]; }
+  function E(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function mk(grade) { return { id: uid('op'), grade: grade || 'final', text: '', done: false, collapsed: false, open: false, due: '', review: '', sm: { s: '', m: '', a: '', r: '', t: '', e: '', rr: '' }, actions: [], children: [] }; }
+  function find(id, arr, par) {
+    arr = arr || data();
+    for (var i = 0; i < arr.length; i++) {
+      if (arr[i].id === id) return { n: arr[i], arr: arr, i: i, par: par || null };
+      var r = find(id, arr[i].children || [], arr[i]);
+      if (r) return r;
+    }
+    return null;
+  }
+  function smCount(n) {
+    var c = 0;
+    SM.forEach(function (f) {
+      var v = ((n.sm && n.sm[f.k]) || '').trim();
+      if (v || (f.k === 't' && n.due) || (f.k === 'e' && n.review)) c++;
+    });
+    return c;
+  }
+  function stats(n) {
+    var t = 0, d = 0;
+    (n.actions || []).forEach(function (a) { t++; if (a.done) d++; });
+    (n.children || []).forEach(function (c) { t++; if (c.done) d++; var s = stats(c); t += s.t; d += s.d; });
+    return { t: t, d: d };
+  }
+  function fmtDate(iso) { if (!iso) return ''; var p = String(iso).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : iso; }
+  function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function gradeOptions(sel) {
+    return GR.map(function (g) { return '<option value="' + g.k + '"' + (g.k === sel ? ' selected' : '') + '>' + g.ic + ' ' + g.lb + '</option>'; }).join('');
+  }
+  function chipHtml(n) {
+    var c = smCount(n);
+    return '<span class="op-chip' + (c === 7 ? ' full' : '') + '" id="op-chip-' + n.id + '">' + c + '/7</span>';
+  }
+  function flatten(arr, trail, out) {
+    arr.forEach(function (n) { out.push({ n: n, trail: trail }); flatten(n.children || [], trail.concat([n.text || '(sans titre)']), out); });
+    return out;
+  }
+
+  function smarterPanel(n) {
+    var h = '<div class="op-sm">';
+    SM.forEach(function (f) {
+      var v = (n.sm && n.sm[f.k]) || '';
+      h += '<div class="op-sm-row"><div class="op-sm-l"><b>' + f.l + '</b><span>' + f.t + '</span></div><div>';
+      h += '<textarea rows="2" placeholder="' + E(f.q) + '" onchange="objP.setSm(\'' + n.id + '\',\'' + f.k + '\',this.value)">' + E(v) + '</textarea>';
+      if (f.k === 't') h += '<label class="op-date">Date limite <input type="date" value="' + E(n.due || '') + '" onchange="objP.setDate(\'' + n.id + '\',\'due\',this.value)"></label>';
+      if (f.k === 'e') h += '<label class="op-date">Prochain point <input type="date" value="' + E(n.review || '') + '" onchange="objP.setDate(\'' + n.id + '\',\'review\',this.value)"></label>';
+      h += '</div></div>';
+    });
+    return h + '</div>';
+  }
+
+  function nodeHtml(n) {
+    var g = gr(n.grade), id = n.id, st = stats(n), kids = n.children || [];
+    var h = '<div class="op-node op-g-' + n.grade + (n.done ? ' op-done' : '') + '" id="op-n-' + id + '"><div class="op-card">';
+    h += '<div class="op-head">';
+    h += '<button class="op-fold" title="Replier / déplier" onclick="objP.fold(\'' + id + '\')">' + ((kids.length || (n.actions || []).length) ? (n.collapsed ? '▸' : '▾') : '·') + '</button>';
+    h += '<button class="op-chk' + (n.done ? ' on' : '') + '" title="Objectif atteint" onclick="objP.toggle(\'' + id + '\')">' + (n.done ? '✓' : '') + '</button>';
+    h += '<select class="op-grade" title="Niveau d\'échéance" onchange="objP.setGrade(\'' + id + '\',this.value)">' + gradeOptions(n.grade) + '</select>';
+    h += '<input type="text" class="op-text" value="' + E(n.text) + '" placeholder="' + E(g.ph) + '" onchange="objP.setText(\'' + id + '\',this.value)">';
+    h += '</div><div class="op-tools">';
+    h += '<button class="op-smbtn' + (n.open ? ' on' : '') + '" onclick="objP.openSm(\'' + id + '\')">🎯 SMARTER ' + chipHtml(n) + '</button>';
+    if (n.due) h += '<span class="op-due' + (!n.done && n.due < today() ? ' late' : '') + '">📅 ' + fmtDate(n.due) + '</span>';
+    if (st.t) h += '<span class="op-prog"><span class="op-pb"><i style="width:' + Math.round(st.d / st.t * 100) + '%"></i></span>' + st.d + '/' + st.t + '</span>';
+    h += '<span class="op-mini"><button title="Monter" onclick="objP.move(\'' + id + '\',-1)">↑</button><button title="Descendre" onclick="objP.move(\'' + id + '\',1)">↓</button><button class="del" title="Supprimer" onclick="objP.remove(\'' + id + '\')">✕</button></span>';
+    h += '</div>';
+    if (n.open) h += smarterPanel(n);
+    if (!n.collapsed) {
+      if ((n.actions || []).length) {
+        h += '<div class="op-acts">';
+        n.actions.forEach(function (a) {
+          h += '<div class="op-act' + (a.done ? ' done' : '') + '"><button class="op-chk' + (a.done ? ' on' : '') + '" onclick="objP.toggleAct(\'' + id + '\',\'' + a.id + '\')">' + (a.done ? '✓' : '') + '</button><span>🍃 ' + E(a.text) + '</span><button class="x" onclick="objP.removeAct(\'' + id + '\',\'' + a.id + '\')">✕</button></div>';
+        });
+        h += '</div>';
+      }
+      h += '<div class="op-addact"><input type="text" id="op-act-' + id + '" placeholder="Ajouter une action concrète…" onkeydown="if(event.key===\'Enter\')objP.addAct(\'' + id + '\')"><button class="op-btn sm" onclick="objP.addAct(\'' + id + '\')">➕</button></div>';
+    }
+    h += '</div>'; // .op-card
+    if (!n.collapsed) {
+      h += '<div class="op-kids">';
+      kids.forEach(function (c) { h += nodeHtml(c); });
+      var def = GR[Math.min(gi(n.grade) + 1, GR.length - 1)].k;
+      h += '<div class="op-addrow"><select id="op-addg-' + id + '">' + gradeOptions(def) + '</select><button class="op-btn sm" onclick="objP.addChild(\'' + id + '\')">➕ Sous-objectif</button></div>';
+      h += '</div>';
+    }
+    return h + '</div>';
+  }
+
+  function arbreHtml() {
+    var list = data(), h = '';
+    if (!list.length) h += '<div class="op-empty">Tu n\'as pas encore d\'objectif. Commence par en planter un 🌱</div>';
+    list.forEach(function (n) { h += nodeHtml(n); });
+    h += '<div class="op-root"><select id="op-root-grade">' + gradeOptions('final') + '</select><button class="op-btn main" onclick="objP.addRoot(document.getElementById(\'op-root-grade\').value)">🌱 Planter un nouvel objectif</button></div>';
+    return h;
+  }
+
+  function echeanceHtml() {
+    var all = flatten(data(), [], []), h = '';
+    GR.forEach(function (g) {
+      var rows = all.filter(function (x) { return x.n.grade === g.k; });
+      rows.sort(function (a, b) {
+        if (a.n.done !== b.n.done) return a.n.done ? 1 : -1;
+        var da = a.n.due || '9999', db = b.n.due || '9999';
+        return da < db ? -1 : da > db ? 1 : 0;
+      });
+      h += '<div class="op-grp"><h3>' + g.ic + ' ' + g.lb + ' <small>' + g.sub + ' · ' + rows.length + '</small></h3>';
+      if (!rows.length) h += '<div class="op-empty" style="padding:12px">Aucun objectif à ce niveau pour l\'instant.</div>';
+      rows.forEach(function (x) {
+        var n = x.n;
+        h += '<div class="op-row' + (n.done ? ' done' : '') + '"><button class="op-chk' + (n.done ? ' on' : '') + '" onclick="objP.toggle(\'' + n.id + '\')">' + (n.done ? '✓' : '') + '</button>';
+        h += '<input type="text" class="op-text" value="' + E(n.text) + '" placeholder="' + E(g.ph) + '" onchange="objP.setText(\'' + n.id + '\',this.value)">';
+        h += chipHtml(n);
+        if (n.due) h += '<span class="op-due' + (!n.done && n.due < today() ? ' late' : '') + '">📅 ' + fmtDate(n.due) + '</span>';
+        if (x.trail.length) h += '<div class="op-trail">↳ ' + x.trail.map(E).join(' › ') + '</div>';
+        h += '</div>';
+      });
+      h += '<div class="op-addrow"><button class="op-btn sm" onclick="objP.addRoot(\'' + g.k + '\')">➕ Ajouter un objectif ' + g.lb.toLowerCase() + '</button></div></div>';
+    });
+    return h;
+  }
+
+  function statsBarHtml() {
+    var all = flatten(data(), [], []), done = all.filter(function (x) { return x.n.done; }).length, late = all.filter(function (x) { return !x.n.done && x.n.due && x.n.due < today(); }).length;
+    var full = all.filter(function (x) { return smCount(x.n) === 7; }).length;
+    var pct = all.length ? Math.round(done / all.length * 100) : 0;
+    function s(v, l) { return '<div class="op-stat"><b>' + v + '</b><span>' + l + '</span></div>'; }
+    return '<div class="op-stats">' + s(all.length, 'Objectifs') + s(done + ' · ' + pct + ' %', 'Atteints') + s(full, 'Définis en SMARTER') + s(late, 'En retard') + '</div>';
+  }
+
+  function render() {
+    DATA = load();
+    var el = document.getElementById('objpRoot');
+    if (!el) return;
+    var h = '<p class="op-intro">Comme un arbre 🌳 : en haut, ton objectif final ; dessous, tes objectifs à long, moyen, court et très court terme. Tu peux ajouter autant de sous-objectifs que tu veux, à n\'importe quel niveau, et choisir leur échéance. Clique sur <b>🎯 SMARTER</b> pour définir un objectif en détail.</p>';
+    h += '<details class="op-what"><summary>C\'est quoi SMARTER ?</summary><ul>';
+    SM.forEach(function (f) { h += '<li><b>' + f.l + ' · ' + f.t + '</b> ' + E(f.q) + '</li>'; });
+    h += '</ul></details>';
+    h += statsBarHtml();
+    h += '<div class="op-bar-top"><div class="op-seg"><button class="' + (ui.view === 'arbre' ? 'on' : '') + '" onclick="objP.setView(\'arbre\')">🌳 Arbre</button><button class="' + (ui.view === 'echeance' ? 'on' : '') + '" onclick="objP.setView(\'echeance\')">⏱️ Par échéance</button></div>';
+    h += '<button class="op-btn" id="op-copy" onclick="objP.copyText()">📋 Copier mon plan</button></div>';
+    h += ui.view === 'echeance' ? echeanceHtml() : arbreHtml();
+    el.innerHTML = h;
+  }
+
+  function outline(arr, ind, out) {
+    arr.forEach(function (n) {
+      var g = gr(n.grade), p = new Array(ind + 1).join('   ');
+      out.push(p + g.ic + ' ' + g.lb + ' : ' + (n.text || '(sans titre)') + (n.due ? ' — pour le ' + fmtDate(n.due) : '') + (n.done ? ' ✓ atteint' : ''));
+      SM.forEach(function (f) { var v = ((n.sm && n.sm[f.k]) || '').trim(); if (v) out.push(p + '   ' + f.l + ' ' + f.t + ' : ' + v); });
+      (n.actions || []).forEach(function (a) { out.push(p + '   ' + (a.done ? '☑' : '☐') + ' ' + a.text); });
+      outline(n.children || [], ind + 1, out);
+    });
+    return out;
+  }
+
+  window.objP = {
+    render: render,
+    _data: function () { return data(); },
+    setView: function (v) { ui.view = v; render(); },
+    addRoot: function (k) { data().push(mk(k || 'final')); save(); render(); },
+    addChild: function (id) {
+      var r = find(id); if (!r) return;
+      var sel = document.getElementById('op-addg-' + id);
+      var c = mk(sel ? sel.value : GR[Math.min(gi(r.n.grade) + 1, GR.length - 1)].k);
+      (r.n.children = r.n.children || []).push(c); r.n.collapsed = false; save(); render();
+      setTimeout(function () { var i = document.querySelector('#op-n-' + c.id + ' .op-text'); if (i) i.focus(); }, 30);
+    },
+    remove: function (id) {
+      var r = find(id); if (!r) return;
+      var n = r.n, nb = flatten(n.children || [], [], []).length;
+      if ((n.text || nb) && !confirm('Supprimer « ' + (n.text || 'cet objectif') + ' »' + (nb ? ' et ses ' + nb + ' sous-objectif' + (nb > 1 ? 's' : '') : '') + ' ?')) return;
+      r.arr.splice(r.i, 1); save(); render();
+    },
+    setText: function (id, v) { var r = find(id); if (r) { r.n.text = v; save(); } },
+    setGrade: function (id, k) { var r = find(id); if (r) { r.n.grade = k; save(); render(); } },
+    toggle: function (id) { var r = find(id); if (r) { r.n.done = !r.n.done; save(); render(); } },
+    fold: function (id) { var r = find(id); if (r) { r.n.collapsed = !r.n.collapsed; save(); render(); } },
+    openSm: function (id) { var r = find(id); if (r) { r.n.open = !r.n.open; save(); render(); } },
+    setSm: function (id, k, v) {
+      var r = find(id); if (!r) return;
+      r.n.sm = r.n.sm || {}; r.n.sm[k] = v; save();
+      var ch = document.getElementById('op-chip-' + id);
+      if (ch) { var c = smCount(r.n); ch.textContent = c + '/7'; ch.className = 'op-chip' + (c === 7 ? ' full' : ''); }
+    },
+    setDate: function (id, f, v) { var r = find(id); if (r) { r.n[f] = v; save(); render(); } },
+    move: function (id, d) {
+      var r = find(id); if (!r) return;
+      var j = r.i + d; if (j < 0 || j >= r.arr.length) return;
+      var t = r.arr[r.i]; r.arr[r.i] = r.arr[j]; r.arr[j] = t; save(); render();
+    },
+    addAct: function (id) {
+      var inp = document.getElementById('op-act-' + id), t = inp ? inp.value.trim() : '';
+      if (!t) return;
+      var r = find(id); if (!r) return;
+      (r.n.actions = r.n.actions || []).push({ id: uid('oa'), text: t, done: false }); save(); render();
+      setTimeout(function () { var i = document.getElementById('op-act-' + id); if (i) i.focus(); }, 30);
+    },
+    toggleAct: function (id, aid) { var r = find(id); if (!r) return; (r.n.actions || []).forEach(function (a) { if (a.id === aid) a.done = !a.done; }); save(); render(); },
+    removeAct: function (id, aid) { var r = find(id); if (!r) return; r.n.actions = (r.n.actions || []).filter(function (a) { return a.id !== aid; }); save(); render(); },
+    text: function () { return outline(data(), 0, []).join('\n'); },
+    copyText: function () {
+      var t = objP.text(), b = document.getElementById('op-copy');
+      function ok() { if (b) { b.textContent = '✓ Copié'; setTimeout(function () { if (b) b.textContent = '📋 Copier mon plan'; }, 1800); } }
+      try { navigator.clipboard.writeText(t).then(ok, function () { window.prompt('Copie ton plan :', t); }); }
+      catch (e) { window.prompt('Copie ton plan :', t); }
+    }
+  };
 })();
 </script>
 </body>
