@@ -1615,6 +1615,8 @@ body.hub-on.hub-fab #dmFab { display: block; }
   <div class="nav-tab" data-mode="perso" data-view="objectifs_perso" onclick="showView('objectifs_perso', this)"><span class="nav-tab-ic">🎯</span><span class="nav-tab-lb">Mes objectifs</span></div>
   <div class="nav-tab" data-mode="perso" data-view="histoire" onclick="showView('histoire', this)"><span class="nav-tab-ic">📖</span><span class="nav-tab-lb">Mon Histoire</span></div>
   <div class="nav-tab" data-mode="perso" data-view="toi" onclick="showView('toi', this)"><span class="nav-tab-ic">✨</span><span class="nav-tab-lb">Toi</span></div>
+  <div class="nav-tab" data-mode="perso" data-view="espace_conaitre" onclick="showView('espace_conaitre', this)"><span class="nav-tab-ic">🌿</span><span class="nav-tab-lb">Mon espace</span></div>
+  <div class="nav-tab" data-mode="perso" data-view="espace_foyer" onclick="showView('espace_foyer', this)"><span class="nav-tab-ic">🏡</span><span class="nav-tab-lb">Mon foyer</span></div>
 </nav>
 </div>
 
@@ -1754,7 +1756,11 @@ body.hub-on.hub-fab #dmFab { display: block; }
         <div class="home-tile-ico" style="background:#E4EFE3;color:#2F5A3A;">🎯</div>
         <div><div class="home-tile-label">Mes objectifs</div><div class="home-tile-sub">Mon arbre d'objectifs, en SMARTER</div></div>
       </div>
-      <div class="home-tile" data-mode="perso" onclick="window.open('https://anaisfittraining-afk.github.io/Cooperation-familiale/', '_blank', 'noopener')">
+      <div class="home-tile" data-mode="perso" onclick="showView('espace_conaitre', document.querySelector('.nav-tab[data-view=espace_conaitre]'))">
+        <div class="home-tile-ico" style="background:#E4EFE3;color:#2F5A3A;">🌿</div>
+        <div><div class="home-tile-label">Mon espace</div><div class="home-tile-sub">Mon espace co-NAÎTRE perso</div></div>
+      </div>
+      <div class="home-tile" data-mode="perso" onclick="showView('espace_foyer', document.querySelector('.nav-tab[data-view=espace_foyer]'))">
         <div class="home-tile-ico" style="background:#EDEEE3;color:#5C7A58;">🏡</div>
         <div><div class="home-tile-label">Foyer</div><div class="home-tile-sub">co-NAÎTRE son foyer</div></div>
       </div>
@@ -5921,9 +5927,38 @@ ${e}`);return o}deleteShader(e){this.gl.deleteShader(e)}bindTextureToUniform(e,t
       #view-objectifs_perso .op-row .op-trail{flex-basis:100%;font-size:11.5px;color:#8C9686;padding-left:30px}
       #view-objectifs_perso .op-row.done .op-text{text-decoration:line-through;color:#8C9686}
       @media (max-width:640px){#view-objectifs_perso .op-sm-row{grid-template-columns:1fr}#view-objectifs_perso .op-sm-l{padding-top:0}#view-objectifs_perso .op-tools,#view-objectifs_perso .op-sm,#view-objectifs_perso .op-acts,#view-objectifs_perso .op-addact{margin-left:0;padding-left:0}#view-objectifs_perso .op-kids{margin-left:4px;padding-left:8px}#view-objectifs_perso .op-mini{margin-left:0}}
+      #view-objectifs_perso .op-send,#view-objectifs_perso .op-sent{padding:3px 10px;border-radius:999px;border:1.5px solid var(--op-green);background:#fff;color:var(--op-green);font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+      #view-objectifs_perso .op-send:hover{background:var(--op-green);color:#fff}
+      #view-objectifs_perso .op-sent{border-color:#B7D0AE;background:#E3EEDF;color:#2C4432}
+      #view-objectifs_perso .op-sent.ok{border-color:transparent;background:transparent;color:var(--op-mute);cursor:default}
+      #view-objectifs_perso .op-act .op-send,#view-objectifs_perso .op-act .op-sent{margin-left:auto}
+      #view-objectifs_perso .op-act .op-send+button.x,#view-objectifs_perso .op-act .op-sent+button.x{margin-left:4px}
     </style>
     <div class="section-title" style="margin-bottom:6px"><h2>🎯 Mes objectifs</h2></div>
     <div id="objpRoot"></div>
+  </div>
+
+  <div class="view" id="view-espace_conaitre">
+    <style>
+      .esp-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-start;margin:0 0 12px}
+      .esp-bar button{flex:0 0 auto;margin:0;width:auto;font:inherit;font-size:13px;font-weight:700;padding:8px 14px;border-radius:10px;border:1.5px solid #E2DCC8;background:#fff;color:#2C4432;cursor:pointer}
+      .esp-bar button.main{background:#3F5D46;border-color:#3F5D46;color:#fff}
+      .esp-note{font-size:12.5px;color:#66735F;margin:0 0 10px;max-width:760px}
+      .esp-frame iframe{display:block;width:100%;height:calc(100vh - 300px);min-height:560px;border:1.5px solid #E2DCC8;border-radius:14px;background:#fff}
+    </style>
+    <div class="section-title" style="margin-bottom:6px"><h2>🌿 Mon espace co-NAÎTRE</h2></div>
+    <p class="esp-note">Ton espace personnel, tel que le voit une cliente : ta journée, ton suivi, ton travail intérieur. Il s'ouvre ici, dans le tableau de bord.</p>
+    <div class="esp-bar"><button class="main" onclick="espPerso.open('conaitre')">↗️ Ouvrir dans un nouvel onglet</button><button onclick="espPerso.reload('conaitre')">🔄 Recharger</button><button onclick="espPerso.copy('conaitre')">🔗 Copier le lien</button></div>
+    <p class="esp-note">Si la page reste vide, ouvre-la dans un nouvel onglet avec le bouton vert.</p>
+    <div class="esp-frame" id="espFrame-conaitre"></div>
+  </div>
+
+  <div class="view" id="view-espace_foyer">
+    <div class="section-title" style="margin-bottom:6px"><h2>🏡 Mon foyer</h2></div>
+    <p class="esp-note">co-NAÎTRE son foyer : l'espace de ta famille. Il s'ouvre ici, dans le tableau de bord.</p>
+    <div class="esp-bar"><button class="main" onclick="espPerso.open('foyer')">↗️ Ouvrir dans un nouvel onglet</button><button onclick="espPerso.reload('foyer')">🔄 Recharger</button><button onclick="espPerso.copy('foyer')">🔗 Copier le lien</button></div>
+    <p class="esp-note">Si la page reste vide, ouvre-la dans un nouvel onglet avec le bouton vert.</p>
+    <div class="esp-frame" id="espFrame-foyer"></div>
   </div>
 
   <div class="view" id="view-gestion_finances">
@@ -8325,6 +8360,7 @@ ${e}`);return o}deleteShader(e){this.gl.deleteShader(e)}bindTextureToUniform(e,t
     else if (window.coffreLock) coffreLock();
     if (id === 'raccourcis_perso') setTimeout(renderRaccourcisPerso, 50);
     if (id === 'gestion_finances') setTimeout(renderGestionFinances, 50);
+    if (id === 'espace_conaitre' || id === 'espace_foyer') setTimeout(function(){ if (window.espPerso) espPerso.show(id); }, 50);
     if (id === 'objectifs_perso') setTimeout(function(){ if (window.objP) objP.render(); }, 50);
     if (id === 'histoire') setTimeout(histInit, 50);
     if (id === 'toi') setTimeout(function(){ if (window.toi) toi.init(); }, 50);
@@ -44023,6 +44059,50 @@ body.orga-open { overflow: hidden; }
     return out;
   }
 
+  /* ── Envoi vers le Grand chantier (mêmes clés que l'onglet 🧱 Grand chantier) ── */
+  var GC_CUSTOM = 'sfm_chantier_custom_v1', GC_DONE = 'sfm_chantier_done_v1', GC_SPH = 'sfm_chantier_sphere_v1';
+  function lsGet(k, d) { try { var o = JSON.parse(localStorage.getItem(k) || 'null'); return (o && typeof o === 'object') ? o : d; } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function dayKey() { return (typeof dailyOffsetDateKey === 'function') ? dailyOffsetDateKey(0) : today(); }
+  function toast(m) { try { if (typeof showToast === 'function') showToast(m); } catch (e) {} }
+  function gcState(gcId) {
+    if (!gcId) return '';
+    if (lsGet(GC_DONE, []).some(function (x) { return x && x.id === gcId; })) return 'done';
+    if (lsGet(GC_CUSTOM, []).some(function (x) { return x && x.id === gcId; })) return 'open';
+    return '';
+  }
+  function pushToGc(o, ctx) {
+    var t = (o.text || '').trim();
+    if (!t || gcState(o.gcId)) return 0;
+    var id = 'gc_' + Date.now().toString(36) + Math.floor(Math.random() * 100000).toString(36);
+    var list = lsGet(GC_CUSTOM, []);
+    list.push({ id: id, text: (t + (ctx ? ' (🎯 ' + String(ctx).slice(0, 60) + ')' : '')).slice(0, 300), cat: 'Perso', addedAt: dayKey() });
+    lsSet(GC_CUSTOM, list);
+    var sm = lsGet(GC_SPH, {}); sm[id] = 'perso'; lsSet(GC_SPH, sm);
+    o.gcId = id;
+    return 1;
+  }
+  function unsentList(n, out) {
+    if (n.done) return out;
+    (n.actions || []).forEach(function (a) { if (!a.done && !gcState(a.gcId) && (a.text || '').trim()) out.push({ o: a, ctx: n.text }); });
+    (n.children || []).forEach(function (c) { unsentList(c, out); });
+    return out;
+  }
+  function unsentAll() { var out = []; data().forEach(function (n) { unsentList(n, out); }); return out; }
+  function syncGc() {
+    var ch = false;
+    flatten(data(), [], []).forEach(function (x) {
+      var objs = [x.n].concat(x.n.actions || []);
+      objs.forEach(function (o) {
+        if (!o.gcId) return;
+        var st = gcState(o.gcId);
+        if (st === 'done' && !o.done) { o.done = true; ch = true; }
+        if (st === '') { delete o.gcId; ch = true; }
+      });
+    });
+    if (ch) save();
+  }
+
   function smarterPanel(n) {
     var h = '<div class="op-sm">';
     SM.forEach(function (f) {
@@ -44048,6 +44128,12 @@ body.orga-open { overflow: hidden; }
     h += '<button class="op-smbtn' + (n.open ? ' on' : '') + '" onclick="objP.openSm(\'' + id + '\')">🎯 SMARTER ' + chipHtml(n) + '</button>';
     if (n.due) h += '<span class="op-due' + (!n.done && n.due < today() ? ' late' : '') + '">📅 ' + fmtDate(n.due) + '</span>';
     if (st.t) h += '<span class="op-prog"><span class="op-pb"><i style="width:' + Math.round(st.d / st.t * 100) + '%"></i></span>' + st.d + '/' + st.t + '</span>';
+    var nu = unsentList(n, []).length;
+    if (nu) h += '<button class="op-send" title="Envoyer les actions de cet objectif dans ta liste Grand chantier" onclick="objP.sendAll(\'' + id + '\')">📤 ' + nu + ' action' + (nu > 1 ? 's' : '') + ' → Grand chantier</button>';
+    if (n.grade === 'tres_court' && !n.done) {
+      var ns = gcState(n.gcId);
+      h += ns === 'open' ? '<button class="op-sent" onclick="objP.goGc()">🧱 Dans le Grand chantier</button>' : ns === 'done' ? '<span class="op-sent ok">✅ Fait</span>' : '<button class="op-send" title="Envoyer cet objectif lui-même dans le Grand chantier" onclick="objP.sendNode(\'' + id + '\')">📤 Grand chantier</button>';
+    }
     h += '<span class="op-mini"><button title="Monter" onclick="objP.move(\'' + id + '\',-1)">↑</button><button title="Descendre" onclick="objP.move(\'' + id + '\',1)">↓</button><button class="del" title="Supprimer" onclick="objP.remove(\'' + id + '\')">✕</button></span>';
     h += '</div>';
     if (n.open) h += smarterPanel(n);
@@ -44055,7 +44141,10 @@ body.orga-open { overflow: hidden; }
       if ((n.actions || []).length) {
         h += '<div class="op-acts">';
         n.actions.forEach(function (a) {
-          h += '<div class="op-act' + (a.done ? ' done' : '') + '"><button class="op-chk' + (a.done ? ' on' : '') + '" onclick="objP.toggleAct(\'' + id + '\',\'' + a.id + '\')">' + (a.done ? '✓' : '') + '</button><span>🍃 ' + E(a.text) + '</span><button class="x" onclick="objP.removeAct(\'' + id + '\',\'' + a.id + '\')">✕</button></div>';
+          var gs = gcState(a.gcId);
+          h += '<div class="op-act' + (a.done ? ' done' : '') + '"><button class="op-chk' + (a.done ? ' on' : '') + '" onclick="objP.toggleAct(\'' + id + '\',\'' + a.id + '\')">' + (a.done ? '✓' : '') + '</button><span>🍃 ' + E(a.text) + '</span>'
+            + (gs === 'open' ? '<button class="op-sent" title="Ouvrir le Grand chantier" onclick="objP.goGc()">🧱 Dans le Grand chantier</button>' : gs === 'done' ? '<span class="op-sent ok">✅ Fait</span>' : (a.done ? '' : '<button class="op-send" onclick="objP.sendAct(\'' + id + '\',\'' + a.id + '\')">📤 Grand chantier</button>'))
+            + '<button class="x" onclick="objP.removeAct(\'' + id + '\',\'' + a.id + '\')">✕</button></div>';
         });
         h += '</div>';
       }
@@ -44115,6 +44204,7 @@ body.orga-open { overflow: hidden; }
 
   function render() {
     DATA = load();
+    syncGc();
     var el = document.getElementById('objpRoot');
     if (!el) return;
     var h = '<p class="op-intro">Comme un arbre 🌳 : en haut, ton objectif final ; dessous, tes objectifs à long, moyen, court et très court terme. Tu peux ajouter autant de sous-objectifs que tu veux, à n\'importe quel niveau, et choisir leur échéance. Clique sur <b>🎯 SMARTER</b> pour définir un objectif en détail.</p>';
@@ -44123,7 +44213,10 @@ body.orga-open { overflow: hidden; }
     h += '</ul></details>';
     h += statsBarHtml();
     h += '<div class="op-bar-top"><div class="op-seg"><button class="' + (ui.view === 'arbre' ? 'on' : '') + '" onclick="objP.setView(\'arbre\')">🌳 Arbre</button><button class="' + (ui.view === 'echeance' ? 'on' : '') + '" onclick="objP.setView(\'echeance\')">⏱️ Par échéance</button></div>';
-    h += '<button class="op-btn" id="op-copy" onclick="objP.copyText()">📋 Copier mon plan</button></div>';
+    h += '<button class="op-btn" id="op-copy" onclick="objP.copyText()">📋 Copier mon plan</button>';
+    var nall = unsentAll().length;
+    if (nall) h += '<button class="op-btn main" onclick="objP.sendAll()">📤 Envoyer mes ' + nall + ' action' + (nall > 1 ? 's' : '') + ' au Grand chantier</button>';
+    h += '<button class="op-btn" onclick="objP.goGc()">🧱 Ouvrir le Grand chantier</button></div>';
     h += ui.view === 'echeance' ? echeanceHtml() : arbreHtml();
     el.innerHTML = h;
   }
@@ -44183,12 +44276,53 @@ body.orga-open { overflow: hidden; }
     },
     toggleAct: function (id, aid) { var r = find(id); if (!r) return; (r.n.actions || []).forEach(function (a) { if (a.id === aid) a.done = !a.done; }); save(); render(); },
     removeAct: function (id, aid) { var r = find(id); if (!r) return; r.n.actions = (r.n.actions || []).filter(function (a) { return a.id !== aid; }); save(); render(); },
+    sendAct: function (id, aid) {
+      var r = find(id); if (!r) return;
+      (r.n.actions || []).forEach(function (a) { if (a.id === aid && pushToGc(a, r.n.text)) { save(); toast('📤 Ajouté au Grand chantier'); } });
+      render();
+    },
+    sendNode: function (id) {
+      var r = find(id); if (!r) return;
+      if (pushToGc(r.n, r.par ? r.par.text : '')) { save(); toast('📤 Ajouté au Grand chantier'); }
+      render();
+    },
+    sendAll: function (id) {
+      var list = [];
+      if (id) { var r = find(id); if (r) unsentList(r.n, list); } else list = unsentAll();
+      var n = 0; list.forEach(function (x) { n += pushToGc(x.o, x.ctx); });
+      if (n) { save(); toast('📤 ' + n + ' action' + (n > 1 ? 's' : '') + ' ajoutée' + (n > 1 ? 's' : '') + ' au Grand chantier'); }
+      render();
+    },
+    goGc: function () {
+      var t = document.querySelector('.nav-tab[data-view=grand_chantier]') || document.createElement('div');
+      try { showView('grand_chantier', t); } catch (e) {}
+    },
     text: function () { return outline(data(), 0, []).join('\n'); },
     copyText: function () {
       var t = objP.text(), b = document.getElementById('op-copy');
       function ok() { if (b) { b.textContent = '✓ Copié'; setTimeout(function () { if (b) b.textContent = '📋 Copier mon plan'; }, 1800); } }
       try { navigator.clipboard.writeText(t).then(ok, function () { window.prompt('Copie ton plan :', t); }); }
       catch (e) { window.prompt('Copie ton plan :', t); }
+    }
+  };
+})();
+</script>
+<script>
+/* espPersoInit — accès à Mon espace co-NAÎTRE et à Mon foyer depuis l'onglet Perso */
+(function () {
+  var U = { conaitre: 'https://anaisfittraining-afk.github.io/Mon-epanouissement-personnel/', foyer: 'https://anaisfittraining-afk.github.io/Cooperation-familiale/' };
+  function frame(k, force) {
+    var box = document.getElementById('espFrame-' + k); if (!box) return;
+    if (box.firstChild && !force) return;
+    box.innerHTML = '<iframe src="' + U[k] + '" title="' + (k === 'foyer' ? 'Mon foyer' : 'Mon espace co-NAÎTRE') + '" allow="clipboard-write; fullscreen" referrerpolicy="no-referrer-when-downgrade"></iframe>';
+  }
+  window.espPerso = {
+    show: function (id) { frame(id.replace('espace_', ''), false); },
+    reload: function (k) { frame(k, true); },
+    open: function (k) { window.open(U[k], '_blank', 'noopener'); },
+    copy: function (k) {
+      function ok() { try { if (typeof showToast === 'function') showToast('🔗 Lien copié'); } catch (e) {} }
+      try { navigator.clipboard.writeText(U[k]).then(ok, function () { window.prompt('Copie le lien :', U[k]); }); } catch (e) { window.prompt('Copie le lien :', U[k]); }
     }
   };
 })();
