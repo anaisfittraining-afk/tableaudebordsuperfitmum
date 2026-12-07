@@ -35068,9 +35068,10 @@ function coMailBrand(o) {
     if (HIST_GATE_VS === null) { HIST_GATE_VS = 'load'; B.exists().then(function(ok) { HIST_GATE_VS = ok ? 'locked' : 'none'; histRender(); }, function() { HIST_GATE_VS = 'none'; histRender(); }); }
     return true;
   }
+  function histMatLocked(kind) { return (kind === 'wa' || kind === 'lettre') && histGateNeeded(); }
   function histGateHtml() {
     if (HIST_GATE_VS === 'load' || HIST_GATE_VS === null) return '<div class="hist-sub" style="padding:20px">Chargement…</div>';
-    return '<div class="hist-card hist-vlock" style="max-width:520px;margin:24px auto"><div class="hist-k">🔒 Ma matière</div><div class="hist-sub">Ta matière (lettres, idées, conversation avec Renato) est protégée par le même code que ton onglet ✨ Toi. Le reste de Mon Histoire (atelier, plan, manuscrit, mur) reste libre d\'accès.</div>'
+    return '<div class="hist-card hist-vlock" style="max-width:520px;margin:24px auto"><div class="hist-k">🔒 Renato</div><div class="hist-sub">Tout ce qui concerne Renato (la conversation WhatsApp et les lettres) est protégé par le même code que ton onglet ✨ Toi. Tes idées, la conversation de travail, l\'atelier, le plan et le manuscrit restent libres d\'accès.</div>'
       + '<div class="hist-row" style="margin-top:10px"><input type="password" id="histGatePw" placeholder="Ton code Toi" autocomplete="off" onkeydown="if(event.key===\'Enter\')histGateUnlock()" style="flex:1;min-width:160px"><button class="hist-btn main" id="histGateGo" onclick="histGateUnlock()">Ouvrir</button></div><div id="histGateErr" class="hist-sub" style="color:#F2A99A;margin-top:6px"></div></div>';
   }
   function histGateUnlock() {
@@ -35217,13 +35218,13 @@ function coMailBrand(o) {
   function histSrcOpen(id) { var m = histMatItem(id); if (!m) return; HIST_AT.kind = m.kind; HIST_AT.open = id; HIST_AT.edit = ''; if (HIST_TAB === 'atelier' && HIST_AT.layout === 'write') histLayout(histNarrow() ? 'src' : 'split'); histSrcRender(); var p = document.getElementById('histSrcPane'); if (p) p.scrollTop = 0; }
   function histSrcBack() { HIST_AT.open = ''; HIST_AT.edit = ''; histSrcRender(); }
   function histSrcHtml(full) {
-    if (histGateNeeded()) return histGateHtml();
     var k = HIST_AT.kind, c = histChap(HIST_AT.chap), h = '';
     h += '<div class="hist-flow" style="margin:0 0 8px">';
     ['lettre', 'idee', 'wa', 'conv'].forEach(function(x) { var n = histKindCount(x); h += '<button class="hist-chip' + (k === x ? ' on' : '') + '" onclick="histSrcKind(\'' + x + '\')">' + HIST_KIND[x] + (n !== '' ? ' · ' + n : '') + '</button>'; });
     h += '</div>';
+    if (histMatLocked(k)) return h + histGateHtml();
     if (!full && c && (c.refs || []).length) {
-      h += '<div class="hist-pins"><span class="hist-sub" style="margin:0">📌 Sources de ce chapitre :</span> ' + c.refs.map(function(id) { var m = histMatItem(id); return m ? '<button class="hist-chip sm' + (HIST_AT.open === id ? ' on' : '') + '" onclick="histSrcOpen(\'' + id + '\')">' + esc(histMatIcon(m) + ' ' + histMatTitle(m).slice(0, 28)) + '</button>' : ''; }).join('') + '</div>';
+      h += '<div class="hist-pins"><span class="hist-sub" style="margin:0">📌 Sources de ce chapitre :</span> ' + c.refs.map(function(id) { var m = histMatItem(id); return m && !histMatLocked(m.kind) ? '<button class="hist-chip sm' + (HIST_AT.open === id ? ' on' : '') + '" onclick="histSrcOpen(\'' + id + '\')">' + esc(histMatIcon(m) + ' ' + histMatTitle(m).slice(0, 28)) + '</button>' : ''; }).join('') + '</div>';
     }
     h += '<div id="histSelBar" class="hist-selbar" style="display:none"><span id="histSelTxt"></span>' + (full ? '' : '<button class="hist-btn sm main" onmousedown="event.preventDefault()" onclick="histInsert(HIST_SEL)">➕ Insérer dans mon texte</button>')
       + '<button class="hist-btn sm" onmousedown="event.preventDefault()" onclick="histSelToIdea()">💡 Garder comme idée</button><button class="hist-btn sm" onmousedown="event.preventDefault()" onclick="histCopyText(HIST_SEL)">📋</button></div>';
@@ -35479,7 +35480,6 @@ function coMailBrand(o) {
 
   // ── onglet « Ma matière » (plein écran) ──
   function histMatiereHtml() {
-    if (histGateNeeded()) return histGateHtml(); /* GATE_MAT */
     return '<p class="hist-lead">Tous tes textes réunis : lettres, idées, conversation WhatsApp, conversation de travail. Ouvre-en un puis « ✍️ Nouveau chapitre à partir de ce texte », ou va dans l\'<b>Atelier</b> pour écrire avec tes textes à côté. Pour noter une idée qui te revient, utilise « 💡 Noter une idée » en haut à droite.</p>'
       + '<div class="hist-card noins" id="histSrcPane">' + histSrcHtml(true) + '</div>' + histImportCard();
   }
