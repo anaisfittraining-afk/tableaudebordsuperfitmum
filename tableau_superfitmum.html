@@ -5832,6 +5832,7 @@ ${e}`);return o}deleteShader(e){this.gl.deleteShader(e)}bindTextureToUniform(e,t
       #view-toi .toi-m audio,#view-toi .toi-m video{max-width:100%}
       #toiLb{position:fixed;inset:0;z-index:100000;background:rgba(14,17,36,.92);display:none;flex-direction:column;align-items:center;justify-content:center;padding:18px}
       #toiLb img{max-width:100%;max-height:78vh;border-radius:8px}
+      #toiLb video{max-width:100%;max-height:78vh;border-radius:8px;background:#000}#toiLb audio{width:min(520px,92vw)}
       #toiLb .cap{color:#D7D9EA;font-size:13px;margin:10px 0}
       #toiLb .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
       #toiLb button{padding:9px 14px;border-radius:10px;border:none;background:#fff;color:#1D2342;font-weight:700;cursor:pointer}
@@ -34922,6 +34923,7 @@ function coMailBrand(o) {
   function histRender() {
     histFlush(); histLoad();
     var root = document.getElementById('histRoot'); if (!root) return;
+    if (histGateNeeded()) { root.className = 'hist-wrap'; root.innerHTML = histGateHtml(); return; }
     if (HIST_OPEN && histChap(HIST_OPEN)) { root.innerHTML = histEditorHtml(histChap(HIST_OPEN)); histGrowAll(); return; }
     HIST_OPEN = '';
     histUiLoad();
@@ -35056,8 +35058,30 @@ function coMailBrand(o) {
     if (sig === HIST_WA_SIG) return;
     HIST_WA_SIG = sig; HIST_WA = null; HIST_WA_LOADING = false; HIST_WA_VS = null;
     if (!B.isOpen()) { HIST_WA_Q = ''; HIST_WA_PFX = ''; HIST_WA_WHO = ''; }
-    try { if (document.getElementById('histSrcPane')) histSrcRender(); } catch (e) {}
+    if (!B.isOpen()) HIST_GATE_VS = null;
+    try { var v = document.getElementById('view-histoire'); if (v && v.classList.contains('active') && document.getElementById('histRoot')) histRender(); else if (document.getElementById('histSrcPane')) histSrcRender(); } catch (e) {}
   };
+  // 🔒 Porte d'entrée : toute « Mon Histoire » s'ouvre avec le code du coffre ✨ Toi. (Pas de coffre sur cet appareil : pas de blocage, pour ne jamais t'enfermer dehors.)
+  var HIST_GATE_VS = null;
+  function histGateNeeded() {
+    var B = window.toiBridge; if (!B || B.isOpen()) return false;
+    if (HIST_GATE_VS === 'none') return false;
+    if (HIST_GATE_VS === null) { HIST_GATE_VS = 'load'; B.exists().then(function(ok) { HIST_GATE_VS = ok ? 'locked' : 'none'; histRender(); }, function() { HIST_GATE_VS = 'none'; histRender(); }); }
+    return true;
+  }
+  function histGateHtml() {
+    if (HIST_GATE_VS === 'load' || HIST_GATE_VS === null) return '<div class="hist-sub" style="padding:20px">Chargement…</div>';
+    return '<div class="hist-card hist-vlock" style="max-width:520px;margin:24px auto"><div class="hist-k">🔒 Mon Histoire</div><div class="hist-sub">Toute ta matière (lettres, idées, plan, manuscrit, conversation avec Renato) est protégée par le même code que ton onglet ✨ Toi.</div>'
+      + '<div class="hist-row" style="margin-top:10px"><input type="password" id="histGatePw" placeholder="Ton code Toi" autocomplete="off" onkeydown="if(event.key===\'Enter\')histGateUnlock()" style="flex:1;min-width:160px"><button class="hist-btn main" id="histGateGo" onclick="histGateUnlock()">Ouvrir</button></div><div id="histGateErr" class="hist-sub" style="color:#F2A99A;margin-top:6px"></div></div>';
+  }
+  function histGateUnlock() {
+    var i = document.getElementById('histGatePw'), B = window.toiBridge; if (!i || !B || !i.value) return;
+    var g = document.getElementById('histGateGo'); if (g) g.disabled = true;
+    B.unlock(i.value).then(function() { i.value = ''; histRender(); }, function(e) {
+      var m = document.getElementById('histGateErr'); if (m) m.textContent = (e && /^wait:/.test(e.message || '')) ? 'Patiente encore ' + e.message.slice(5) + ' s.' : 'Code incorrect.';
+      if (g) g.disabled = false;
+    });
+  }
   function histWaGoToi(tab) {
     try {
       var t = document.querySelector('.nav-tab[onclick*="\'toi\'"]'); if (!t) { showToast('Ouvre l’onglet ✨ Toi dans le menu.'); return; }
@@ -42534,8 +42558,8 @@ getH().then(function(h){CUR=h;});
     return h + '<div id="toiBody"></div></div>';
   }
   function bigBtn(id) {
-    var f = T.idx.media[id], cu = (T.idx.cfg || {}).cloudUrl;
-    return '<button class="toi-b sm" onclick="toi.openBig(\'' + id + '\')">' + (f.url ? '▶ Ouvrir' : cu ? '📂 Ouvrir le dossier cloud' : '🔗 Ajouter le lien') + '</button>' + (f.url ? '<button class="toi-b sm" title="Modifier le lien" onclick="toi.setLink(\'' + id + '\')">✎</button>' : '');
+    var f = T.idx.media[id];
+    return '<button class="toi-b sm" onclick="toi.openBig(\'' + id + '\')">' + (f.url ? '▶ Ouvrir' : DIR.map ? '▶ Ouvrir le fichier' : '📁 Ouvrir (relier mon dossier)') + '</button>' + (f.url ? '<button class="toi-b sm" title="Modifier le lien" onclick="toi.setLink(\'' + id + '\')">✎</button>' : '');
   }
   function mediaHtml(id, m) {
     var f = T.idx.media[id], F = fam(f.name);
@@ -42574,7 +42598,7 @@ getH().then(function(h){CUR=h;});
   async function filesHtml() {
     var res = await buildRes(), cfg = T.idx.cfg || {}, lim = T.fl || 120;
     var ids = Object.keys(T.idx.media).filter(function (k) { return T.idx.media[k].k !== 'img' && (!T.ff || fam(T.idx.media[k].name) === T.ff); }).sort(function (a, b) { return (T.idx.media[b].ts || '').localeCompare(T.idx.media[a].ts || ''); });
-    var h = '<div class="toi-card"><h3>📂 Dossier cloud pour les gros fichiers</h3><p>Les vidéos et fichiers trop lourds ne sont pas copiés dans le coffre : ils restent dans ton dossier. Mets ce dossier dans iCloud Drive, Google Drive ou Dropbox, crée un lien de partage, et colle-le ici : chaque vidéo de la conversation aura un bouton qui l\'ouvre (le nom du fichier est copié pour le retrouver). Tu peux aussi donner un lien précis à une vidéo avec « ✎ ».</p><div class="row"><input class="toi-in" id="toiCloud" style="flex:1;min-width:220px" placeholder="https://…" value="' + A(cfg.cloudUrl || '') + '"><button class="toi-b main" onclick="toi.saveCloud()">Enregistrer</button></div></div>';
+    var h = dirCard() + '<div class="toi-card"><h3>📂 Dossier cloud pour les gros fichiers</h3><p>Les vidéos et fichiers trop lourds ne sont pas copiés dans le coffre : ils restent dans ton dossier. Mets ce dossier dans iCloud Drive, Google Drive ou Dropbox, crée un lien de partage, et colle-le ici : chaque vidéo de la conversation aura un bouton qui l\'ouvre (le nom du fichier est copié pour le retrouver). Tu peux aussi donner un lien précis à une vidéo avec « ✎ ».</p><div class="row"><input class="toi-in" id="toiCloud" style="flex:1;min-width:220px" placeholder="https://…" value="' + A(cfg.cloudUrl || '') + '"><button class="toi-b main" onclick="toi.saveCloud()">Enregistrer</button></div></div>';
     h += '<div class="toi-bar">' + [['', 'Tous'], ['vid', '🎬 Vidéos'], ['aud', '🎙️ Vocaux'], ['doc', '📄 Documents']].map(function (x) { return '<button class="toi-b' + ((T.ff || '') === x[0] ? ' main' : '') + '" onclick="toi.ffilter(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>';
     if (!ids.length) return h + '<div class="toi-empty">Rien ici pour l\'instant.</div>';
     h += '<div class="toi-card" style="padding:4px 16px">' + ids.slice(0, lim).map(function (id) {
@@ -42635,7 +42659,7 @@ getH().then(function(h){CUR=h;});
   }
   function htmlTabHtml() {
     var cfg = T.idx.cfg || {};
-    return '<div class="toi-card"><h3>📄 Mettre à jour le fichier HTML</h3><p>Crée une nouvelle version du fichier « Conversation complète (avec pièces jointes).html » à partir de ce qu\'il y a dans le coffre (messages, photos, vocaux, liens vers les vidéos). Enregistre-le par-dessus l\'ancien dans ton dossier Renato.' + (cfg.htmlAt ? '<br>Dernière mise à jour : <b>' + E(new Date(cfg.htmlAt).toLocaleString('fr-FR')) + '</b>.' : '') + '</p>' +
+    return dirCard() + '<div class="toi-card"><h3>📄 Mettre à jour le fichier HTML</h3><p>Crée une nouvelle version du fichier « Conversation complète (avec pièces jointes).html » à partir de ce qu\'il y a dans le coffre (messages, photos, vocaux, liens vers les vidéos). Enregistre-le par-dessus l\'ancien dans ton dossier Renato.' + (cfg.htmlAt ? '<br>Dernière mise à jour : <b>' + E(new Date(cfg.htmlAt).toLocaleString('fr-FR')) + '</b>.' : '') + '</p>' +
       '<div class="toi-chk"><label><input type="radio" name="toiHp" value="th" checked> Photos en miniature (fichier léger)</label></div><div class="toi-chk"><label><input type="radio" name="toiHp" value="full"> Photos en grand (fichier plus lourd)</label></div><div class="toi-chk"><label><input type="checkbox" id="toiHa" checked> Inclure les messages vocaux (écoutables dans le fichier)</label></div>' +
       '<div class="row" style="margin-top:8px"><button class="toi-b main" id="toiHx" onclick="toi.exportHtml()">Créer le fichier HTML</button><span id="toiHm" style="font-size:12.5px;color:var(--mute)"></span></div><p style="margin-top:10px;color:#A8402E">⚠️ Ce fichier n\'est pas protégé par ton code : garde-le seulement sur ton ordinateur, jamais sur GitHub ni en pièce jointe.</p></div>';
   }
@@ -42684,7 +42708,7 @@ getH().then(function(h){CUR=h;});
         else if (id) {
           var f = med[id], F = fam(f.name);
           if (f.k === 'img') { var b = await getMediaBlob(id, !full); if (b) media = '<img loading="lazy" alt="photo" src="' + (await b2d(b)) + '">'; if (++cnt % 15 === 0) say('Mois ' + (i + 1) + ' / ' + ms.length + ' · ' + cnt + ' photos…'); }
-          else if (f.k === 'big') { var u = f.url || cfg.cloudUrl; media = '<div class="med">' + FAMIC[F] + ' ' + (u ? '<a target="_blank" rel="noopener" href="' + A(u) + '">' + E(nice(f.name)) + '</a>' : E(nice(f.name)) + ' <em>(dans ton dossier)</em>') + '</div>'; }
+          else if (f.k === 'big') { var u = f.url || (f.rp ? f.rp.split('/').map(encodeURIComponent).join('/') : cfg.cloudUrl); media = '<div class="med">' + FAMIC[F] + ' ' + (u ? '<a target="_blank" rel="noopener" href="' + A(u) + '">' + E(nice(f.name)) + '</a>' : E(nice(f.name)) + ' <em>(dans ton dossier)</em>') + '</div>'; }
           else if (F === 'aud' && withAudio) { var ab = await getMediaBlob(id, false); media = ab ? '<audio controls preload="none" src="' + (await b2d(ab)) + '"></audio>' : ''; }
           else media = '<div class="med">' + FAMIC[F] + ' ' + E(nice(f.name)) + '</div>';
         }
@@ -42693,7 +42717,8 @@ getH().then(function(h){CUR=h;});
       parts.push('</section>');
     }
     parts.push('</main><script>document.getElementById("q").addEventListener("input",function(){var v=this.value.toLowerCase();document.querySelectorAll(".m").forEach(function(e){e.style.display=(!v||e.textContent.toLowerCase().indexOf(v)>=0)?"":"none"})})<\/script></body></html>');
-    var blob = new Blob(parts, { type: 'text/html' }), u2 = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u2; a.download = 'Conversation complète (avec pièces jointes).html'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u2); }, 60000);
+    var blob = new Blob(parts, { type: 'text/html' }); if (await saveInDir(blob)) return blob.size;
+    var u2 = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u2; a.download = 'Conversation complète (avec pièces jointes).html'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u2); }, 60000);
     return blob.size;
   }
 
@@ -42723,6 +42748,77 @@ getH().then(function(h){CUR=h;});
   function busyBtn() { var g = $('toiGo'); if (g) g.disabled = true; }
   function waitLeft() { return Math.ceil((T.until - Date.now()) / 1000); }
 
+  // ── 📁 Dossier de tes fichiers (vidéos, vocaux, documents) : relié une seule fois, ensuite chaque bouton ouvre DIRECTEMENT le bon fichier ──
+  var DIR = { map: null, lc: null, handle: null, n: 0, name: '' };
+  function dirBuild(out, name) { DIR.map = out; DIR.lc = {}; var n = 0; Object.keys(out).forEach(function (k) { DIR.lc[k.toLowerCase()] = out[k]; n++; }); DIR.n = n; DIR.name = name || ''; }
+  async function dirWalk(h, base, out) {
+    for await (var ent of h.values()) {
+      if (ent.name.charAt(0) === '.') continue;
+      if (ent.kind === 'file') (out[ent.name] = out[ent.name] || []).push({ path: base + ent.name, get: (function (e) { return function () { return e.getFile(); }; })(ent) });
+      else await dirWalk(ent, base + ent.name + '/', out);
+    }
+  }
+  function dirFromFiles(list) {
+    var out = {}; Array.prototype.forEach.call(list, function (f) {
+      if (f.name.charAt(0) === '.') return; var rp = (f.webkitRelativePath || f.name).split('/'); if (rp.length > 1) rp.shift();
+      (out[f.name] = out[f.name] || []).push({ path: rp.join('/'), get: function () { return Promise.resolve(f); } });
+    }); return out;
+  }
+  function dirFind(name) { var l = DIR.map && (DIR.map[name] || DIR.lc[String(name || '').toLowerCase()]); return l ? l[0] : null; }
+  async function dirPick() {
+    if (window.showDirectoryPicker) {
+      try { var h = await window.showDirectoryPicker({ id: 'sfm-renato', mode: 'readwrite' }); var out = {}; await dirWalk(h, '', out); DIR.handle = h; dirBuild(out, h.name); try { await kset('dirHandle', h); } catch (e) {} return true; }
+      catch (e) { if (!(e && e.name === 'AbortError')) toast('Impossible d’ouvrir ce dossier : ' + (e.message || e)); return false; }
+    }
+    return new Promise(function (res) {
+      var i = document.createElement('input'); i.type = 'file'; i.webkitdirectory = true; i.multiple = true; i.style.display = 'none'; document.body.appendChild(i);
+      i.onchange = function () { if (i.files && i.files.length) { dirBuild(dirFromFiles(i.files), (i.files[0].webkitRelativePath || '').split('/')[0]); res(true); } else res(false); i.remove(); };
+      i.oncancel = function () { res(false); i.remove(); }; i.click();
+    });
+  }
+  async function dirEnsure() {
+    if (DIR.map) return true;
+    try {
+      var h = await kget('dirHandle');
+      if (h && h.queryPermission) {
+        var p = await h.queryPermission({ mode: 'readwrite' }); if (p !== 'granted') p = await h.requestPermission({ mode: 'readwrite' });
+        if (p === 'granted') { var out = {}; await dirWalk(h, '', out); DIR.handle = h; dirBuild(out, h.name); return true; }
+      }
+    } catch (e) {}
+    return dirPick();
+  }
+  async function linkAll() {
+    if (!DIR.map) return 0; var n = 0, ch = false;
+    Object.keys(T.idx.media).forEach(function (id) { var f = T.idx.media[id]; if (f.k === 'img') return; var e = dirFind(f.name); if (e) { n++; if (f.rp !== e.path) { f.rp = e.path; ch = true; } } });
+    if (ch) await saveIdx(); return n;
+  }
+  async function openLocal(id) {
+    var f = T.idx.media[id]; if (!f) return;
+    if (!(await dirEnsure())) return;
+    var ent = dirFind(f.name);
+    if (!ent) { toast('« ' + nice(f.name) + ' » n’est pas dans ce dossier. Choisis le bon dossier avec « 📁 Choisir mon dossier » (onglet Fichiers & vidéos).'); return; }
+    if (f.rp !== ent.path) { f.rp = ent.path; try { await saveIdx(); } catch (e) {} }
+    var file = await ent.get(), F = fam(f.name), u = URL.createObjectURL(file); T.urls.push(u);
+    if (F === 'vid' || F === 'aud') {
+      var l = $('toiLb'); if (l.parentNode !== document.body) document.body.appendChild(l);
+      l.innerHTML = '<div class="cap">' + E(nice(f.name)) + '</div>' + (F === 'vid' ? '<video src="' + u + '" controls autoplay playsinline></video>' : '<audio src="' + u + '" controls autoplay></audio>') + '<div class="row" style="margin-top:10px"><button onclick="toi.closeLb()">Fermer</button></div>';
+      l.style.display = 'flex';
+    } else { var a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
+  }
+  function dirCard() {
+    var linked = Object.keys(T.idx.media).filter(function (k) { return T.idx.media[k].rp; }).length;
+    var st = DIR.map ? '✓ Relié : ' + DIR.n + ' fichiers dans « ' + E(DIR.name) + ' »' : (linked ? linked + ' fichiers déjà repérés : clique sur « Choisir mon dossier » pour les rouvrir' : 'Pas encore relié');
+    return '<div class="toi-card"><h3>📁 Mon dossier Renato (ouvrir directement le bon fichier)</h3><p>Relie ton dossier une seule fois (par exemple « Renato - complet », hors iCloud). Ensuite chaque bouton ouvre directement la bonne vidéo, le bon vocal ou le bon document, sans passer par le dossier. Le coffre ne lit que les noms des fichiers : rien n\'est copié ni envoyé. Le fichier HTML s\'enregistre aussi directement dans ce dossier, avec des liens qui ouvrent le bon fichier.</p><div class="row"><button class="toi-b main" onclick="toi.pickDir()">📁 Choisir mon dossier</button><span style="font-size:12.5px;color:var(--mute)">' + st + '</span></div>'
+      + (window.showDirectoryPicker ? '' : '<p style="margin:8px 0 0;color:#8A5A00">Sur ce navigateur, le dossier est à re-choisir à chaque ouverture et le fichier HTML est téléchargé : mets-le à la racine de ton dossier Renato pour que ses liens fonctionnent. Chrome retient le dossier.</p>') + '</div>';
+  }
+  async function saveInDir(blob) {
+    T.savedDir = false; if (!DIR.handle) return false;
+    try {
+      var p = await DIR.handle.queryPermission({ mode: 'readwrite' }); if (p !== 'granted') p = await DIR.handle.requestPermission({ mode: 'readwrite' }); if (p !== 'granted') return false;
+      var fh = await DIR.handle.getFileHandle('Conversation complète (avec pièces jointes).html', { create: true }), w = await fh.createWritable(); await w.write(blob); await w.close(); T.savedDir = true; return true;
+    } catch (e) { return false; }
+  }
+
   // Pont avec « Mon Histoire » : la conversation y est lue directement dans ce coffre (même code, rien n'est copié ailleurs).
   window.toiBridge = {
     isOpen: function () { return !!T.key; },
@@ -42745,7 +42841,7 @@ getH().then(function(h){CUR=h;});
       if (!id || !T.idx.media[id]) return '<div class="hist-wa-med">' + FAMIC[fam(m[3])] + ' ' + E(nice(m[3])) + ' <em>(pièce jointe non rapprochée)</em></div>';
       var f = T.idx.media[id], F = fam(f.name);
       if (f.k === 'img') return '<img class="hist-ph" data-mid="' + id + '" alt="photo" onclick="toi.open(\'' + id + '\')">';
-      if (f.k === 'big') return '<div class="hist-wa-med">' + FAMIC[F] + ' ' + E(nice(f.name)) + (f.url ? ' <button class="hist-btn sm" onclick="toi.openBig(\'' + id + '\')">▶ Ouvrir</button>' : '') + '</div>';
+      if (f.k === 'big') return '<div class="hist-wa-med">' + FAMIC[F] + ' ' + E(nice(f.name)) + ' <button class="hist-btn sm" onclick="toi.openBig(\'' + id + '\')">▶ Ouvrir</button>' + '</div>';
       if (F === 'aud' || F === 'vid') return '<div class="hist-wa-med" id="hpl' + id + '">' + FAMIC[F] + ' ' + E(nice(f.name)) + ' <button class="hist-btn sm" onclick="toi.play(\'' + id + '\',\'hpl' + id + '\')">▶ ' + (F === 'aud' ? 'Écouter' : 'Voir') + '</button></div>';
       return '<div class="hist-wa-med">' + FAMIC[F] + ' ' + E(nice(f.name)) + '</div>';
     },
@@ -42817,11 +42913,12 @@ getH().then(function(h){CUR=h;});
     },
     chatOn: function (i, v) { T.stage.chats[i].on = v; renderBody(); },
     catOn: function (k, v) { T.stage.cats[k].on = v; },
-    openBig: function (id) {
-      var f = T.idx.media[id], u = f.url || (T.idx.cfg || {}).cloudUrl; if (!u) return toi.setLink(id);
-      try { if (!f.url && navigator.clipboard) navigator.clipboard.writeText(nice(f.name)); } catch (e) {}
-      window.open(u, '_blank', 'noopener,noreferrer'); if (!f.url) toast('Nom du fichier copié : ' + nice(f.name));
+    openBig: async function (id) {
+      var f = T.idx.media[id]; if (!f) return;
+      if (f.url) { window.open(f.url, '_blank', 'noopener,noreferrer'); return; }
+      await openLocal(id);
     },
+    pickDir: async function () { if (await dirPick()) { var n = await linkAll(); renderBody(); toast('✓ Dossier relié : ' + n + ' fichiers retrouvés'); } },
     setLink: async function (id) {
       var f = T.idx.media[id], u = window.prompt('Lien vers « ' + nice(f.name) + ' » (iCloud, Drive, Dropbox…). Laisse vide pour retirer le lien.', f.url || ''); if (u === null) return;
       u = u.trim(); if (u && !okUrl(u)) return toast('Le lien doit commencer par https://');
@@ -42868,7 +42965,7 @@ getH().then(function(h){CUR=h;});
     exportHtml: async function () {
       var btn = $('toiHx'), msg = $('toiHm'), full = (document.querySelector('input[name=toiHp]:checked') || {}).value === 'full', aud = $('toiHa').checked;
       btn.disabled = true; T.busy = true;
-      try { var n = await exportHtml(full, aud, function (t) { msg.textContent = t; }); msg.textContent = '✓ Fichier créé (' + fmtSize(n) + '). Enregistre-le par-dessus l\'ancien.'; T.idx.cfg = T.idx.cfg || {}; T.idx.cfg.htmlAt = Date.now(); await saveIdx(); }
+      try { if (DIR.map) await linkAll(); var n = await exportHtml(full, aud, function (t) { msg.textContent = t; }); msg.textContent = T.savedDir ? '✓ Fichier enregistré directement dans ton dossier « ' + DIR.name + ' » (' + fmtSize(n) + ').' : '✓ Fichier créé (' + fmtSize(n) + '). Enregistre-le à la racine de ton dossier Renato, par-dessus l\'ancien.'; T.idx.cfg = T.idx.cfg || {}; T.idx.cfg.htmlAt = Date.now(); await saveIdx(); }
       catch (e) { msg.textContent = '⚠️ ' + (e.message || e); }
       T.busy = false; btn.disabled = false;
     },
