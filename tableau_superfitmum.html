@@ -34923,7 +34923,6 @@ function coMailBrand(o) {
   function histRender() {
     histFlush(); histLoad();
     var root = document.getElementById('histRoot'); if (!root) return;
-    if (histGateNeeded()) { root.className = 'hist-wrap'; root.innerHTML = histGateHtml(); return; }
     if (HIST_OPEN && histChap(HIST_OPEN)) { root.innerHTML = histEditorHtml(histChap(HIST_OPEN)); histGrowAll(); return; }
     HIST_OPEN = '';
     histUiLoad();
@@ -35071,7 +35070,7 @@ function coMailBrand(o) {
   }
   function histGateHtml() {
     if (HIST_GATE_VS === 'load' || HIST_GATE_VS === null) return '<div class="hist-sub" style="padding:20px">Chargement…</div>';
-    return '<div class="hist-card hist-vlock" style="max-width:520px;margin:24px auto"><div class="hist-k">🔒 Mon Histoire</div><div class="hist-sub">Toute ta matière (lettres, idées, plan, manuscrit, conversation avec Renato) est protégée par le même code que ton onglet ✨ Toi.</div>'
+    return '<div class="hist-card hist-vlock" style="max-width:520px;margin:24px auto"><div class="hist-k">🔒 Ma matière</div><div class="hist-sub">Ta matière (lettres, idées, conversation avec Renato) est protégée par le même code que ton onglet ✨ Toi. Le reste de Mon Histoire (atelier, plan, manuscrit, mur) reste libre d\'accès.</div>'
       + '<div class="hist-row" style="margin-top:10px"><input type="password" id="histGatePw" placeholder="Ton code Toi" autocomplete="off" onkeydown="if(event.key===\'Enter\')histGateUnlock()" style="flex:1;min-width:160px"><button class="hist-btn main" id="histGateGo" onclick="histGateUnlock()">Ouvrir</button></div><div id="histGateErr" class="hist-sub" style="color:#F2A99A;margin-top:6px"></div></div>';
   }
   function histGateUnlock() {
@@ -35218,6 +35217,7 @@ function coMailBrand(o) {
   function histSrcOpen(id) { var m = histMatItem(id); if (!m) return; HIST_AT.kind = m.kind; HIST_AT.open = id; HIST_AT.edit = ''; if (HIST_TAB === 'atelier' && HIST_AT.layout === 'write') histLayout(histNarrow() ? 'src' : 'split'); histSrcRender(); var p = document.getElementById('histSrcPane'); if (p) p.scrollTop = 0; }
   function histSrcBack() { HIST_AT.open = ''; HIST_AT.edit = ''; histSrcRender(); }
   function histSrcHtml(full) {
+    if (histGateNeeded()) return histGateHtml();
     var k = HIST_AT.kind, c = histChap(HIST_AT.chap), h = '';
     h += '<div class="hist-flow" style="margin:0 0 8px">';
     ['lettre', 'idee', 'wa', 'conv'].forEach(function(x) { var n = histKindCount(x); h += '<button class="hist-chip' + (k === x ? ' on' : '') + '" onclick="histSrcKind(\'' + x + '\')">' + HIST_KIND[x] + (n !== '' ? ' · ' + n : '') + '</button>'; });
@@ -35479,6 +35479,7 @@ function coMailBrand(o) {
 
   // ── onglet « Ma matière » (plein écran) ──
   function histMatiereHtml() {
+    if (histGateNeeded()) return histGateHtml(); /* GATE_MAT */
     return '<p class="hist-lead">Tous tes textes réunis : lettres, idées, conversation WhatsApp, conversation de travail. Ouvre-en un puis « ✍️ Nouveau chapitre à partir de ce texte », ou va dans l\'<b>Atelier</b> pour écrire avec tes textes à côté. Pour noter une idée qui te revient, utilise « 💡 Noter une idée » en haut à droite.</p>'
       + '<div class="hist-card noins" id="histSrcPane">' + histSrcHtml(true) + '</div>' + histImportCard();
   }
@@ -42595,10 +42596,43 @@ getH().then(function(h){CUR=h;});
     T.photoIds = ids;
     return Object.keys(by).sort().map(function (y) { return '<h4 class="toi-mo">' + (y === '000000' ? 'Sans date' : ymLabel(y)) + ' · ' + by[y].length + '</h4><div class="toi-grid">' + by[y].map(function (id) { return '<img class="toi-ph" data-mid="' + id + '" alt="" onclick="toi.open(\'' + id + '\')">'; }).join('') + '</div>'; }).join('');
   }
+  // ── 🔗 Liens précis (Google Drive, iCloud, Dropbox…) : liste « nom du fichier ; lien » collée ou chargée, reliée par le nom ──
+  function lkn(n) { n = String(n || '').split(/[\\/]/).pop(); try { n = n.normalize('NFC'); } catch (e) {} return n.toLowerCase().trim(); }
+  function lkb(n) { return lkn(n).replace(/\.[a-z0-9]{2,5}$/, ''); }
+  function parseLinks(txt) {
+    var out = [], t = String(txt || '').replace(/^﻿/, '').trim(); if (!t) return out;
+    if (t.charAt(0) === '{' || t.charAt(0) === '[') {
+      try {
+        var j = JSON.parse(t);
+        if (Array.isArray(j)) j.forEach(function (x) { if (Array.isArray(x)) out.push([x[0], x[1]]); else if (x) out.push([x.name || x.nom || x.file, x.url || x.lien || x.link]); });
+        else Object.keys(j).forEach(function (k) { out.push([k, j[k]]); });
+        return out.filter(function (x) { return x[0] && x[1]; });
+      } catch (e) {}
+    }
+    var pend = null;
+    t.split(/\r?\n/).forEach(function (ln) {
+      var m = ln.match(/https?:\/\/[^\s"';,|<>]+/);
+      if (!m) { var q = ln.replace(/^[\s;,|"'\t]+|[\s;,|"'\t]+$/g, ''); pend = q || null; return; }
+      var nm = ln.replace(m[0], '').replace(/^[\s;,|"'\t]+|[\s;,|"'\t]+$/g, '') || pend; pend = null;
+      if (nm) out.push([nm, m[0]]);
+    });
+    return out;
+  }
+  function linksCard() {
+    var ids = Object.keys(T.idx.media).filter(function (k) { return T.idx.media[k].k === 'big'; }), n = ids.length, ok = ids.filter(function (k) { return T.idx.media[k].url; }).length;
+    if (!n) return '';
+    return '<div class="toi-card"><h3>🔗 Lien précis pour chaque gros fichier (Google Drive…)</h3><p>Colle ici ta liste « nom du fichier ; lien » (ou charge un fichier .txt / .csv). Chaque vidéo ou gros fichier est relié par son nom : son bouton ouvre alors <b>exactement ce fichier</b> sur Drive, pas le dossier.</p>'
+      + '<p style="font-size:13px"><b>' + ok + '</b> sur <b>' + n + '</b> gros fichiers ont déjà un lien précis.</p>'
+      + '<textarea class="toi-in" id="toiLinksTxt" rows="4" style="width:100%;box-sizing:border-box" placeholder="VID-20230412-WA0007.mp4 ; https://drive.google.com/file/d/…"></textarea>'
+      + '<div class="row" style="margin-top:8px"><input type="file" id="toiLinksFile" accept=".txt,.csv,.tsv,.json"><button class="toi-b main" onclick="toi.importLinks()">Relier les fichiers</button></div>'
+      + '<p id="toiLinksMsg" style="font-size:13px;color:var(--mute)">' + E(T.linksMsg || '') + '</p>'
+      + '<details style="font-size:13px"><summary style="cursor:pointer;font-weight:600">Comment obtenir cette liste depuis Google Drive ?</summary><ol style="margin:8px 0 0 18px;padding:0;line-height:1.55"><li>Ouvre ton dossier sur Drive : dans l\'adresse, copie le code après <i>folders/</i>.</li><li>Va sur <b>script.google.com</b> › Nouveau projet, puis clique ci-dessous sur « Copier le script » et colle-le (remplace tout).</li><li>Remplace <i>COLLE_ICI_LE_CODE_DU_DOSSIER</i> par ton code, clique ▶ Exécuter et autorise (c\'est ton propre compte).</li><li>Un fichier <b>liens_drive.txt</b> apparaît dans ton Drive : ouvre-le, copie tout, colle ici.</li></ol><button class="toi-b sm" style="margin-top:8px" onclick="toi.copyScript()">📋 Copier le script</button></details></div>';
+  }
+  var LINK_SCRIPT = ['function exporterLiens() {', "  var ID = 'COLLE_ICI_LE_CODE_DU_DOSSIER';", '  var lignes = [];', '  function parcours(d) {', '    var f = d.getFiles();', '    while (f.hasNext()) { var x = f.next(); lignes.push(x.getName() + \' ; \' + x.getUrl()); }', '    var s = d.getFolders();', '    while (s.hasNext()) parcours(s.next());', '  }', '  parcours(DriveApp.getFolderById(ID));', "  var fic = DriveApp.createFile('liens_drive.txt', lignes.join('\\n'));", "  Logger.log('Fichier cree dans ton Drive : ' + fic.getUrl());", '}'].join('\n');
   async function filesHtml() {
     var res = await buildRes(), cfg = T.idx.cfg || {}, lim = T.fl || 120;
     var ids = Object.keys(T.idx.media).filter(function (k) { return T.idx.media[k].k !== 'img' && (!T.ff || fam(T.idx.media[k].name) === T.ff); }).sort(function (a, b) { return (T.idx.media[b].ts || '').localeCompare(T.idx.media[a].ts || ''); });
-    var h = dirCard() + '<div class="toi-card"><h3>📂 Dossier cloud pour les gros fichiers</h3><p>Les vidéos et fichiers trop lourds ne sont pas copiés dans le coffre : ils restent dans ton dossier. Mets ce dossier dans iCloud Drive, Google Drive ou Dropbox, crée un lien de partage, et colle-le ici : chaque vidéo de la conversation aura un bouton qui l\'ouvre (le nom du fichier est copié pour le retrouver). Tu peux aussi donner un lien précis à une vidéo avec « ✎ ».</p><div class="row"><input class="toi-in" id="toiCloud" style="flex:1;min-width:220px" placeholder="https://…" value="' + A(cfg.cloudUrl || '') + '"><button class="toi-b main" onclick="toi.saveCloud()">Enregistrer</button></div></div>';
+    var h = dirCard() + linksCard() + '<div class="toi-card"><h3>📂 Dossier cloud pour les gros fichiers</h3><p>Les vidéos et fichiers trop lourds ne sont pas copiés dans le coffre : ils restent dans ton dossier. Mets ce dossier dans iCloud Drive, Google Drive ou Dropbox, crée un lien de partage, et colle-le ici : chaque vidéo de la conversation aura un bouton qui l\'ouvre (le nom du fichier est copié pour le retrouver). Tu peux aussi donner un lien précis à une vidéo avec « ✎ ».</p><div class="row"><input class="toi-in" id="toiCloud" style="flex:1;min-width:220px" placeholder="https://…" value="' + A(cfg.cloudUrl || '') + '"><button class="toi-b main" onclick="toi.saveCloud()">Enregistrer</button></div></div>';
     h += '<div class="toi-bar">' + [['', 'Tous'], ['vid', '🎬 Vidéos'], ['aud', '🎙️ Vocaux'], ['doc', '📄 Documents']].map(function (x) { return '<button class="toi-b' + ((T.ff || '') === x[0] ? ' main' : '') + '" onclick="toi.ffilter(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>';
     if (!ids.length) return h + '<div class="toi-empty">Rien ici pour l\'instant.</div>';
     h += '<div class="toi-card" style="padding:4px 16px">' + ids.slice(0, lim).map(function (id) {
@@ -42919,6 +42953,27 @@ getH().then(function(h){CUR=h;});
       await openLocal(id);
     },
     pickDir: async function () { if (await dirPick()) { var n = await linkAll(); renderBody(); toast('✓ Dossier relié : ' + n + ' fichiers retrouvés'); } },
+    importLinks: async function () {
+      var txt = ($('toiLinksTxt') && $('toiLinksTxt').value) || '', fi = $('toiLinksFile');
+      if (fi && fi.files && fi.files[0]) { try { txt += '\n' + await fi.files[0].text(); } catch (e) { return toast('Impossible de lire ce fichier'); } }
+      var rows = parseLinks(txt).filter(function (r) { return okUrl(String(r[1]).trim()); });
+      if (!rows.length) { T.linksMsg = 'Je n\'ai trouvé aucune ligne « nom ; lien https://… ». Vérifie ta liste.'; return renderBody(); }
+      var byN = {}, byB = {}; rows.forEach(function (r, i) { var u = String(r[1]).trim(); byN[lkn(r[0])] = [u, i]; byB[lkb(r[0])] = [u, i]; });
+      var used = {}, done = 0, big = 0, miss = 0;
+      Object.keys(T.idx.media).forEach(function (id) {
+        var f = T.idx.media[id]; if (f.k !== 'big') return; big++;
+        var h = byN[lkn(f.name)] || byB[lkb(f.name)];
+        if (h) { f.url = h[0]; used[h[1]] = 1; done++; } else if (!f.url) miss++;
+      });
+      var unused = rows.length - Object.keys(used).length;
+      await saveIdx();
+      T.linksMsg = '✓ ' + done + ' fichier' + (done > 1 ? 's' : '') + ' relié' + (done > 1 ? 's' : '') + ' à son lien précis' + (miss ? ' · ' + miss + ' gros fichier' + (miss > 1 ? 's' : '') + ' sans lien (nom introuvable dans ta liste)' : '') + (unused > 0 ? ' · ' + unused + ' ligne' + (unused > 1 ? 's' : '') + ' de ta liste sans correspondance' : '') + '.';
+      renderBody(); toast(done ? '✓ ' + done + ' fichiers reliés' : 'Aucun nom ne correspond');
+    },
+    copyScript: async function () {
+      try { await navigator.clipboard.writeText(LINK_SCRIPT); toast('✓ Script copié'); }
+      catch (e) { window.prompt('Copie ce script (Cmd+C) :', LINK_SCRIPT); }
+    },
     setLink: async function (id) {
       var f = T.idx.media[id], u = window.prompt('Lien vers « ' + nice(f.name) + ' » (iCloud, Drive, Dropbox…). Laisse vide pour retirer le lien.', f.url || ''); if (u === null) return;
       u = u.trim(); if (u && !okUrl(u)) return toast('Le lien doit commencer par https://');
