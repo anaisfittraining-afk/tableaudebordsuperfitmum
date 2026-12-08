@@ -5330,8 +5330,366 @@ ${e}`);return o}deleteShader(e){this.gl.deleteShader(e)}bindTextureToUniform(e,t
       <div class="sub-tab active" onclick="showSubView('task_video', this)">🎬 Création vidéos</div>
       <div class="sub-tab" onclick="showSubView('calendrier', this)">🗓️ Assistant marketing</div>
       <div class="sub-tab" onclick="showSubView('logos', this)">🖼️ Logo/visuel</div>
+      <div class="sub-tab" onclick="showSubView('visuels_pub', this)">📣 Visuels pub</div>
       <div class="sub-tab" onclick="showSubView('process_marketing', this)">📚 Process</div>
     </div>
+    <div class="view-sub" id="subview-visuels_pub">
+      <div class="section-title" style="margin-bottom:6px"><h2>📣 Visuels pub</h2></div>
+      <p style="color:#66735F;font-size:13px;margin-bottom:14px;max-width:760px">Crée tes visuels pour Facebook et Instagram : choisis ta photo (le fond est retiré automatiquement, sur ton ordinateur), puis écris tes textes <b>où tu veux</b> en les faisant glisser sur l'image. Format 4:5 (fil), 9:16 (stories / reels) ou carré.</p>
+      <div style="display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start">
+        <div style="flex:1 1 440px;min-width:290px;max-width:560px">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;align-items:center">
+            <span style="font-size:12px;font-weight:700;color:#3F5D46">Format :</span>
+            <button type="button" data-vpfmt="4:5" onclick="vpFmt('4:5')" class="vpb">4:5 · fil</button>
+            <button type="button" data-vpfmt="9:16" onclick="vpFmt('9:16')" class="vpb">9:16 · stories / reels</button>
+            <button type="button" data-vpfmt="1:1" onclick="vpFmt('1:1')" class="vpb">1:1 · carré</button>
+            <button type="button" data-vpfmt="profil" onclick="vpFmt('profil')" class="vpb">👤 Photo de profil</button>
+          </div>
+          <div style="position:relative;border:1px solid #E2DCC8;border-radius:12px;overflow:hidden;background:#fff;line-height:0;text-align:center">
+            <canvas id="vpCanvas" width="1080" height="1350" style="max-width:100%;max-height:78vh;width:auto;height:auto;display:inline-block;touch-action:none;cursor:grab"></canvas>
+            <div id="vpBusy" style="display:none;position:absolute;inset:0;background:rgba(251,249,238,.88);line-height:1.4;align-items:center;justify-content:center;flex-direction:column;gap:10px;text-align:center;padding:20px">
+              <div style="font-size:30px">⏳</div>
+              <div id="vpBusyTxt" style="font-size:14px;font-weight:700;color:#2C4432"></div>
+              <div style="width:60%;max-width:320px;height:8px;background:#E7EEE1;border-radius:6px;overflow:hidden"><div id="vpBar" style="height:100%;width:0%;background:#5C7A58;transition:width .3s"></div></div>
+              <div style="font-size:12px;color:#66735F;max-width:420px">La toute première fois, le moteur de détourage se télécharge (environ 45 Mo) puis reste en mémoire.</div>
+            </div>
+          </div>
+          <label id="vpRoundL" style="display:none;gap:6px;align-items:center;font-size:12px;color:#3E4A3A;margin-top:6px;cursor:pointer"><input type="checkbox" id="vpRound" checked onchange="vpRound(this.checked)"> Découper en rond (l'extérieur du cercle devient transparent dans le PNG)</label>
+          <div style="font-size:11.5px;color:#66735F;margin-top:6px">👆 Clique sur un texte, une barre ou ta photo pour la sélectionner, puis fais-la glisser. Les pointillés ne sont jamais dans l'image téléchargée.</div>
+          <label style="display:flex;gap:6px;align-items:center;font-size:12px;color:#3E4A3A;margin-top:6px;cursor:pointer"><input type="checkbox" id="vpSafe" onchange="vpSafe(this.checked)"> Montrer les zones à éviter en stories / reels (haut et bas, masqués par l'application)</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+            <button type="button" onclick="vpDownload()" style="padding:9px 16px;background:linear-gradient(135deg,#5C7A58,#3F5D46);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer">⬇️ Télécharger (PNG)</button>
+            <button type="button" onclick="vpCopy()" class="vpb2">📋 Copier l'image</button>
+            <button type="button" onclick="vpDownloadCut()" class="vpb2">✂️ Photo sans fond seule</button>
+          </div>
+          <div id="vpMsg" style="font-size:12px;margin-top:8px;color:#66735F"></div>
+        </div>
+        <div style="flex:1 1 300px;min-width:270px;max-width:420px;display:flex;flex-direction:column;gap:12px">
+          <div style="padding:12px;background:#FBF9EE;border:1px dashed #D6DFCC;border-radius:10px">
+            <div style="font-size:12px;font-weight:700;color:#3F5D46;margin-bottom:8px">✨ Partir d'un modèle</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button type="button" class="vpb2" onclick="vpTpl('recherche')">Recherche mamans (fond noir, mes couleurs)</button>
+              <button type="button" class="vpb2" onclick="vpTpl('douce')">co-NAÎTRE (fond crème)</button>
+              <button type="button" class="vpb2" onclick="vpTpl('profil')">Photo de profil</button>
+              <button type="button" class="vpb2" onclick="vpTpl('vide')">Page vierge</button>
+            </div>
+          </div>
+          <div style="padding:12px;background:#EEF0E6;border-radius:10px">
+            <div style="font-size:12px;font-weight:700;color:#3F5D46;margin-bottom:8px">📷 Ma photo</div>
+            <input type="file" id="vpFile" accept="image/*" style="display:none" onchange="vpPick(this,'cut')">
+            <input type="file" id="vpFileBg" accept="image/*" style="display:none" onchange="vpPick(this,'bg')">
+            <input type="file" id="vpFileImg" accept="image/*" style="display:none" onchange="vpPick(this,'img')">
+            <button type="button" onclick="document.getElementById('vpFile').click()" style="padding:9px 14px;background:#D97A52;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;width:100%">📷 Choisir une photo et retirer le fond</button>
+            <label style="display:flex;gap:6px;align-items:flex-start;font-size:12px;color:#3E4A3A;margin-top:8px;cursor:pointer"><input type="checkbox" id="vpAlready" style="margin-top:2px"> Ma photo est déjà détourée (PNG sans fond) : ne pas retirer le fond</label>
+            <label style="display:flex;gap:6px;align-items:flex-start;font-size:12px;color:#3E4A3A;margin-top:6px;cursor:pointer"><input type="checkbox" id="vpHQ" style="margin-top:2px"> Haute qualité (plus lent, ~90 Mo la 1<sup>re</sup> fois)</label>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
+              <button type="button" class="vpb2" onclick="document.getElementById('vpFileBg').click()">🖼️ Photo en fond plein cadre</button>
+              <button type="button" class="vpb2" onclick="document.getElementById('vpFileImg').click()">➕ Ajouter une image / logo</button>
+            </div>
+            <label style="font-size:12px;color:#3E4A3A;display:flex;gap:8px;align-items:center;margin-top:10px">Taille de la photo <input type="range" id="vpPhS" min="20" max="200" value="75" oninput="vpPhoto('size',this.value)" style="flex:1"></label>
+            <label style="font-size:12px;color:#3E4A3A;display:flex;gap:8px;align-items:center;margin-top:6px">Assombrir le fond photo <input type="range" id="vpBgDark" min="0" max="85" value="35" oninput="vpPhoto('dark',this.value)" style="flex:1"></label>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+              <button type="button" class="vpb2" onclick="vpPhoto('flip')">↔️ Retourner</button>
+              <button type="button" class="vpb2" onclick="vpPhoto('remove')">🗑️ Retirer la photo</button>
+              <button type="button" class="vpb2" onclick="vpPhoto('removebg')">🗑️ Retirer le fond photo</button>
+            </div>
+          </div>
+          <div style="padding:12px;background:#EEF0E6;border-radius:10px">
+            <div style="font-size:12px;font-weight:700;color:#3F5D46;margin-bottom:8px">🎨 Couleur de fond</div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+              <input type="color" id="vpBgC" value="#000000" oninput="vpBgColor(this.value)" style="width:42px;height:32px;border:1.5px solid #CBD9C6;border-radius:6px;padding:0;background:#fff">
+              <span id="vpBgSw"></span>
+            </div>
+          </div>
+          <div style="padding:12px;background:#EEF0E6;border-radius:10px">
+            <div style="font-size:12px;font-weight:700;color:#3F5D46;margin-bottom:8px">✍️ Textes et formes</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+              <button type="button" class="vpb2" onclick="vpAdd('text')">➕ Ajouter un texte</button>
+              <button type="button" class="vpb2" onclick="vpAdd('bar')">➕ Ajouter une barre</button>
+            </div>
+            <div id="vpList" style="display:flex;flex-direction:column;gap:4px;max-height:210px;overflow:auto"></div>
+          </div>
+          <div id="vpEd" style="display:none;padding:12px;background:#fff;border:1.5px solid #D6DFCC;border-radius:10px">
+            <div id="vpEdText">
+              <textarea id="vpTxt" rows="2" oninput="vpSet('text',this.value)" style="width:100%;padding:8px;border:1.5px solid #CBD9C6;border-radius:8px;font-size:14px;box-sizing:border-box;resize:vertical;font-family:inherit"></textarea>
+              <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+                <label style="flex:1 1 120px;font-size:12px;color:#3E4A3A">Police
+                  <select id="vpFont" onchange="vpSet('font',this.value)" style="width:100%;margin-top:3px;padding:7px;border:1.5px solid #CBD9C6;border-radius:8px;font-size:13px"><option value="Montserrat">Montserrat</option><option value="Anton">Anton (impact)</option><option value="Cormorant Garamond">Cormorant (élégant)</option><option value="Fraunces">Fraunces (doux)</option></select></label>
+                <label style="flex:1 1 110px;font-size:12px;color:#3E4A3A">Épaisseur
+                  <select id="vpWeight" onchange="vpSet('weight',this.value)" style="width:100%;margin-top:3px;padding:7px;border:1.5px solid #CBD9C6;border-radius:8px;font-size:13px"><option value="400">Normale</option><option value="600">Semi-grasse</option><option value="800">Grasse</option></select></label>
+              </div>
+              <label style="font-size:12px;color:#3E4A3A;display:flex;gap:8px;align-items:center;margin-top:8px">Taille <input type="range" id="vpSize" min="14" max="260" value="60" oninput="vpSet('size',this.value)" style="flex:1"><b id="vpSizeV" style="min-width:30px;text-align:right">60</b></label>
+              <label style="font-size:12px;color:#3E4A3A;display:flex;gap:8px;align-items:center;margin-top:6px">Espacement lettres <input type="range" id="vpLs" min="0" max="14" value="0" oninput="vpSet('ls',this.value)" style="flex:1"></label>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px">
+                <span style="font-size:12px;color:#3E4A3A">Alignement</span>
+                <button type="button" class="vpb" data-vpal="left" onclick="vpSet('align','left')">⬅︎ gauche</button>
+                <button type="button" class="vpb" data-vpal="center" onclick="vpSet('align','center')">centré</button>
+                <button type="button" class="vpb" data-vpal="right" onclick="vpSet('align','right')">droite ➡︎</button>
+              </div>
+              <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:8px">
+                <label style="font-size:12px;color:#3E4A3A;display:flex;gap:6px;align-items:center">Texte <input type="color" id="vpColor" oninput="vpSet('color',this.value)" style="width:38px;height:28px;border:1.5px solid #CBD9C6;border-radius:6px;padding:0;background:#fff"></label>
+                <label style="font-size:12px;color:#3E4A3A;display:flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" id="vpItal" onchange="vpSet('italic',this.checked)"> italique</label>
+                <label style="font-size:12px;color:#3E4A3A;display:flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" id="vpShadow" onchange="vpSet('shadow',this.checked)"> ombre</label>
+                <label style="font-size:12px;color:#3E4A3A;display:flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" id="vpHasBg" onchange="vpSet('hasbg',this.checked)"> pastille derrière</label>
+                <input type="color" id="vpBgT" oninput="vpSet('bgcolor',this.value)" style="width:38px;height:28px;border:1.5px solid #CBD9C6;border-radius:6px;padding:0;background:#fff">
+              </div>
+              <div id="vpColSw" style="margin-top:8px"></div>
+            </div>
+            <div id="vpEdBar" style="display:none">
+              <label style="font-size:12px;color:#3E4A3A;display:flex;gap:8px;align-items:center">Longueur <input type="range" id="vpBw" min="40" max="1080" value="300" oninput="vpSet('w',this.value)" style="flex:1"></label>
+              <label style="font-size:12px;color:#3E4A3A;display:flex;gap:8px;align-items:center;margin-top:6px">Épaisseur <input type="range" id="vpBh" min="2" max="60" value="8" oninput="vpSet('h',this.value)" style="flex:1"></label>
+              <label style="font-size:12px;color:#3E4A3A;display:flex;gap:8px;align-items:center;margin-top:8px">Couleur <input type="color" id="vpBcol" oninput="vpSet('color',this.value)" style="width:38px;height:28px;border:1.5px solid #CBD9C6;border-radius:6px;padding:0;background:#fff"></label>
+            </div>
+            <div id="vpEdImg" style="display:none">
+              <label style="font-size:12px;color:#3E4A3A;display:flex;gap:8px;align-items:center">Largeur <input type="range" id="vpIw" min="60" max="1080" value="300" oninput="vpSet('w',this.value)" style="flex:1"></label>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px;border-top:1px solid #E2DCC8;padding-top:10px">
+              <span style="font-size:12px;color:#3E4A3A">Déplacer</span>
+              <button type="button" class="vpb" onclick="vpNudge(-6,0)">←</button><button type="button" class="vpb" onclick="vpNudge(0,-6)">↑</button><button type="button" class="vpb" onclick="vpNudge(0,6)">↓</button><button type="button" class="vpb" onclick="vpNudge(6,0)">→</button>
+              <button type="button" class="vpb" onclick="vpCenterX()" title="Centrer horizontalement">↔ centrer</button>
+              <button type="button" class="vpb" onclick="vpDup()">⧉ dupliquer</button>
+              <button type="button" class="vpb" onclick="vpDel()" style="color:#B0452B">🗑️ supprimer</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <style>
+        #subview-visuels_pub .vpb{padding:6px 10px;background:#fff;border:1.5px solid #D6DFCC;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;color:#2C4432}
+        #subview-visuels_pub .vpb.on{background:#3F5D46;color:#fff;border-color:#3F5D46}
+        #subview-visuels_pub .vpb2{padding:8px 12px;background:#fff;border:1.5px solid #D6DFCC;border-radius:8px;font-size:12.5px;font-weight:700;cursor:pointer;color:#2C4432}
+        #subview-visuels_pub .vpsw{display:inline-block;width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #BFC8B4;cursor:pointer;margin-right:5px;vertical-align:middle}
+        #subview-visuels_pub .vpli{padding:7px 9px;background:#fff;border:1.5px solid #D6DFCC;border-radius:8px;font-size:12.5px;cursor:pointer;text-align:left;color:#2C4432;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+        #subview-visuels_pub .vpli.on{border-color:#D97A52;background:#FFF3EC;font-weight:700}
+      </style>
+      <script>
+(function () {
+  var FM = { '4:5': [1080, 1350], '9:16': [1080, 1920], '1:1': [1080, 1080], 'profil': [1080, 1080] };
+  var HOSTS = ['https://staticimgly.com/@imgly/background-removal-data/1.4.5/dist/', 'https://cdn.jsdelivr.net/npm/@imgly/background-removal-data@1.4.5/dist/', 'https://unpkg.com/@imgly/background-removal-data@1.4.5/dist/'];
+  var SW = ['#000000', '#FBF9EE', '#FFFFFF', '#D97A52', '#2F4B38', '#5C7A58', '#E7EEE1'];   // palette co-NAÎTRE
+  var S = { fmt: '4:5', bg: '#000000', items: [], sel: null, photo: null, ph: { cx: 540, cy: 900, h: 900, flip: false }, bgPhoto: null, dark: 35, safe: false, round: true, busy: false, seq: 1, inited: false };
+  function $(id) { return document.getElementById(id); }
+  function msg(t, bad) { var m = $('vpMsg'); if (m) { m.textContent = t || ''; m.style.color = bad ? '#B0452B' : '#66735F'; } }
+  function busy(on, txt, pct) { S.busy = !!on; var b = $('vpBusy'); if (!b) return; b.style.display = on ? 'flex' : 'none'; if (txt != null) $('vpBusyTxt').textContent = txt; if (pct != null) $('vpBar').style.width = Math.max(2, Math.min(100, pct)) + '%'; }
+  function dims() { return FM[S.fmt] || FM['4:5']; }
+  // ── mémoire du navigateur (dernier visuel) ──
+  function idb() { return new Promise(function (res, rej) { try { var r = indexedDB.open('sfm_visuels_pub_v1', 1); r.onupgradeneeded = function () { r.result.createObjectStore('kv'); }; r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; } catch (e) { rej(e); } }); }
+  function idbGet(k) { return idb().then(function (db) { return new Promise(function (res) { var q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = function () { res(q.result || null); }; q.onerror = function () { res(null); }; }); }).catch(function () { return null; }); }
+  function idbSet(k, v) { return idb().then(function (db) { return new Promise(function (res, rej) { var t = db.transaction('kv', 'readwrite'); if (v == null) t.objectStore('kv').delete(k); else t.objectStore('kv').put(v, k); t.oncomplete = function () { res(); }; t.onerror = function () { rej(t.error); }; }); }); }
+  function blobOf(canvas, type, q) { return new Promise(function (res) { canvas.toBlob(res, type || 'image/png', q); }); }
+  var saveT = null;
+  function later() { clearTimeout(saveT); saveT = setTimeout(save, 900); }
+  function save() {
+    var st = { fmt: S.fmt, bg: S.bg, dark: S.dark, round: S.round, ph: S.ph, seq: S.seq, items: S.items.map(function (it) { var o = {}; for (var k in it) if (k.charAt(0) !== '_' && k !== 'c') o[k] = it[k]; if (it.type === 'img' && it.c) o.src = it.c.toDataURL('image/png'); return o; }) };
+    idbSet('state', st).catch(function () {});
+    (S.photo ? blobOf(S.photo).then(function (b) { return idbSet('photo', b); }) : idbSet('photo', null)).catch(function () {});
+    (S.bgPhoto ? blobOf(S.bgPhoto, 'image/jpeg', .9).then(function (b) { return idbSet('bgphoto', b); }) : idbSet('bgphoto', null)).catch(function () {});
+  }
+  // ── images ──
+  function loadImg(src) { return new Promise(function (res, rej) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = function () { rej(new Error('image')); }; i.src = src; }); }
+  function toCanvas(img, maxSide) { var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, s = Math.min(1, maxSide / Math.max(w, h)); var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * s)); c.height = Math.max(1, Math.round(h * s)); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c; }
+  function trim(c) { var w = c.width, h = c.height, d = c.getContext('2d').getImageData(0, 0, w, h).data, x0 = w, y0 = h, x1 = -1, y1 = -1, x, y; for (y = 0; y < h; y++) for (x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 16) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } if (x1 < 0) return c; var o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1; o.getContext('2d').drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height); return o; }
+  function decode(file) { function viaImg() { return loadImg(URL.createObjectURL(file)); } if (window.createImageBitmap) return createImageBitmap(file, { imageOrientation: 'from-image' }).catch(viaImg); return viaImg(); }
+  function loadFonts() {
+    if (!document.getElementById('vpFonts')) { var l = document.createElement('link'); l.id = 'vpFonts'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,800;1,400;1,600&family=Fraunces:wght@400;600;800&family=Montserrat:ital,wght@0,400;0,600;0,800;1,400;1,600;1,800&display=swap'; document.head.appendChild(l); }
+    return Promise.all([document.fonts.load('800 60px Montserrat'), document.fonts.load('600 60px Montserrat'), document.fonts.load('400 60px Montserrat'), document.fonts.load('80px Anton'), document.fonts.load('italic 600 60px "Cormorant Garamond"'), document.fonts.load('600 60px Fraunces')]).catch(function () {});
+  }
+  // ── moteur de détourage (le même que « Image de bienvenue ») ──
+  var MOD = null;
+  function engine() { if (MOD) return Promise.resolve(MOD); var lib = document.getElementById('sfmBgLib'); if (!lib) return Promise.reject(new Error('moteur absent')); var url = URL.createObjectURL(new Blob([lib.textContent], { type: 'text/javascript' })); return import(url).then(function (m) { MOD = m; return m; }); }
+  function cut(blob) {
+    var hosts = window.SFM_BG_HOSTS || HOSTS, hq = $('vpHQ').checked;
+    return engine().then(function (mod) {
+      var i = 0, last;
+      function next() {
+        if (i >= hosts.length) throw last || new Error('hors ligne');
+        var host = hosts[i++];
+        return mod.removeBackground(blob, { publicPath: host, model: hq ? 'medium' : 'small', output: { format: 'image/png' }, progress: function (key, cur, tot) { if (/^fetch/.test(key) && tot) busy(true, 'Téléchargement du moteur de détourage… ' + Math.round(100 * cur / tot) + ' %', 100 * cur / tot); else if (/compute|inference/.test(key)) busy(true, 'Détourage de la photo en cours…', 92); } }).catch(function (e) { last = e; return next(); });
+      }
+      return next();
+    });
+  }
+  // ── dessin ──
+  function fontStr(it) { return (it.italic ? 'italic ' : '') + (it.weight || 400) + ' ' + it.size + 'px "' + (it.font || 'Montserrat') + '", Arial, sans-serif'; }
+  function ls(c, v) { try { c.letterSpacing = v; } catch (e) {} }
+  function rr(c, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  function drawItem(c, it) {
+    if (it.type === 'bar') { var bx = it.x - it.w / 2, by = it.y - it.h / 2; c.fillStyle = it.color; rr(c, bx, by, it.w, it.h, it.h / 2); c.fill(); it._b = { x: bx, y: by - 8, w: it.w, h: it.h + 16 }; return; }
+    if (it.type === 'img') { if (!it.c) return; var iw = it.w, ih = it.w * it.c.height / it.c.width; c.drawImage(it.c, it.x - iw / 2, it.y - ih / 2, iw, ih); it._b = { x: it.x - iw / 2, y: it.y - ih / 2, w: iw, h: ih }; return; }
+    var lines = String(it.text == null ? '' : it.text).split('\n'), size = +it.size || 40, lh = size * 1.1;
+    c.font = fontStr(it); ls(c, (it.ls || 0) + 'px'); c.textBaseline = 'middle';
+    var mw = 0; lines.forEach(function (l) { mw = Math.max(mw, c.measureText(l).width); });
+    var al = it.align || 'left', left = al === 'left' ? it.x : al === 'right' ? it.x - mw : it.x - mw / 2, pad = it.bg ? Math.round(size * 0.38) : 0, bh = lines.length * lh;
+    var box = { x: left - pad, y: it.y - pad * 0.7, w: mw + pad * 2, h: bh + pad * 1.4 };
+    if (it.bg) { c.fillStyle = it.bg; rr(c, box.x, box.y, box.w, box.h, box.h / 2); c.fill(); }
+    c.save(); if (it.shadow) { c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = Math.max(6, size * 0.12); c.shadowOffsetY = Math.max(2, size * 0.04); }
+    c.fillStyle = it.color; c.textAlign = al; lines.forEach(function (l, i) { c.fillText(l, it.x, it.y + lh * (i + 0.5)); }); c.restore(); ls(c, '0px');
+    it._b = { x: box.x, y: it.y - 4, w: box.w, h: bh + 8 };
+  }
+  function draw(exp) {
+    exp = exp === true; var cv = $('vpCanvas'); if (!cv) return; var d = dims(), W = d[0], H = d[1];
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    var c = cv.getContext('2d'); c.clearRect(0, 0, W, H); c.fillStyle = S.bg; c.fillRect(0, 0, W, H);
+    if (S.bgPhoto) { var bw = S.bgPhoto.width, bh = S.bgPhoto.height, k = Math.max(W / bw, H / bh); c.drawImage(S.bgPhoto, (W - bw * k) / 2, (H - bh * k) / 2, bw * k, bh * k); c.fillStyle = 'rgba(0,0,0,' + (S.dark / 100) + ')'; c.fillRect(0, 0, W, H); }
+    S._pb = null;
+    if (S.photo) {
+      var ph = S.ph, h = ph.h, w = h * S.photo.width / S.photo.height; c.save(); c.translate(ph.cx, ph.cy); if (ph.flip) c.scale(-1, 1); c.drawImage(S.photo, -w / 2, -h / 2, w, h); c.restore(); S._pb = { x: ph.cx - w / 2, y: ph.cy - h / 2, w: w, h: h };
+    } else if (!exp) {
+      c.save(); c.setLineDash([12, 9]); c.lineWidth = 3; c.strokeStyle = 'rgba(150,170,140,.55)'; c.fillStyle = 'rgba(150,170,140,.08)'; var rw = W * 0.5, rh = H * 0.5, rx = (W - rw) / 2, ry = H - rh - 40; rr(c, rx, ry, rw, rh, 30); c.fill(); c.stroke(); c.setLineDash([]);
+      c.fillStyle = 'rgba(150,170,140,.9)'; c.textAlign = 'center'; c.font = '600 34px Montserrat, Arial, sans-serif'; c.textBaseline = 'middle'; c.fillText('Ta photo apparaîtra ici', W / 2, ry + rh / 2); c.restore();
+    }
+    S.items.forEach(function (it) { drawItem(c, it); });
+    if (S.fmt === 'profil' && S.round && exp) { // PNG rond : l'extérieur du cercle devient transparent
+      var tmp = document.createElement('canvas'); tmp.width = W; tmp.height = H; var t = tmp.getContext('2d'); t.drawImage(cv, 0, 0); c.clearRect(0, 0, W, H); c.save(); c.beginPath(); c.arc(W / 2, H / 2, W / 2, 0, Math.PI * 2); c.closePath(); c.clip(); c.drawImage(tmp, 0, 0); c.restore();
+    }
+    if (!exp) {
+      var sel = S.sel === 'photo' ? S._pb : (S.items.filter(function (x) { return x.id === S.sel; })[0] || {})._b;
+      if (sel) { c.save(); c.setLineDash([10, 7]); c.lineWidth = 3; c.strokeStyle = '#D97A52'; c.strokeRect(sel.x, sel.y, sel.w, sel.h); c.restore(); }
+      if (S.fmt === 'profil' && S.round) { c.save(); c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.rect(0, 0, W, H); c.arc(W / 2, H / 2, W / 2, 0, Math.PI * 2, true); c.fill('evenodd'); c.setLineDash([10, 7]); c.lineWidth = 3; c.strokeStyle = '#D97A52'; c.beginPath(); c.arc(W / 2, H / 2, W / 2 - 2, 0, Math.PI * 2); c.stroke(); c.restore(); }
+      if (S.safe && S.fmt === '9:16') { c.save(); c.fillStyle = 'rgba(217,60,43,.28)'; c.fillRect(0, 0, W, 250); c.fillRect(0, H - 340, W, 340); c.fillStyle = '#fff'; c.font = '700 26px Montserrat, Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('zone masquée par l’application', W / 2, 125); c.fillText('zone masquée (boutons, légende)', W / 2, H - 170); c.restore(); }
+    }
+  }
+  // ── interface ──
+  function cur() { return S.items.filter(function (x) { return x.id === S.sel; })[0] || null; }
+  function labelOf(it) { return it.type === 'bar' ? '▬ Barre' : it.type === 'img' ? '🖼️ Image / logo' : '✍️ ' + String(it.text || '(vide)').replace(/\n/g, ' ⏎ '); }
+  function swatches(host, fn) { var h = ''; SW.forEach(function (c) { h += '<span class="vpsw" style="background:' + c + '" onclick="' + fn + '(\'' + c + '\')"></span>'; }); $(host).innerHTML = h; }
+  function renderList() {
+    var h = ''; S.items.forEach(function (it) { h += '<button type="button" class="vpli' + (it.id === S.sel ? ' on' : '') + '" onclick="vpSel(' + it.id + ')">' + labelOf(it).replace(/</g, '&lt;') + '</button>'; });
+    $('vpList').innerHTML = h || '<div style="font-size:12px;color:#66735F">Aucun texte pour le moment : clique sur « Ajouter un texte ».</div>';
+  }
+  function renderEd() {
+    var it = cur(), ed = $('vpEd'); if (!it) { ed.style.display = 'none'; return; }
+    ed.style.display = 'block'; $('vpEdText').style.display = it.type === 'text' ? 'block' : 'none'; $('vpEdBar').style.display = it.type === 'bar' ? 'block' : 'none'; $('vpEdImg').style.display = it.type === 'img' ? 'block' : 'none';
+    if (it.type === 'text') {
+      $('vpTxt').value = it.text; $('vpFont').value = it.font || 'Montserrat'; $('vpWeight').value = String(it.weight || 400); $('vpSize').value = it.size; $('vpSizeV').textContent = it.size; $('vpLs').value = it.ls || 0;
+      $('vpColor').value = it.color; $('vpItal').checked = !!it.italic; $('vpShadow').checked = !!it.shadow; $('vpHasBg').checked = !!it.bg; $('vpBgT').value = it.bg || '#D97A52';
+      Array.prototype.forEach.call(document.querySelectorAll('#subview-visuels_pub [data-vpal]'), function (b) { b.classList.toggle('on', b.getAttribute('data-vpal') === (it.align || 'left')); });
+    } else if (it.type === 'bar') { $('vpBw').value = it.w; $('vpBh').value = it.h; $('vpBcol').value = it.color; } else if (it.type === 'img') { $('vpIw').value = it.w; }
+  }
+  function refresh(noSave) { renderList(); renderEd(); draw(); if (!noSave) later(); }
+  function chrome() {
+    Array.prototype.forEach.call(document.querySelectorAll('#subview-visuels_pub [data-vpfmt]'), function (b) { b.classList.toggle('on', b.getAttribute('data-vpfmt') === S.fmt); });
+    $('vpRoundL').style.display = S.fmt === 'profil' ? 'flex' : 'none'; $('vpRound').checked = !!S.round; $('vpBgC').value = /^#[0-9a-f]{6}$/i.test(S.bg) ? S.bg : '#000000'; $('vpBgDark').value = S.dark;
+    $('vpPhS').value = Math.round(100 * S.ph.h / dims()[1]);
+  }
+  function cvPt(e) { var cv = $('vpCanvas'), r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height }; }
+  function inB(b, p) { return b && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h; }
+  function bindCanvas() {
+    var cv = $('vpCanvas'), drag = null;
+    cv.addEventListener('pointerdown', function (e) {
+      var p = cvPt(e), hit = null, i; for (i = S.items.length - 1; i >= 0; i--) if (inB(S.items[i]._b, p)) { hit = S.items[i].id; break; }
+      if (hit == null && inB(S._pb, p)) hit = 'photo'; S.sel = hit; refresh(true);
+      if (hit != null) { var o = hit === 'photo' ? { x: S.ph.cx, y: S.ph.cy } : cur(); drag = { sx: p.x, sy: p.y, ox: o.x != null ? o.x : o.cx, oy: o.y != null ? o.y : o.cy }; try { cv.setPointerCapture(e.pointerId); } catch (x) {} cv.style.cursor = 'grabbing'; }
+    });
+    cv.addEventListener('pointermove', function (e) {
+      if (!drag) return; var p = cvPt(e), nx = Math.round(drag.ox + p.x - drag.sx), ny = Math.round(drag.oy + p.y - drag.sy);
+      if (S.sel === 'photo') { S.ph.cx = nx; S.ph.cy = ny; } else { var it = cur(); if (it) { it.x = nx; it.y = ny; } } draw();
+    });
+    function end() { if (drag) { drag = null; cv.style.cursor = 'grab'; later(); } }
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  }
+  // ── modèles (couleurs du branding co-NAÎTRE) ──
+  var T = {
+    recherche: function () { return { fmt: '4:5', bg: '#000000', items: [
+      { type: 'text', text: 'RECHERCHE', x: 70, y: 70, size: 78, font: 'Anton', weight: 400, color: '#D97A52', align: 'left', ls: 2 },
+      { type: 'text', text: 'MAMANS', x: 70, y: 160, size: 78, font: 'Anton', weight: 400, color: '#FBF9EE', align: 'left', ls: 2 },
+      { type: 'bar', x: 245, y: 262, w: 350, h: 8, color: '#5C7A58' },
+      { type: 'text', text: 'LILLE', x: 1010, y: 70, size: 84, font: 'Anton', weight: 400, color: '#FBF9EE', align: 'right', ls: 2 },
+      { type: 'text', text: '& alentours (17 km)', x: 1010, y: 168, size: 40, font: 'Cormorant Garamond', weight: 600, italic: true, color: '#E7EEE1', align: 'right' },
+      { type: 'text', text: 'CHALLENGE\nOFFERT', x: 70, y: 850, size: 118, font: 'Anton', weight: 400, color: '#D97A52', align: 'left', ls: 1, shadow: true },
+      { type: 'text', text: '21 JOURS', x: 70, y: 1090, size: 96, font: 'Anton', weight: 400, color: '#FBF9EE', align: 'left', ls: 2, shadow: true },
+      { type: 'text', text: 'Places limitées · suivi par une coach diplômée', x: 70, y: 1230, size: 33, font: 'Montserrat', weight: 600, color: '#E7EEE1', align: 'left' }
+    ] }; },
+    douce: function () { return { fmt: '4:5', bg: '#FBF9EE', items: [
+      { type: 'text', text: 'Maman,', x: 540, y: 90, size: 120, font: 'Cormorant Garamond', weight: 600, italic: true, color: '#2F4B38', align: 'center' },
+      { type: 'text', text: 'reprends ta place', x: 540, y: 225, size: 84, font: 'Cormorant Garamond', weight: 600, italic: true, color: '#D97A52', align: 'center' },
+      { type: 'text', text: '21 JOURS\nOFFERTS', x: 540, y: 380, size: 150, font: 'Anton', weight: 400, color: '#2F4B38', align: 'center', ls: 2 },
+      { type: 'text', text: 'Suivi par une coach diplômée · 3 applications\ncommunauté · lives Pilates · masterclass', x: 540, y: 740, size: 34, font: 'Montserrat', weight: 600, color: '#2F4B38', align: 'center' },
+      { type: 'text', text: 'Places limitées · Lille et alentours', x: 540, y: 1215, size: 34, font: 'Montserrat', weight: 600, color: '#FFFFFF', align: 'center', bg: '#D97A52' }
+    ] }; },
+    profil: function () { return { fmt: 'profil', bg: '#FBF9EE', items: [] }; },
+    vide: function () { return { fmt: S.fmt, bg: S.bg, items: [] }; }
+  };
+  function useItems(arr) { S.items = arr.map(function (o) { var it = {}; for (var k in o) it[k] = o[k]; it.id = S.seq++; if (it.type === 'img' && it.src) { it.c = null; loadImg(it.src).then(function (im) { it.c = toCanvas(im, 1000); draw(); }); } return it; }); }
+  function setFmt(f) {
+    var o = dims()[1]; S.fmt = f; var n = dims()[1];
+    if (o !== n) { var k = n / o; S.items.forEach(function (it) { it.y = Math.round(it.y * k); }); S.ph.cy = Math.round(S.ph.cy * k); S.ph.h = Math.round(S.ph.h * k); }
+  }
+  function placePhoto() { var d = dims(), W = d[0], H = d[1]; if (S.fmt === 'profil') { S.ph.h = Math.round(H * 0.9); S.ph.cx = W / 2; S.ph.cy = H - Math.round(S.ph.h / 2); } else { S.ph.h = Math.round(H * 0.72); S.ph.cx = Math.round(W * (S.fmt === '9:16' ? 0.6 : 0.62)); S.ph.cy = H - Math.round(S.ph.h / 2) + 10; } S.ph.flip = false; }
+  // ── actions publiques ──
+  window.vpFmt = function (f) { setFmt(f); if (f === 'profil' && !S.items.length) S.bg = S.bg; chrome(); refresh(); };
+  window.vpRound = function (v) { S.round = !!v; draw(); later(); };
+  window.vpSafe = function (v) { S.safe = !!v; draw(); };
+  window.vpBgColor = function (v) { S.bg = v; $('vpBgC').value = v; draw(); later(); };
+  window.vpTpl = function (name) { var t = T[name](); if (name !== 'vide') { S.fmt = t.fmt; S.bg = t.bg; S.bgPhoto = S.bgPhoto && name === 'recherche' ? S.bgPhoto : null; } useItems(t.items); S.sel = null; if (S.photo) placePhoto(); chrome(); refresh(); msg(name === 'vide' ? '' : '✅ Modèle chargé : clique sur un texte pour le modifier, fais-le glisser pour le déplacer.'); };
+  window.vpSel = function (id) { S.sel = id; refresh(true); };
+  window.vpAdd = function (type) {
+    var d = dims(), it = type === 'bar' ? { type: 'bar', x: d[0] / 2, y: d[1] / 2, w: 300, h: 8, color: '#D97A52' } : { type: 'text', text: 'Mon texte', x: d[0] / 2, y: d[1] / 2 - 40, size: 72, font: 'Montserrat', weight: 800, color: '#FBF9EE', align: 'center' };
+    it.id = S.seq++; S.items.push(it); S.sel = it.id; refresh(); if (type === 'text') { var t = $('vpTxt'); if (t) { t.focus(); t.select(); } }
+  };
+  window.vpSet = function (k, v) {
+    var it = cur(); if (!it) return;
+    if (k === 'size' || k === 'ls' || k === 'w' || k === 'h') { it[k] = +v; if (k === 'size') $('vpSizeV').textContent = v; }
+    else if (k === 'hasbg') { it.bg = v ? ($('vpBgT').value || '#D97A52') : ''; }
+    else if (k === 'bgcolor') { if ($('vpHasBg').checked) it.bg = v; else { $('vpHasBg').checked = true; it.bg = v; } }
+    else if (k === 'weight') it.weight = +v; else it[k] = v;
+    if (k === 'text') { renderList(); draw(); later(); return; }
+    if (k === 'align') { renderEd(); }
+    draw(); later(); if (k === 'color' || k === 'align' || k === 'hasbg') renderList();
+  };
+  window.vpSetColor = function (c) { var it = cur(); if (!it) return; it.color = c; if ($('vpColor')) $('vpColor').value = c; if ($('vpBcol')) $('vpBcol').value = c; draw(); later(); };
+  window.vpNudge = function (dx, dy) { var it = cur(); if (S.sel === 'photo') { S.ph.cx += dx; S.ph.cy += dy; } else if (it) { it.x += dx; it.y += dy; } else return; draw(); later(); };
+  window.vpCenterX = function () { var it = cur(), W = dims()[0]; if (S.sel === 'photo') S.ph.cx = W / 2; else if (it) { it.x = W / 2; if (it.type === 'text') it.align = 'center'; } else return; renderEd(); draw(); later(); };
+  window.vpDup = function () { var it = cur(); if (!it) return; var o = {}; for (var k in it) if (k.charAt(0) !== '_') o[k] = it[k]; o.id = S.seq++; o.y += 40; S.items.push(o); S.sel = o.id; refresh(); };
+  window.vpDel = function () { if (!S.sel || S.sel === 'photo') return; S.items = S.items.filter(function (x) { return x.id !== S.sel; }); S.sel = null; refresh(); };
+  window.vpPhoto = function (k, v) {
+    if (k === 'size') { S.ph.h = Math.round(dims()[1] * (+v) / 100); } else if (k === 'dark') { S.dark = +v; } else if (k === 'flip') { S.ph.flip = !S.ph.flip; }
+    else if (k === 'remove') { S.photo = null; S.sel = null; } else if (k === 'removebg') { S.bgPhoto = null; }
+    draw(); later();
+  };
+  window.vpPick = function (inp, mode) {
+    var f = inp.files && inp.files[0]; inp.value = ''; if (!f || S.busy) return; msg(''); busy(true, 'Préparation de la photo…', 5); var stage = 'decode';
+    decode(f).then(function (img) {
+      if (mode === 'bg') { busy(false); S.bgPhoto = toCanvas(img, 2000); draw(); later(); msg('✅ Photo de fond placée. Règle « Assombrir le fond photo » pour garder les textes lisibles.'); return; }
+      if (mode === 'img') { busy(false); var c = toCanvas(img, 900), it = { type: 'img', c: c, x: dims()[0] / 2, y: Math.round(dims()[1] * 0.2), w: Math.min(360, c.width), id: S.seq++ }; S.items.push(it); S.sel = it.id; refresh(); msg('✅ Image ajoutée : fais-la glisser et règle sa largeur.'); return; }
+      var c2 = toCanvas(img, 1600); stage = 'cut';
+      if ($('vpAlready').checked) { busy(false); S.photo = trim(c2); placePhoto(); S.sel = 'photo'; chrome(); refresh(); msg('✅ Photo placée.'); return; }
+      return blobOf(c2).then(function (b) { busy(true, 'Chargement du moteur de détourage…', 8); return cut(b); }).then(function (out) { return loadImg(URL.createObjectURL(out)); }).then(function (im) { busy(false); S.photo = trim(toCanvas(im, 1600)); placePhoto(); S.sel = 'photo'; chrome(); refresh(); msg('✅ Fond retiré. Fais glisser la photo ou règle sa taille.'); });
+    }).catch(function (e) {
+      busy(false); try { console.error('[visuels pub]', e); } catch (x) {}
+      msg(stage === 'decode' ? '❌ Cette photo n’a pas pu être lue (format HEIC ?). Exporte-la en JPG (Aperçu → Fichier → Exporter) puis réessaie.' : (location.protocol === 'file:' ? '❌ Le retrait du fond ne marche pas quand le tableau de bord est ouvert comme un simple fichier. Ouvre-le depuis son adresse internet habituelle, ou coche « déjà détourée ».' : '❌ Le moteur de détourage n’a pas pu se charger (internet nécessaire la première fois). Réessaie, ou coche « déjà détourée » si ta photo est un PNG sans fond.'), true);
+    });
+  };
+  function fname(sfx) { var d = new Date(), z = function (n) { return (n < 10 ? '0' : '') + n; }; return 'visuel-' + S.fmt.replace(':', 'x') + '-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '-' + z(d.getHours()) + z(d.getMinutes()) + (sfx || '') + '.png'; }
+  function saveBlob(blob, name) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); URL.revokeObjectURL(a.href); }, 1500); }
+  window.vpDownload = function () { var s = S.sel; S.sel = null; draw(true); blobOf($('vpCanvas')).then(function (b) { S.sel = s; draw(); saveBlob(b, fname(S.fmt === 'profil' ? '-profil' : '')); msg('⬇️ Image téléchargée.'); }); };
+  window.vpDownloadCut = function () { if (!S.photo) { msg('Choisis d’abord une photo.', true); return; } blobOf(S.photo).then(function (b) { saveBlob(b, fname('-sans-fond')); }); };
+  window.vpCopy = function () {
+    var s = S.sel; S.sel = null; draw(true); blobOf($('vpCanvas')).then(function (b) { S.sel = s; draw();
+      if (navigator.clipboard && window.ClipboardItem) return navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]).then(function () { msg('📋 Image copiée : colle-la où tu veux.'); });
+      msg('Copie non disponible ici : utilise « Télécharger ».', true);
+    }).catch(function () { msg('Copie refusée par le navigateur : utilise « Télécharger ».', true); });
+  };
+  window.vpInit = function () {
+    if (S.inited) { chrome(); refresh(true); return; }
+    S.inited = true; swatches('vpBgSw', 'vpBgColor'); swatches('vpColSw', 'vpSetColor'); bindCanvas();
+    loadFonts().then(function () {
+      return idbGet('state').then(function (st) {
+        if (st && st.items) { S.fmt = FM[st.fmt] ? st.fmt : '4:5'; S.bg = st.bg || '#000000'; S.dark = st.dark != null ? st.dark : 35; S.round = st.round !== false; if (st.ph) S.ph = st.ph; S.seq = st.seq || 1; useItems(st.items); }
+        else { var t = T.recherche(); S.fmt = t.fmt; S.bg = t.bg; useItems(t.items); }
+        return Promise.all([idbGet('photo'), idbGet('bgphoto')]);
+      }).then(function (r) {
+        var ps = [];
+        if (r[0]) ps.push(loadImg(URL.createObjectURL(r[0])).then(function (im) { S.photo = toCanvas(im, 1600); }));
+        if (r[1]) ps.push(loadImg(URL.createObjectURL(r[1])).then(function (im) { S.bgPhoto = toCanvas(im, 2000); }));
+        return Promise.all(ps);
+      }).catch(function () { var t = T.recherche(); S.fmt = t.fmt; S.bg = t.bg; useItems(t.items); });
+    }).then(function () { chrome(); refresh(true); });
+  };
+  window.__vpState = S;
+})();
+      </script>
+    </div>
+
     <div class="view-sub" id="subview-process_marketing">
       <div class="section-title" style="margin-bottom:6px"><h2>📚 Process — Marketing</h2></div>
       <p style="color:#66735F;font-size:14px;margin-bottom:18px">Les process détaillés du pôle Marketing — une checklist rapide pour toi, et une version prête à déléguer si tu formes quelqu'un un jour.</p>
@@ -8452,6 +8810,7 @@ ${e}`);return o}deleteShader(e){this.gl.deleteShader(e)}bindTextureToUniform(e,t
     if (id === 'livraison_espace') setTimeout(meInit, 50);
     if (id === 'livraison_avent' || id === 'livraison_avent_contenu') setTimeout(function() { if (window.avInit) avInit(); }, 50);
     if (id === 'suivi_prospect') setTimeout(function() { if (window.spInit) spInit(); }, 50);
+    if (id === 'visuels_pub') setTimeout(function() { if (window.vpInit) vpInit(); }, 50);
     if (id === 'bq_cartes') setTimeout(function() { if (window.cdpInit) cdpInit(); }, 50);
     if (id === 'bq_oracles') setTimeout(function() { if (window.orcInit) orcInit(); }, 50);
     if (id === 'suivi_cartes') setTimeout(function() { if (window.ccsInit) ccsInit(); }, 50);
