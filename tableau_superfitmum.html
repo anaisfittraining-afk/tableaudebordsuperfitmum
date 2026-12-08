@@ -31868,7 +31868,7 @@ function coMailBrand(o) {
   // ══ 🌱 Suivi prospect : les inscrites au « Challenge 21 jours » (accès aux 3 applis) tant qu'elles ne sont pas clientes ══
   // Chaque inscrite a une fiche acquisition/leads/<id> avec un bloc « challenge » ({debut, fin, ids}) créé par le tunnel.
   // Ton suivi (statut, note, derniers contacts) est dans acquisition/leads/<id>/sp.
-  var SP = { filter: 'urg', q: '', mail: null };
+  var SP = { filter: 'all', q: '', mail: null };
   var SP_STATUTS = { a_contacter: '🔔 À contacter', contactee: '💬 Contactée', en_discussion: '🤝 En discussion', cliente: '🌟 Cliente', pas_interessee: '🚫 Pas intéressée' };
   function spRows() {
     return Object.keys(ACQ_LEADS || {}).filter(function(k) { var c = (ACQ_LEADS[k] || {}).challenge; return c && c.fin; }).map(function(k) { var d = {}, o = ACQ_LEADS[k]; for (var x in o) d[x] = o[x]; d._id = k; return d; });
@@ -31978,7 +31978,7 @@ function coMailBrand(o) {
     try { if (window.ccsBadge) ccsBadge(); } catch (e) {}
     try {
       var tab = Array.prototype.filter.call(document.querySelectorAll('#view-pole_livraison > .sub-nav-bar > .sub-tab'), function(t) { return /suivi_prospect/.test(t.getAttribute('onclick') || ''); })[0]; if (!tab) return;
-      var u = spRows().map(spInfo).filter(function(I) { return I.kind === 'fin' || I.kind === 'termine' || I.kind === 'relancer'; }).length;
+      var u = spRows().map(spInfo).filter(function(I) { return I.kind === 'entree' || I.kind === 'fin' || I.kind === 'termine' || I.kind === 'relancer'; }).length;
       tab.innerHTML = '🌱 Suivi prospect' + (u ? ' <span style="background:#D97A52;color:#fff;border-radius:10px;padding:1px 7px;font-size:11px;font-weight:700">' + u + '</span>' : '');
     } catch (e) {}
   }
