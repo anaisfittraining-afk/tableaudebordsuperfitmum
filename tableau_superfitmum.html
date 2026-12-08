@@ -5331,7 +5331,48 @@ ${e}`);return o}deleteShader(e){this.gl.deleteShader(e)}bindTextureToUniform(e,t
       <div class="sub-tab" onclick="showSubView('calendrier', this)">🗓️ Assistant marketing</div>
       <div class="sub-tab" onclick="showSubView('logos', this)">🖼️ Logo/visuel</div>
       <div class="sub-tab" onclick="showSubView('visuels_pub', this)">📣 Visuels pub</div>
+      <div class="sub-tab" onclick="showSubView('suivi_pubs', this)">📈 Suivi des pubs</div>
       <div class="sub-tab" onclick="showSubView('process_marketing', this)">📚 Process</div>
+    </div>
+    <div class="view-sub" id="subview-suivi_pubs">
+      <div class="section-title" style="margin-bottom:6px"><h2>📈 Suivi des pubs</h2></div>
+      <p style="color:#66735F;font-size:13px;margin-bottom:14px;max-width:780px">Les prospectes qui arrivent de tes pubs Facebook et Instagram, leur parcours jusqu'au Bilan, et ce que chaque inscrite te coûte. Les inscrites viennent de ton tunnel en direct. Les chiffres Meta (dépense, clics) viennent du fichier que tu importes depuis le Gestionnaire de publicités.</p>
+      <style>
+        #subview-suivi_pubs .spb-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+        #subview-suivi_pubs .spb-sel{padding:7px 10px;border:1.5px solid #D6DFCC;border-radius:8px;background:#fff;font-size:12.5px;font-weight:600;color:#2C4432;max-width:100%}
+        #subview-suivi_pubs .spb-btn{padding:8px 13px;background:#fff;border:1.5px solid #D6DFCC;border-radius:8px;font-size:12.5px;font-weight:700;cursor:pointer;color:#2C4432}
+        #subview-suivi_pubs .spb-btn.main{background:#3F5D46;color:#fff;border-color:#3F5D46}
+        #subview-suivi_pubs .spb-card{background:#fff;border:1px solid #E2DCC8;border-radius:12px;padding:14px 16px;margin-bottom:14px}
+        #subview-suivi_pubs .spb-card h3{font-size:14px;margin:0 0 8px;color:#2C4432}
+        #subview-suivi_pubs .spb-h{font-size:12px;color:#66735F;line-height:1.5}
+        #subview-suivi_pubs .spb-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+        #subview-suivi_pubs .spb-k{background:#fff;border:1px solid #E2DCC8;border-radius:12px;padding:11px 13px}
+        #subview-suivi_pubs .spb-k .l{font-size:11.5px;color:#66735F;font-weight:600}
+        #subview-suivi_pubs .spb-k .v{font-size:22px;font-weight:700;color:#2C4432;margin-top:2px;font-variant-numeric:tabular-nums}
+        #subview-suivi_pubs .spb-k .s{font-size:11px;color:#8C9686;margin-top:2px}
+        #subview-suivi_pubs .spb-k.acc .v{color:#B8603A}
+        #subview-suivi_pubs .spb-fr{display:grid;grid-template-columns:150px 1fr 120px;gap:10px;align-items:center;margin:7px 0;font-size:13px}
+        #subview-suivi_pubs .spb-fb{height:20px;background:#EFF3EA;border-radius:6px;overflow:hidden}
+        #subview-suivi_pubs .spb-fb i{display:block;height:100%;background:#5C7A58;border-radius:6px}
+        #subview-suivi_pubs .spb-tw{overflow-x:auto}
+        #subview-suivi_pubs table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+        #subview-suivi_pubs th{text-align:right;padding:7px 8px;border-bottom:2px solid #E2DCC8;color:#66735F;font-size:11.5px;white-space:nowrap;cursor:pointer}
+        #subview-suivi_pubs th:first-child,#subview-suivi_pubs td:first-child{text-align:left}
+        #subview-suivi_pubs td{padding:7px 8px;border-bottom:1px solid #F0EBDA;text-align:right;white-space:nowrap}
+        #subview-suivi_pubs td:first-child{white-space:normal;min-width:170px;font-weight:600;color:#2C4432}
+        #subview-suivi_pubs .spb-pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700}
+        #subview-suivi_pubs .spb-pill.g{background:#E5F0DE;color:#2F4B38}
+        #subview-suivi_pubs .spb-pill.o{background:#FDEBDD;color:#9A4A25}
+        #subview-suivi_pubs .spb-pill.r{background:#F7DADA;color:#8A2B2B}
+        #subview-suivi_pubs .spb-pill.n{background:#EEEEE8;color:#66735F}
+        #subview-suivi_pubs .spb-warn{background:#FFF3EC;border:1px solid #F0C9B0;border-radius:10px;padding:10px 13px;font-size:12.5px;color:#7A3F20;margin-bottom:14px;line-height:1.5}
+        #subview-suivi_pubs .spb-code{font-family:ui-monospace,Menlo,monospace;background:#F4F1E6;border-radius:6px;padding:3px 7px;font-size:12.5px;user-select:all}
+        #subview-suivi_pubs .spb-day{display:grid;grid-template-columns:70px 1fr 90px;gap:8px;align-items:center;font-size:12px;margin:3px 0}
+        #subview-suivi_pubs .spb-day i{display:block;height:12px;background:#D97A52;border-radius:4px;min-width:2px}
+        #subview-suivi_pubs table.spb-l th,#subview-suivi_pubs table.spb-l td{text-align:left}
+        @media (max-width:560px){#subview-suivi_pubs .spb-fr{grid-template-columns:1fr;gap:3px}}
+      </style>
+      <div id="spbRoot"></div>
     </div>
     <div class="view-sub" id="subview-visuels_pub">
       <div class="section-title" style="margin-bottom:6px"><h2>📣 Visuels pub</h2></div>
@@ -8811,6 +8852,7 @@ ${e}`);return o}deleteShader(e){this.gl.deleteShader(e)}bindTextureToUniform(e,t
     if (id === 'livraison_avent' || id === 'livraison_avent_contenu') setTimeout(function() { if (window.avInit) avInit(); }, 50);
     if (id === 'suivi_prospect') setTimeout(function() { if (window.spInit) spInit(); }, 50);
     if (id === 'visuels_pub') setTimeout(function() { if (window.vpInit) vpInit(); }, 50);
+    if (id === 'suivi_pubs') setTimeout(function() { if (window.spbInit) spbInit(); }, 50);
     if (id === 'bq_cartes') setTimeout(function() { if (window.cdpInit) cdpInit(); }, 50);
     if (id === 'bq_oracles') setTimeout(function() { if (window.orcInit) orcInit(); }, 50);
     if (id === 'suivi_cartes') setTimeout(function() { if (window.ccsInit) ccsInit(); }, 50);
@@ -29862,6 +29904,7 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
       clearTimeout(window.__acqAgT); window.__acqAgT = setTimeout(function () { try { renderDailyOverview(); } catch (e) {} }, 500);
       try { acqRefresh(); } catch (e) {}
       try { if (window.spRender) spRender(); } catch (e) {}
+      try { var _sp=document.getElementById('subview-suivi_pubs'); if (window.spbRender && _sp && _sp.classList.contains('active')) spbRender(); } catch (e) {}
     });
   }
   // ── formule / séances / cotisation déduites de la formule choisie dans le tunnel ──
@@ -32343,6 +32386,304 @@ function coMailBrand(o) {
   }
   window.SP = SP; window.spRender = spRender;
   window.spInit = function() { try { if (initSyncFirebase() && dashFbDB) acqEnsureLeadsListening(); } catch (e) {} spRender(); };
+  // ══ 📈 Suivi des pubs : prospectes venues des pubs Meta (tunnel, en direct) + chiffres Meta (fichier importé) ══
+  // Le tunnel écrit sur chaque fiche : source (utm_source), campagne (utm_campaign), pubNom (utm_content = nom de la pub).
+  // Les chiffres Meta viennent du CSV exporté depuis le Gestionnaire de publicités (stocké dans ce navigateur).
+  var SPB = { per: '30', src: 'meta', camp: '', meta: null, sortK: 'cpl', sortD: 1 };
+  var SPB_KEY = 'sfm_meta_pubs_v1', SPB_PARAM = 'utm_content={{ad.name}}';
+  try { SPB.meta = JSON.parse(localStorage.getItem(SPB_KEY) || 'null'); } catch (e) { SPB.meta = null; }
+  function spbNorm(s) { return String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+  function spbEsc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function spbIsMeta(d) {
+    var s = spbNorm(d.source), m = spbNorm(d.medium);
+    return /facebook|instagram|meta/.test(s) || s === 'fb' || s === 'ig' || !!d.pubNom || (/paid|cpc/.test(m) && !!d.campagne);
+  }
+  function spbT0() {
+    if (SPB.per === 'all') return 0;
+    if (SPB.per === 'launch') return Date.parse('2026-12-08T00:00:00');
+    var n = +SPB.per || 30, d = new Date(); d.setHours(0, 0, 0, 0);
+    return d.getTime() - (n - 1) * 86400000;
+  }
+  function spbDay(ts) { var d = new Date(ts); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function spbStage(d) {
+    var en = d.entrees || {}, sp = d.sp || {};
+    var entered = (+en.n > 0) || !!en.lastTs || !!en.first;
+    var bilan = !!(d.rdvDate || d.rdvTs || d.bilanPris);
+    try { if (!bilan && typeof spBooked === 'function') bilan = !!spBooked(Object.assign({}, d)).ok; } catch (e) {}
+    var cliente = sp.statut === 'cliente' || d.status === 'converti';
+    var perdue = sp.statut === 'pas_interessee' || d.status === 'perdu';
+    return { entered: entered, bilan: bilan || cliente, cliente: cliente, perdue: perdue };
+  }
+  function spbLeads() {
+    var t0 = spbT0(), out = [];
+    Object.keys(typeof ACQ_LEADS === 'object' && ACQ_LEADS ? ACQ_LEADS : {}).forEach(function (k) {
+      var d = ACQ_LEADS[k] || {}, ts = Date.parse(d.createdAt) || 0;
+      if (ts < t0) return;
+      var meta = spbIsMeta(d);
+      if (SPB.src === 'meta' ? !meta : !(meta || (d.challenge && d.challenge.fin))) return;
+      out.push({ id: k, d: d, ts: ts, meta: meta, st: spbStage(d) });
+    });
+    return out;
+  }
+  // ── Import du fichier Meta (CSV) ──
+  function spbParseCsv(txt) {
+    txt = String(txt || '').replace(/^﻿/, '');
+    var first = txt.split(/\r?\n/)[0] || '', best = ',', bc = -1;
+    [',', ';', '\t'].forEach(function (c) { var n = first.split(c).length; if (n > bc) { bc = n; best = c; } });
+    var rows = [], row = [], cur = '', q = false, i, ch;
+    for (i = 0; i < txt.length; i++) {
+      ch = txt[i];
+      if (q) { if (ch === '"') { if (txt[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+      else if (ch === '"') q = true;
+      else if (ch === best) { row.push(cur); cur = ''; }
+      else if (ch === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; }
+      else if (ch !== '\r') cur += ch;
+    }
+    if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
+    return rows.filter(function (r) { return r.some(function (c) { return String(c).trim() !== ''; }); });
+  }
+  function spbNum(v) {
+    var s = String(v == null ? '' : v).replace(/[^\d,.\-]/g, '');
+    if (!s || s === '-') return 0;
+    var c = s.lastIndexOf(','), p = s.lastIndexOf('.');
+    if (c >= 0 && p >= 0) s = c > p ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+    else if (c >= 0) s = /^-?\d{1,3}(,\d{3})+$/.test(s) ? s.replace(/,/g, '') : s.replace(',', '.');
+    var n = parseFloat(s); return isFinite(n) ? n : 0;
+  }
+  function spbDate(v) {
+    var s = String(v || '').trim(), m;
+    if ((m = s.match(/^(\d{4})-(\d{2})-(\d{2})/))) return m[1] + '-' + m[2] + '-' + m[3];
+    if ((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/))) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+    return '';
+  }
+  function spbImport(txt, fname) {
+    var rows = spbParseCsv(txt);
+    if (rows.length < 2) return { err: 'Le fichier est vide ou illisible. Exporte-le en CSV depuis le Gestionnaire de publicités.' };
+    var H = rows[0].map(spbNorm);
+    function find(res) { for (var r = 0; r < res.length; r++) for (var i = 0; i < H.length; i++) if (res[r].test(H[i])) return i; return -1; }
+    var ix = {
+      camp: find([/^nom de la campagne/, /^campaign name/]),
+      ad: find([/^nom de la publicite/, /^nom de la pub\b/, /^ad name/]),
+      spend: find([/^montant depense/, /^amount spent/, /^depense/]),
+      impr: find([/^impressions/]),
+      reach: find([/^portee/, /^reach/]),
+      clicks: find([/^clics sur un lien/, /^link clicks/, /^clics \(tous\)/, /^clicks \(all\)/, /^clics$/]),
+      res: find([/^resultats$/, /^results$/, /^resultats/]),
+      day: find([/^jour$/, /^day$/, /^date$/, /^debut des rapports/, /^reporting starts/])
+    };
+    if (ix.spend < 0) return { err: 'Je ne trouve pas la colonne « Montant dépensé » dans ce fichier. Dans le Gestionnaire, affiche les colonnes « Performance » puis exporte à nouveau.' };
+    if (ix.ad < 0 && ix.camp < 0) return { err: 'Je ne trouve ni « Nom de la publicité » ni « Nom de la campagne » dans ce fichier.' };
+    var out = [];
+    rows.slice(1).forEach(function (r) {
+      var ad = ix.ad >= 0 ? String(r[ix.ad] || '').trim() : '', camp = ix.camp >= 0 ? String(r[ix.camp] || '').trim() : '';
+      if (!ad && !camp) return;
+      if (/^(total|totaux|results from)/i.test(ad || camp)) return;
+      out.push({
+        day: ix.day >= 0 ? spbDate(r[ix.day]) : '', camp: camp, ad: ad,
+        spend: ix.spend >= 0 ? spbNum(r[ix.spend]) : 0, impr: ix.impr >= 0 ? spbNum(r[ix.impr]) : 0,
+        reach: ix.reach >= 0 ? spbNum(r[ix.reach]) : 0, clicks: ix.clicks >= 0 ? spbNum(r[ix.clicks]) : 0, res: ix.res >= 0 ? spbNum(r[ix.res]) : 0
+      });
+    });
+    if (!out.length) return { err: 'Aucune ligne de pub trouvée dans ce fichier.' };
+    var days = out.map(function (x) { return x.day; }).filter(Boolean).sort();
+    return { ok: { name: fname || 'fichier Meta', at: Date.now(), level: ix.ad >= 0 ? 'ad' : 'campaign', daily: ix.day >= 0 && days.length > 0 && days.length >= out.length * 0.8, from: days[0] || '', to: days[days.length - 1] || '', rows: out } };
+  }
+  function spbMetaRows() {
+    var M = SPB.meta; if (!M || !M.rows) return [];
+    var t0 = spbT0(), t0d = t0 ? spbDay(t0) : '';
+    return M.rows.filter(function (x) {
+      if (SPB.camp && x.camp !== SPB.camp) return false;
+      if (M.daily && x.day && t0d && x.day < t0d) return false;
+      return true;
+    });
+  }
+  // ── Calculs ──
+  function spbCompute() {
+    var L = spbLeads(), R = spbMetaRows(), M = SPB.meta, by = {}, tot = { spend: 0, impr: 0, clicks: 0, res: 0, ins: 0, ent: 0, bil: 0, cli: 0, perd: 0, known: 0 };
+    function row(key, label) { return by[key] || (by[key] = { key: key, label: label, spend: 0, impr: 0, clicks: 0, res: 0, ins: 0, ent: 0, bil: 0, cli: 0, perd: 0 }); }
+    R.forEach(function (x) {
+      var lab = x.ad || x.camp, k = spbNorm(lab), o = row(k, lab);
+      o.spend += x.spend; o.impr += x.impr; o.clicks += x.clicks; o.res += x.res;
+      tot.spend += x.spend; tot.impr += x.impr; tot.clicks += x.clicks; tot.res += x.res;
+    });
+    var perDay = {}, today = spbDay(Date.now());
+    tot.passes = 0; tot.faits = 0;
+    L.forEach(function (l) {
+      var has = !!l.d.pubNom, k = has ? spbNorm(l.d.pubNom) : '_inconnue', o = row(k, has ? l.d.pubNom : 'Pub non identifiée');
+      if (!has && by[k]) by[k].label = 'Pub non identifiée';
+      o.ins++; tot.ins++; if (has) tot.known++;
+      if (l.st.entered) { o.ent++; tot.ent++; }
+      if (l.st.bilan) { o.bil++; tot.bil++; }
+      if (l.st.cliente) { o.cli++; tot.cli++; }
+      if (l.st.perdue) { o.perd++; tot.perd++; }
+      if (l.st.bilan && l.d.rdvDate && String(l.d.rdvDate) < today) { tot.passes++; var fait = false; try { fait = typeof acqRdvDone === 'function' ? !!acqRdvDone(l.d) : !!l.d.rdvFait; } catch (e) { fait = !!l.d.rdvFait; } if (fait) tot.faits++; }
+      var dk = spbDay(l.ts); perDay[dk] = (perDay[dk] || 0) + 1;
+    });
+    return { L: L, by: by, tot: tot, perDay: perDay, hasMeta: !!(M && M.rows && M.rows.length) };
+  }
+  function spbE(n) { return (+n).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; }
+  function spbN(n) { return (+n).toLocaleString('fr-FR', { maximumFractionDigits: 0 }); }
+  function spbDiv(a, b) { return b > 0 ? a / b : null; }
+  function spbEOr(n) { return n == null ? '—' : spbE(n); }
+  function spbPct(n) { return n == null ? '—' : (n * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' %'; }
+  function spbVerdict(o, med) {
+    if (!o.spend && !o.impr) return ['n', '—', 'Pas de chiffres Meta pour cette ligne'];
+    if (o.spend < 10 && o.impr < 1000) return ['n', '⏳ Trop tôt', 'Moins de 10 € dépensés : attends encore'];
+    if (o.ins === 0 && o.spend >= 15) return ['r', '✂️ À couper ?', 'Plus de 15 € dépensés sans aucune inscrite'];
+    var cpl = spbDiv(o.spend, o.ins);
+    if (cpl != null && med != null && cpl > med * 1.5) return ['o', '👀 À surveiller', 'Coût par inscrite 50 % au-dessus de la médiane des pubs'];
+    if (o.ins > 0) return ['g', '✅ À garder', 'Elle ramène des inscrites à un coût correct'];
+    return ['n', '⏳ Trop tôt', 'Pas encore assez de données'];
+  }
+
+  // ── Envoi des chiffres mesurés vers « Ma machine d'acquisition » (onglet CA nécessaire) ──
+  function spbMachine() {
+    var C = spbCompute(), t = C.tot, cur = {}, out = [];
+    try { if (typeof seuilFn === 'function') cur = seuilFn(); } catch (e) {}
+    function pct(a, b) { return b > 0 ? Math.round(a / b * 1000) / 10 : null; }
+    var cpp = (C.hasMeta && t.ins >= 5 && t.spend > 0) ? Math.round(t.spend / t.ins * 100) / 100 : null;
+    var rdv = t.ins >= 5 ? pct(t.bil, t.ins) : null;
+    var show = t.passes >= 3 ? pct(t.faits, t.passes) : null;
+    var clo = t.faits >= 3 ? pct(t.cli, t.faits) : null;
+    out.push({ k: 'cpp', l: 'Coût par prospect', u: '€', v: cpp, why: C.hasMeta ? 'il faut au moins 5 inscrites' : 'importe d\'abord ton fichier Meta' });
+    out.push({ k: 'rdv', l: 'Prise de rendez-vous (Bilans pris / inscrites)', u: '%', v: rdv, why: 'il faut au moins 5 inscrites' });
+    out.push({ k: 'showup', l: 'Taux de présence (Bilans faits / Bilans passés)', u: '%', v: show, why: 'il faut au moins 3 Bilans déjà passés' });
+    out.push({ k: 'closing', l: 'Taux de closing (clientes / Bilans faits)', u: '%', v: clo, why: 'il faut au moins 3 Bilans faits' });
+    out.forEach(function (o) { o.cur = cur[o.k]; });
+    return out;
+  }
+  function spbMachineHtml() {
+    if (typeof saveSeuilFn !== 'function') return '';
+    var rows = spbMachine(), n = rows.filter(function (o) { return o.v != null; }).length;
+    var h = '<div class="spb-card"><h3>🚀 Envoyer ces chiffres à ma machine d\'acquisition</h3><div class="spb-h" style="margin-bottom:8px">Ta machine (onglet « CA nécessaire », section « Ma machine d\'acquisition : de l\'objectif au budget pub ») utilise des taux de départ. Voici ce que tes pubs mesurent vraiment, sur la période et la source choisies plus haut.</div><div class="spb-tw"><table><thead><tr><th>Chiffre</th><th>Dans ta machine</th><th>Mesuré</th></tr></thead><tbody>';
+    rows.forEach(function (o) {
+      h += '<tr><td>' + spbEsc(o.l) + '</td><td>' + (o.cur === '' || o.cur == null ? '—' : spbEsc(String(o.cur).replace('.', ',')) + ' ' + o.u) + '</td><td>' + (o.v == null ? '<span class="spb-h">' + spbEsc(o.why) + '</span>' : '<b>' + String(o.v).replace('.', ',') + ' ' + o.u + '</b>') + '</td></tr>';
+    });
+    h += '</tbody></table></div><div class="spb-bar" style="margin:10px 0 4px"><button class="spb-btn main"' + (n ? '' : ' disabled style="opacity:.5;cursor:default"') + ' onclick="spbSendMachine()">🚀 Envoyer ' + (n ? n + ' chiffre' + (n > 1 ? 's' : '') + ' à ma machine' : 'à ma machine') + '</button></div><div class="spb-h">Seuls les chiffres mesurés sur un échantillon suffisant sont envoyés. Les autres restent comme tu les as réglés. Tu peux les corriger à la main dans la machine à tout moment, et cliquer à nouveau ici pour les mettre à jour.</div></div>';
+    return h;
+  }
+  window.spbSendMachine = function () {
+    var rows = spbMachine().filter(function (o) { return o.v != null; });
+    if (!rows.length) { showToast('Pas encore assez de données pour envoyer des chiffres'); return; }
+    rows.forEach(function (o) { try { saveSeuilFn(o.k, String(o.v)); } catch (e) {} });
+    try { if (typeof seuilFnBuild === 'function') seuilFnBuild(); } catch (e) {}
+    try { if (typeof seuilFnOut === 'function') seuilFnOut(); } catch (e) {}
+    try { if (typeof renderSeuilExtras === 'function') renderSeuilExtras(); } catch (e) {}
+    showToast('🚀 ' + rows.length + ' chiffre(s) envoyé(s) à ma machine d\'acquisition');
+    spbRender();
+  };
+  // ── Affichage ──
+  function spbRender() {
+    var host = document.getElementById('spbRoot'); if (!host) return;
+    var C = spbCompute(), M = SPB.meta, t = C.tot, h = '';
+    var camps = []; if (M && M.rows) M.rows.forEach(function (x) { if (x.camp && camps.indexOf(x.camp) < 0) camps.push(x.camp); });
+    h += '<div class="spb-bar">'
+      + '<select class="spb-sel" onchange="spbSet(\'per\',this.value)"><option value="7"' + (SPB.per === '7' ? ' selected' : '') + '>7 derniers jours</option><option value="14"' + (SPB.per === '14' ? ' selected' : '') + '>14 derniers jours</option><option value="30"' + (SPB.per === '30' ? ' selected' : '') + '>30 derniers jours</option><option value="launch"' + (SPB.per === 'launch' ? ' selected' : '') + '>Depuis le lancement (8/12/2026)</option><option value="all"' + (SPB.per === 'all' ? ' selected' : '') + '>Tout</option></select>'
+      + '<select class="spb-sel" onchange="spbSet(\'src\',this.value)"><option value="meta"' + (SPB.src === 'meta' ? ' selected' : '') + '>Inscrites venues des pubs Meta</option><option value="all"' + (SPB.src === 'all' ? ' selected' : '') + '>Toutes les inscrites au challenge</option></select>'
+      + (camps.length > 1 ? '<select class="spb-sel" onchange="spbSet(\'camp\',this.value)"><option value="">Toutes les campagnes Meta</option>' + camps.map(function (c) { return '<option value="' + spbEsc(c) + '"' + (SPB.camp === c ? ' selected' : '') + '>' + spbEsc(c) + '</option>'; }).join('') + '</select>' : '')
+      + '</div>';
+    // alerte : pubs non identifiées
+    if (C.tot.ins > 0 && C.tot.known === 0 && SPB.src === 'meta') h += '<div class="spb-warn">Aucune inscrite n\'a encore de pub identifiée : je ne peux pas encore comparer tes pubs entre elles. Colle <span class="spb-code">' + spbEsc(SPB_PARAM) + '</span> dans « Paramètres de l\'URL » de chaque pub (voir plus bas). Les prochaines inscrites seront alors rangées pub par pub.</div>';
+    // KPI
+    var cpl = spbDiv(t.spend, t.ins), cpb = spbDiv(t.spend, t.bil), cpc = spbDiv(t.spend, t.cli);
+    function K(l, v, s, a) { return '<div class="spb-k' + (a ? ' acc' : '') + '"><div class="l">' + l + '</div><div class="v">' + v + '</div>' + (s ? '<div class="s">' + s + '</div>' : '') + '</div>'; }
+    h += '<div class="spb-kpis">'
+      + K('Dépense Meta', C.hasMeta ? spbE(t.spend) : '—', C.hasMeta ? 'selon ton fichier importé' : 'importe ton fichier Meta')
+      + K('Inscrites', spbN(t.ins), spbN(t.ent) + ' entrée(s) dans l\'appli')
+      + K('Coût par inscrite', C.hasMeta ? spbEOr(cpl) : '—', C.hasMeta && t.res ? 'Meta annonce ' + spbN(t.res) + ' résultat(s)' : '', true)
+      + K('Bilans pris', spbN(t.bil), spbPct(spbDiv(t.bil, t.ins)) + ' des inscrites')
+      + K('Coût par Bilan', C.hasMeta ? spbEOr(cpb) : '—', '', true)
+      + K('Clientes', spbN(t.cli), spbPct(spbDiv(t.cli, t.ins)) + ' des inscrites')
+      + K('Coût par cliente', C.hasMeta ? spbEOr(cpc) : '—', C.hasMeta ? 'dépense ÷ clientes' : '', true)
+      + '</div>';
+    // import
+    h += '<div class="spb-card"><h3>📥 Chiffres Meta</h3>';
+    if (M && M.rows) {
+      h += '<div class="spb-h" style="margin-bottom:8px">Fichier importé : <b>' + spbEsc(M.name) + '</b>, le ' + new Date(M.at).toLocaleDateString('fr-FR') + ' (' + M.rows.length + ' ligne(s) ' + (M.level === 'ad' ? 'par pub' : 'par campagne') + (M.from ? ', du ' + M.from.split('-').reverse().join('/') + ' au ' + M.to.split('-').reverse().join('/') : '') + ').'
+        + (!M.daily ? ' <span style="color:#9A4A25">Ce fichier ne détaille pas jour par jour : la dépense affichée est celle de tout le fichier, quelle que soit la période choisie en haut.</span>' : '') + '</div>';
+    } else h += '<div class="spb-h" style="margin-bottom:8px">Pas encore de fichier Meta. Sans lui, tu vois déjà tes inscrites et leur parcours, mais pas les coûts.</div>';
+    h += '<div class="spb-bar" style="margin-bottom:6px"><label class="spb-btn main" style="display:inline-block">' + (M ? '🔄 Remplacer le fichier Meta' : '📥 Importer le fichier Meta (.csv)') + '<input type="file" accept=".csv,text/csv,text/plain" style="display:none" onchange="spbFile(this)"></label>'
+      + (M ? '<button class="spb-btn" onclick="spbClear()">Effacer l\'import</button>' : '') + '</div>'
+      + '<details><summary class="spb-h" style="cursor:pointer;font-weight:700">Comment récupérer le fichier dans Meta ?</summary><ol class="spb-h" style="margin:8px 0 0 18px;padding:0">'
+      + '<li>Gestionnaire de publicités, onglet <b>Publicités</b>. Choisis la période en haut à droite.</li>'
+      + '<li>Optionnel mais utile : <b>Répartition</b> puis <b>Par heure</b> puis <b>Jour</b>, pour avoir une ligne par jour et par pub.</li>'
+      + '<li>Clique sur <b>Rapports</b> (ou l\'icône d\'export) puis <b>Exporter les données du tableau</b>, format <b>CSV</b>.</li>'
+      + '<li>Reviens ici et clique sur « Importer ». Une fois par semaine suffit.</li></ol></details></div>';
+    // parcours
+    var st = [['Inscrites', t.ins, ''], ['Entrées dans l\'appli', t.ent, 'des inscrites'], ['Bilans pris', t.bil, 'des inscrites'], ['Clientes', t.cli, 'des inscrites']];
+    h += '<div class="spb-card"><h3>🧭 Le parcours des inscrites</h3>';
+    if (C.hasMeta) {
+      var ctr = spbDiv(t.clicks, t.impr), cpcl = spbDiv(t.spend, t.clicks);
+      h += '<div class="spb-h" style="margin-bottom:8px">Côté Meta : <b>' + spbN(t.impr) + '</b> affichages, <b>' + spbN(t.clicks) + '</b> clics (' + spbPct(ctr) + '), ' + spbEOr(cpcl) + ' par clic. Côté tunnel : <b>' + spbPct(spbDiv(t.ins, t.clicks)) + '</b> des clics deviennent une inscrite.</div>';
+    }
+    st.forEach(function (s, i) {
+      var w = t.ins > 0 ? Math.min(100, Math.round(s[1] / t.ins * 100)) : 0;
+      h += '<div class="spb-fr"><div>' + s[0] + '</div><div class="spb-fb" title="' + s[1] + ' sur ' + t.ins + '"><i style="width:' + w + '%"></i></div><div><b>' + spbN(s[1]) + '</b>' + (i ? ' <span class="spb-h">(' + spbPct(spbDiv(s[1], t.ins)) + ')</span>' : '') + '</div></div>';
+    });
+    h += '<div class="spb-h" style="margin-top:6px">Perdues ou pas intéressées : ' + t.perd + '. Une inscrite est « entrée dans l\'appli » dès qu\'elle ouvre une des 3 applications.</div></div>';
+    // par pub
+    var list = Object.keys(C.by).map(function (k) { return C.by[k]; });
+    var cpls = list.filter(function (o) { return o.ins > 0 && o.spend > 0; }).map(function (o) { return o.spend / o.ins; }).sort(function (a, b) { return a - b; });
+    var med = cpls.length ? cpls[Math.floor((cpls.length - 1) / 2)] : null;
+    list.forEach(function (o) { o.cpl = o.spend > 0 ? spbDiv(o.spend, o.ins) : null; o.ctr = spbDiv(o.clicks, o.impr); o.v = spbVerdict(o, med); });
+    var sk = SPB.sortK, sd = SPB.sortD;
+    list.sort(function (a, b) {
+      var x = a[sk], y = b[sk];
+      if (typeof x === 'string' || typeof y === 'string') return String(x || '').localeCompare(String(y || '')) * sd;
+      x = x == null ? (sd > 0 ? Infinity : -Infinity) : x; y = y == null ? (sd > 0 ? Infinity : -Infinity) : y;
+      return (x === y ? 0 : x < y ? -1 : 1) * sd;
+    });
+    function TH(k, l) { return '<th onclick="spbSort(\'' + k + '\')" title="Trier">' + l + (sk === k ? (sd > 0 ? ' ▲' : ' ▼') : '') + '</th>'; }
+    h += '<div class="spb-card"><h3>🏆 Comparaison des pubs</h3><div class="spb-tw"><table><thead><tr>' + TH('label', 'Pub') + TH('spend', 'Dépense') + TH('clicks', 'Clics') + TH('ctr', 'Taux de clic') + TH('ins', 'Inscrites') + TH('cpl', 'Coût / inscrite') + TH('ent', 'Dans l\'appli') + TH('bil', 'Bilans') + TH('cli', 'Clientes') + '<th style="cursor:default">Avis</th></tr></thead><tbody>';
+    if (!list.length) h += '<tr><td colspan="10" class="spb-h" style="text-align:left">Rien à afficher pour cette période. Les inscrites apparaîtront ici dès qu\'elles arrivent par une pub.</td></tr>';
+    list.forEach(function (o) {
+      h += '<tr><td>' + spbEsc(o.label) + '</td><td>' + (o.spend ? spbE(o.spend) : '—') + '</td><td>' + (o.clicks ? spbN(o.clicks) : '—') + '</td><td>' + spbPct(o.ctr) + '</td><td><b>' + o.ins + '</b></td><td>' + spbEOr(o.cpl) + '</td><td>' + o.ent + '</td><td>' + o.bil + '</td><td>' + o.cli + '</td><td><span class="spb-pill ' + o.v[0] + '" title="' + spbEsc(o.v[2]) + '">' + o.v[1] + '</span></td></tr>';
+    });
+    h += '</tbody></table></div><div class="spb-h" style="margin-top:8px">Les avis sont indicatifs : attends au moins 7 jours et une quinzaine d\'euros par pub avant de couper quoi que ce soit. « Pub non identifiée » regroupe les inscrites arrivées sans le paramètre ci-dessous.</div></div>';
+    // par jour
+    var dk = Object.keys(C.perDay).sort().slice(-21), mx = 0; dk.forEach(function (k) { mx = Math.max(mx, C.perDay[k]); });
+    if (dk.length) {
+      h += '<div class="spb-card"><h3>📆 Inscrites par jour</h3>';
+      dk.forEach(function (k) { h += '<div class="spb-day"><div>' + k.split('-').reverse().slice(0, 2).join('/') + '</div><div><i style="width:' + Math.max(2, Math.round(C.perDay[k] / mx * 100)) + '%"></i></div><div><b>' + C.perDay[k] + '</b></div></div>'; });
+      h += '</div>';
+    }
+    // dernières inscrites
+    var last = C.L.slice().sort(function (a, b) { return b.ts - a.ts; }).slice(0, 8);
+    if (last.length) {
+      h += '<div class="spb-card"><h3>🆕 Dernières inscrites</h3><div class="spb-tw"><table class="spb-l"><thead><tr><th>Prénom</th><th>Date</th><th>Pub</th><th>Étape</th></tr></thead><tbody>';
+      last.forEach(function (l) {
+        var et = l.st.cliente ? '🌟 Cliente' : l.st.perdue ? '🚫 Perdue' : l.st.bilan ? '📞 Bilan pris' : l.st.entered ? '📲 Dans l\'appli' : '📝 Inscrite';
+        h += '<tr><td>' + spbEsc(String(l.d.nom || 'Sans nom').split(' ')[0]) + '</td><td>' + new Date(l.ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + '</td><td style="white-space:normal;text-align:left">' + spbEsc(l.d.pubNom || '—') + '</td><td style="text-align:left">' + et + '</td></tr>';
+      });
+      h += '</tbody></table></div></div>';
+    }
+    h += spbMachineHtml();
+    // aide paramètre
+    h += '<div class="spb-card"><h3>🔗 Pour que chaque inscrite garde sa pub d\'origine</h3><div class="spb-h">Dans le Gestionnaire de publicités, ouvre chaque pub, descends jusqu\'à « Suivi » puis <b>« Paramètres de l\'URL »</b>, et colle :<br><br><span class="spb-code">' + spbEsc(SPB_PARAM) + '</span> <button class="spb-btn" onclick="spbCopy()">📋 Copier</button><br><br>Meta remplace automatiquement <i>{{ad.name}}</i> par le nom de la pub. Le tunnel le garde sur la fiche de la prospecte, et ce tableau peut alors comparer tes pubs. À faire une seule fois par pub : si tu dupliques une pub, le paramètre est copié avec.</div></div>';
+    host.innerHTML = h;
+  }
+  window.spbSet = function (k, v) { SPB[k] = v; spbRender(); };
+  window.spbSort = function (k) { if (SPB.sortK === k) SPB.sortD = -SPB.sortD; else { SPB.sortK = k; SPB.sortD = (k === 'label' || k === 'cpl') ? 1 : -1; } spbRender(); };
+  window.spbCopy = function () { if (navigator.clipboard) navigator.clipboard.writeText(SPB_PARAM).then(function () { showToast('📋 Paramètre copié'); }, function () { showToast('Copie refusée : sélectionne le texte et copie-le'); }); else showToast('Sélectionne le texte et copie-le'); };
+  window.spbClear = function () { SPB.meta = null; SPB.camp = ''; try { localStorage.removeItem(SPB_KEY); } catch (e) {} spbRender(); showToast('Import effacé'); };
+  window.spbFile = function (inp) {
+    var f = inp.files && inp.files[0]; if (!f) return;
+    if (/\.xlsx?$/i.test(f.name)) { showToast('Exporte plutôt en CSV depuis Meta (choisis le format CSV)'); inp.value = ''; return; }
+    var rd = new FileReader();
+    rd.onload = function () {
+      var r = spbImport(String(rd.result || ''), f.name);
+      if (r.err) { showToast(r.err); return; }
+      SPB.meta = r.ok; SPB.camp = '';
+      var cs = []; r.ok.rows.forEach(function (x) { if (x.camp && cs.indexOf(x.camp) < 0) cs.push(x.camp); });
+      var pick = cs.filter(function (c) { return /21/.test(c); }); if (cs.length > 1 && pick.length === 1) SPB.camp = pick[0];
+      try { localStorage.setItem(SPB_KEY, JSON.stringify(r.ok)); } catch (e) { showToast('Import fait, mais je ne peux pas le garder pour la prochaine fois'); }
+      spbRender(); showToast('📥 Fichier Meta importé');
+    };
+    rd.onerror = function () { showToast('Impossible de lire ce fichier'); };
+    rd.readAsText(f, 'utf-8'); inp.value = '';
+  };
+  window.SPB = SPB; window.spbRender = spbRender; window.spbImport = spbImport; window.spbCompute = spbCompute;
+  window.spbInit = function () { try { if (initSyncFirebase() && dashFbDB) acqEnsureLeadsListening(); } catch (e) {} spbRender(); };
   window.spSetStatut = function(id, v) { dashFbDB.ref('acquisition/leads/' + id + '/sp').update({ statut: v }); };
   window.spSaveNote = function(id, v) { var d = ACQ_LEADS[id]; if (d && ((d.sp || {}).note || '') === v) return; dashFbDB.ref('acquisition/leads/' + id + '/sp').update({ note: v }).then(function() { showToast('📝 Note enregistrée'); }); };
   function spContact(id, mode) {
