@@ -7149,6 +7149,7 @@ ${e}`);return o}deleteShader(e){this.gl.deleteShader(e)}bindTextureToUniform(e,t
       vision: data.vision || null,
       enfant: data.enfant || null,
       objectifs: data.objectifs || null,
+      arbre: data.arbre || null,
       reves: data.reves || null,
       ecriture: data.ecriture || null,
       nightDreams: data.nightDreams || null
@@ -7228,6 +7229,7 @@ ${e}`);return o}deleteShader(e){this.gl.deleteShader(e)}bindTextureToUniform(e,t
     if (client.vision) sharedBits.push('vision');
     if (client.enfant) sharedBits.push('enfant intérieur');
     if (client.objectifs) sharedBits.push('objectifs');
+    if (client.arbre) sharedBits.push('arbre 🌳');
     if (client.reves) sharedBits.push('rêves');
     if (client.ecriture) sharedBits.push('écriture');
     var sharedNote = sharedBits.length ? (' + partagé : ' + sharedBits.join(', ') + ' 💌') : '';
@@ -7824,7 +7826,7 @@ ${e}`);return o}deleteShader(e){this.gl.deleteShader(e)}bindTextureToUniform(e,t
     if (client.vacuum && client.vacuum.series) body += '<div class="modal-section-title">🌬️ Vacuum abdominal</div><div class="modal-comment" style="background:#E7EEE1;border-left:3px solid #68d391"><b>'+client.vacuum.series+'</b> répétition'+(client.vacuum.series>1?'s':'')+' sur <b>'+(client.vacuum.jours||0)+'</b> jour'+(client.vacuum.jours>1?'s':'')+' cette semaine</div>';
     if (client.blocage) body += '<div class="modal-section-title">🚧 Blocages</div><div class="modal-comment" style="background:#fff5f5;border-left:3px solid #fc8181">'+esc(client.blocage)+'</div>';
     // ── Sections personnelles partagées volontairement (opt-in côté cliente, voir epanouissement/index.html) ──
-    if (client.vision || client.enfant || client.objectifs || client.reves || client.ecriture || client.nightDreams) {
+    if (client.vision || client.enfant || client.objectifs || client.arbre || client.reves || client.ecriture || client.nightDreams) {
       body += '<div class="modal-section-title">💌 Partagé volontairement par la cliente</div>';
       if (client.vision) {
         body += '<div class="modal-comment" style="background:#faf5ff;border-left:3px solid #b794f4"><b>🔭 Vision</b><br>';
@@ -7886,6 +7888,15 @@ ${e}`);return o}deleteShader(e){this.gl.deleteShader(e)}bindTextureToUniform(e,t
       if (client.objectifs && client.objectifs.length) {
         body += '<div class="modal-comment" style="background:#E7EEE1;border-left:3px solid #68d391"><b>🎯 Objectifs</b><br>';
         body += client.objectifs.map(function(g){ return g.final ? esc(g.final) : ''; }).filter(Boolean).join('<br>');
+        body += '</div>';
+      }
+      if (client.arbre) {
+        var _ar = client.arbre;
+        body += '<div class="modal-comment" style="background:#EEF3E8;border-left:3px solid #6E8B5E"><b>🌳 Arbre de croissance</b>' + (_ar.avg != null ? ' <span style="font-size:12px;color:#4F7358">· note globale ' + esc(String(_ar.avg)) + ' / 10</span>' : '');
+        if (_ar.text) body += '<div style="margin-top:6px;font-size:13px;line-height:1.5;white-space:pre-wrap;background:#fff;border-radius:8px;padding:9px 11px">' + esc(_ar.text) + '</div>';
+        if (_ar.hist && _ar.hist.length) {
+          body += '<div style="margin-top:6px;font-size:12px;color:#4F7358"><b>Évolution :</b> ' + _ar.hist.map(function(e){ return esc(String(e.date || '')) + ' → ' + esc(String(e.avg)) + (e.note ? ' (' + esc(e.note) + ')' : ''); }).join(' · ') + '</div>';
+        }
         body += '</div>';
       }
       if (client.reves && client.reves.length) {
