@@ -21271,6 +21271,7 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
     html += '<div style="font-size:11px;font-weight:700;color:#8C9686;text-transform:uppercase;letter-spacing:0.5px">📸 Photos Avant/Après</div>';
     html += '<button onclick="event.stopPropagation();openGalleryUpload(\'' + safeKey + '\',\'' + esc(cl.name).replace(/'/g,"\\'") + '\')" style="font-size:11px;color:#2b6cb0;background:#ebf4ff;border:none;border-radius:8px;padding:3px 9px;font-weight:600;cursor:pointer">➕ Ajouter</button>';
     html += '</div>';
+    html += '<div data-fprecv="' + encodeURIComponent(key) + '" style="margin-bottom:10px"></div>';
     html += '<div id="gallery-' + safeId + '"><p style="font-size:12px;color:#8C9686;margin:0;font-style:italic">Cliquer pour charger…</p></div>';
     html += '</div>';
     html += '<div style="padding:0 16px 14px">';
@@ -21422,6 +21423,7 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
     ov.innerHTML = html;
     setTimeout(function() {
       try { cfPrepaLoad(key, safeId); } catch (e) {}
+      try { fpRefresh(); } catch (e) {}
       loadClientPhotos();
       loadAttachments(key);
       loadContractFile(key, safeId);
@@ -22672,6 +22674,7 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
     // sous epanouissement_global/messagerie/<code> (réponses de la coach + « lu »).
     dashFbDB.ref('epanouissement_global/messagerie').on('value', function(snap) {
       DASH_MSG = snap.val() || {};
+      try { fpRefresh(); } catch (e) {}
       try { msgNotifyNew(); } catch (e) {}
       try { renderMessagesHome(); } catch (e) {}
       try { if (MSG_OPEN) msgRenderOpen(); } catch (e) {}
@@ -29699,11 +29702,13 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
       if (document.getElementById('acqF-contrat')) { var nc = g('acqF-contrat') || '', oc = f.contrat || ''; f.contrat = nc; if (nc !== oc) f.contratVersion = (f.contratVersion || 1) + 1; f.prestataire = (g('acqF-prestataire') || '').trim(); f.mediateur = (g('acqF-mediateur') || '').trim(); f.contratModele = g('acqF-contratModele') || f.contratModele || ''; }
       if (document.getElementById('acqF-cgvTexte')) { f.cgvTexte = g('acqF-cgvTexte'); f.cgvUrl = (g('acqF-cgvUrl') || '').trim(); f.merciAttente = g('acqF-merciAttente'); }
       f.active = document.getElementById('acqF-active').checked;
+      if (document.getElementById('acqF-prixDes')) f.prixDes = (g('acqF-prixDes') || '').trim() || '2027-01-01';
       Object.keys(f.offres || {}).forEach(function(oid) {
         var o = f.offres[oid];
         if (document.getElementById('acqO-label-' + oid)) {
           o.label = g('acqO-label-' + oid); o.detail = g('acqO-detail-' + oid); o.prix = g('acqO-prix-' + oid); o.format = g('acqO-format-' + oid);
           o.lien = (g('acqO-lien-' + oid) || '').trim(); o.actif = document.getElementById('acqO-actif-' + oid).checked;
+          if (document.getElementById('acqO-apPrix-' + oid)) o.apres = { prix: (g('acqO-apPrix-' + oid) || '').trim(), detail: (g('acqO-apDetail-' + oid) || '').trim(), lien: (g('acqO-apLien-' + oid) || '').trim() };
           if (document.getElementById('acqO-appEsp-' + oid)) o.apps = { espace: document.getElementById('acqO-appEsp-' + oid).checked, foyer: document.getElementById('acqO-appFoy-' + oid).checked, mouvement: !!(document.getElementById('acqO-appMov-' + oid) || {}).checked }; if (document.getElementById('acqO-fMov-' + oid)) o.formuleMouvement = g('acqO-fMov-' + oid);
           if (document.getElementById('acqO-engagement-' + oid)) {
             o.engagement = g('acqO-engagement-' + oid); var tv = g('acqO-tarif-' + oid), ev = g('acqO-essai-' + oid);
@@ -29753,6 +29758,41 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
   function acqSaveStatusHtml() {
     var m = ACQ_SAVE_MSG, show = m.t && m.id === ACQ_FSEL;
     return '<div id="acqSaveStatus" style="margin-top:10px;font-size:13px;font-weight:700;max-width:760px' + (show ? ';color:' + m.color : '') + '">' + (show ? esc(m.t) : '') + '</div>';
+  }
+  // 💶 Tarifs programmés (Pilates) : mêmes prix que dans tunnel.html
+  var ACQ_PRIX_PLAN=[{des:'2027-01-01',funnels:{
+  desvres:{
+    unite_pres:{prix:'30 €',detail:'20 € de frais de configuration et 10 € par mois',lien:''},
+    carte10_pres:{prix:'105 €',detail:'20 € de frais de configuration et 85 € par mois',lien:''},
+    abo_pres:{prix:'50 €',detail:'20 € de frais de configuration et 30 € par mois',lien:''},
+    abo_complet:{prix:'40 €',detail:'40 € par mois',lien:''},
+    carte10_visio:{prix:'85 €',detail:'20 € de frais de configuration et 65 € par mois',lien:''},
+    unite_visio:{prix:'28 €',detail:'20 € de frais de configuration et 8 € par mois',lien:''},
+    passage:{prix:'0 €',detail:'Essai de 45 jours puis 40 € par mois',lien:''}
+  },
+  fitness_park:{
+    unite_pres:{prix:'10 €',lien:''},
+    abo_pres:{prix:'30 €/mois',detail:'1 séance par semaine · 30 € par mois',lien:''},
+    abo_global:{prix:'40 €/mois',detail:'Présentiel et visio : 2 séances par semaine · 40 € par mois',lien:''},
+    unite_visio:{prix:'8 €',lien:''},
+    carte10_pres:{prix:'85 €',lien:''},
+    carte10_visio:{prix:'65 €',lien:''}
+  },
+  en_ligne:{
+    carte10_visio:{prix:'85 €',detail:'20 € de frais de configuration et 65 € par mois',lien:''},
+    unite_visio:{prix:'28 €',detail:'20 € de frais de configuration et 8 € par mois',lien:''},
+    abo_visio:{prix:'40 €',detail:'20 € de frais de configuration et 20 € par mois',lien:''}
+  }
+}}];
+  function acqApresHtml(fid, oid, o, inp) {
+    var base = (((ACQ_PRIX_PLAN[0] || {}).funnels || {})[fid] || {})[oid] || {}, a = o.apres || {};
+    var pv = a.prix != null && a.prix !== '' ? a.prix : (base.prix || ''), dv = a.detail != null && a.detail !== '' ? a.detail : (base.detail || o.detail || ''), lv = a.lien || '';
+    var l = 'font-size:11px;font-weight:700;color:#66735F';
+    return '<div style="margin-top:10px;padding:10px 12px;background:#FFF8E6;border:1px dashed #D9B45A;border-radius:10px">'
+      + '<div style="font-size:12.5px;font-weight:700;color:#7A5A00;margin-bottom:6px">💶 Nouveau tarif (s\'active tout seul à la date indiquée plus haut)</div>'
+      + '<div style="display:grid;grid-template-columns:1fr 2fr;gap:8px"><div><label style="' + l + '">Nouveau prix affiché</label><input type="text" id="acqO-apPrix-' + oid + '" value="' + esc(pv) + '" style="' + inp + '"></div>'
+      + '<div><label style="' + l + '">Nouveau détail</label><input type="text" id="acqO-apDetail-' + oid + '" value="' + esc(dv) + '" style="' + inp + '"></div></div>'
+      + '<label style="' + l + ';display:block;margin-top:8px">Nouveau lien de paiement Stripe</label><input type="text" id="acqO-apLien-' + oid + '" placeholder="https://buy.stripe.com/… (vide = pas de paiement en ligne à partir de la date)" value="' + esc(lv) + '" style="' + inp + '"></div>';
   }
   function acqSaveFunnel() {
     var done = false, timer = null, saveId = ACQ_FSEL;
@@ -29840,6 +29880,7 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
       + '<label style="font-size:12.5px;display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="acqF-videoV" ' + (f.videoVertical !== false ? 'checked' : '') + '> Vidéo au format vertical (téléphone)</label></div>';
     if (f.type === 'appel') { out += acqAppelHtml(f, inp, lab) + '<div><button onclick="acqSaveFunnel()" style="padding:12px 22px;background:#3F5D46;color:#fff;border:none;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer">💾 Enregistrer ce tunnel</button>' + acqSaveStatusHtml() + '</div></div>'; return out; }
     if (f.type === 'vente') out += acqVenteHtml(f, inp, lab);
+    if (ACQ_SCOPE === 'pilates' && f.type !== 'vente' && f.type !== 'appel') out += '<div style="background:#FFF8E6;border:1.5px solid #D9B45A;border-radius:14px;padding:12px 16px;margin-bottom:12px"><div style="font-weight:700;margin-bottom:4px">💶 Changement de tarifs programmé</div><div style="font-size:12.5px;color:#66735F;margin-bottom:8px;max-width:700px">À cette date, ce tunnel affiche tout seul les nouveaux prix et utilise les nouveaux liens Stripe (encadrés jaunes ci-dessous). <b>Seules les nouvelles inscriptions</b> sont concernées : les abonnées actuelles gardent leur abonnement et leur prix. Avant cette date, rien ne change.</div><label style="font-size:11.5px;font-weight:700;color:#66735F;display:block;margin-bottom:4px">Date d\'entrée en vigueur</label><input type="date" id="acqF-prixDes" value="' + esc(f.prixDes || '2027-01-01') + '" style="padding:8px 10px;border:1.5px solid #E2DCC8;border-radius:8px;font-size:13px;font-family:inherit"></div>';
     out += '<div style="font-weight:700;margin:6px 0 8px">' + (f.type === 'vente' ? 'Formules de l\'accompagnement (prix à vérifier — repris de l\'ancienne page de vente)' : 'Formules proposées') + '</div>';
     var ids = Object.keys(f.offres || {}).sort(function(a, b) { return (f.offres[a].ordre || 0) - (f.offres[b].ordre || 0); });
     ids.forEach(function(oid) {
@@ -29850,6 +29891,7 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
         + '<label style="font-size:11px;font-weight:700;color:#66735F;display:block;margin-top:8px">Détail</label><input type="text" id="acqO-detail-' + oid + '" value="' + esc(o.detail || '') + '" style="' + inp + '">'
         + '<div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:8px"><div><label style="font-size:11px;font-weight:700;color:#66735F">Cours</label><select id="acqO-format-' + oid + '" style="' + inp + '"><option value="presentiel"' + (o.format === 'presentiel' ? ' selected' : '') + '>Présentiel</option><option value="en_ligne"' + (o.format === 'en_ligne' ? ' selected' : '') + '>Visio</option><option value="aucun"' + (o.format === 'aucun' ? ' selected' : '') + '>Sans créneau</option></select></div>'
         + '<div><label style="font-size:11px;font-weight:700;color:#66735F">Lien de paiement Stripe</label><input type="text" id="acqO-lien-' + oid + '" placeholder="https://buy.stripe.com/…" value="' + esc(o.lien || '') + '" style="' + inp + '"></div></div>'
+        + (ACQ_SCOPE === 'pilates' && f.type !== 'vente' && f.type !== 'appel' ? acqApresHtml(id, oid, o, inp) : '')
         + (f.type === 'vente' ? '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px;align-items:end"><div><label style="font-size:11px;font-weight:700;color:#66735F">Engagement</label><select id="acqO-engagement-' + oid + '" style="' + inp + '"><option value="4mois"' + (o.engagement !== '12mois' ? ' selected' : '') + '>4 mois</option><option value="12mois"' + (o.engagement === '12mois' ? ' selected' : '') + '>12 mois</option></select></div>'
           + '<div><label style="font-size:11px;font-weight:700;color:#66735F">Tarif mensuel du contrat (€)</label><input type="number" id="acqO-tarif-' + oid + '" value="' + esc(o.tarif == null ? '' : o.tarif) + '" placeholder="vide = prix affiché" style="' + inp + '"></div>'
           + '<div><label style="font-size:11px;font-weight:700;color:#66735F">Essai (jours, vide = réglage général)</label><input type="number" min="0" id="acqO-essai-' + oid + '" value="' + esc(o.essaiJours == null ? '' : o.essaiJours) + '" style="' + inp + '"></div></div>'
@@ -30858,6 +30900,64 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
     o.onclick = function(e) { if (e.target === o) o.remove(); };
     o.innerHTML = '<img src="' + src + '" style="max-width:100%;max-height:84vh;border-radius:8px"><div style="display:flex;gap:10px"><a href="' + src + '" download="photo-' + esc(msgName(code)).replace(/\s+/g, '_') + '.jpg" style="background:#3F5D46;color:#fff;border-radius:20px;padding:8px 16px;font-weight:700;text-decoration:none">⬇️ Télécharger</a><button type="button" onclick="document.getElementById(\'msgPhotoBigD\').remove()" style="background:#fff;border:0;border-radius:20px;padding:8px 16px;font-weight:700;cursor:pointer">Fermer</button></div>';
     document.body.appendChild(o);
+  }
+  // ── 📥 Photos de progression reçues depuis l'application (elles arrivent comme des messages de la cliente) ──
+  // Affichées dans la fiche cliente, rubrique Photos. Même circuit que la messagerie : rien de nouveau côté Firebase.
+  function fpCode(key) {
+    var c = ''; try { c = ppCodeFor(key); } catch (e) {}
+    if (!c) return '';
+    var ks = Object.keys(DASH_MSG || {});
+    for (var i = 0; i < ks.length; i++) if (String(ks[i]).toLowerCase() === c) return ks[i];
+    return c;
+  }
+  function fpList(code) {
+    return msgListOf(code).filter(function(x) { return x.from === 'cliente' && x.photo && /^📸 Photo de progression/.test(x.text || ''); })
+      .sort(function(a, b) { return (b.ts || 0) - (a.ts || 0); });
+  }
+  function fpLoad(code, list) {
+    if (typeof dashFbDB === 'undefined' || !dashFbDB) return;
+    list.slice(0, 12).forEach(function(x) {
+      var k = code + '/' + x._id;
+      if (MSG_PH[k] || MSG_PH_REQ[k]) return;
+      MSG_PH_REQ[k] = 1;
+      dashFbDB.ref('epanouissement_global/messagerie_photos/' + code + '/' + x._id).once('value').then(function(sn) {
+        var v = sn.val(); MSG_PH[k] = (typeof v === 'string' && v) ? v : 'x'; fpRefresh();
+      }).catch(function() { MSG_PH_REQ[k] = 0; });
+    });
+  }
+  function fpInner(key) {
+    var code = fpCode(key); if (!code) return '';
+    var list = fpList(code);
+    if (!list.length) return '<p style="font-size:12px;color:#8C9686;margin:0 0 10px;font-style:italic">Aucune photo reçue depuis l\'application pour le moment.</p>';
+    fpLoad(code, list);
+    var groups = [], idx = {};
+    list.forEach(function(x) {
+      var d = new Date(x.ts || 0), lab = d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+      if (!(lab in idx)) { idx[lab] = groups.length; groups.push({ lab: lab, items: [] }); }
+      groups[idx[lab]].items.push(x);
+    });
+    var h = '<div style="font-size:11px;font-weight:700;color:#3F5D46;margin:0 0 6px">📥 Reçues depuis l\'application (' + list.length + ')</div>';
+    groups.forEach(function(g) {
+      h += '<div style="font-size:11px;color:#8C9686;margin:6px 0 4px">' + esc(g.lab) + '</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-bottom:6px">';
+      g.items.forEach(function(x) {
+        var src = MSG_PH[code + '/' + x._id], pose = String(x.text || '').replace(/^📸 Photo de progression\s*—?\s*/, '') || 'Photo';
+        h += '<div style="border-radius:10px;overflow:hidden;border:1.5px solid #E2DCC8;background:#f7fafc">';
+        if (src && src !== 'x') h += '<img src="' + src + '" alt="' + esc(pose) + '" onclick="msgPhotoOpen(' + jsAttr(code) + ',' + jsAttr(x._id) + ')" style="width:100%;aspect-ratio:3/4;object-fit:cover;display:block;cursor:zoom-in">';
+        else h += '<div style="width:100%;aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;font-size:11px;color:#8C9686;text-align:center;padding:6px">' + (src === 'x' ? 'Photo introuvable' : 'Chargement…') + '</div>';
+        h += '<div style="padding:4px 6px;font-size:10px;font-weight:700;color:#3E4A3A">' + esc(pose) + '</div></div>';
+      });
+      h += '</div>';
+    });
+    if (list.length > 12) h += '<p style="font-size:11px;color:#8C9686;margin:0 0 6px;font-style:italic">Les 12 plus récentes sont affichées ; les autres sont dans la conversation de la cliente.</p>';
+    return h;
+  }
+  function fpRefresh() {
+    try {
+      document.querySelectorAll('[data-fprecv]').forEach(function(el) {
+        var key = ''; try { key = decodeURIComponent(el.getAttribute('data-fprecv')); } catch (e) {}
+        el.innerHTML = fpInner(key);
+      });
+    } catch (e) {}
   }
   function msgRenderOpen(scroll) {
     var code = MSG_OPEN; if (!code) return;
