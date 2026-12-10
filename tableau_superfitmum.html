@@ -1602,6 +1602,7 @@ body.hub-on.hub-fab #dmFab { display: block; }
   <div class="nav-tab" data-mode="pro" data-view="pole_acquisition" onclick="showView('pole_acquisition', this)"><span class="nav-tab-ic">🎯</span><span class="nav-tab-lb">Acquisition</span></div>
   <div class="nav-tab" data-mode="pro" data-view="pole_vente" onclick="showView('pole_vente', this)"><span class="nav-tab-ic">📞</span><span class="nav-tab-lb">Vente</span></div>
   <div class="nav-tab" data-mode="pro" data-view="pole_livraison" onclick="showView('pole_livraison', this)"><span class="nav-tab-ic">💪</span><span class="nav-tab-lb">Livraison</span></div>
+  <div class="nav-tab" data-mode="pro" onclick="openLivraisonEvenements()"><span class="nav-tab-ic">🌟</span><span class="nav-tab-lb">Événements</span></div>
   <div class="nav-tab" data-mode="pro" data-view="task_compta" onclick="showView('task_compta', this)"><span class="nav-tab-ic">💰</span><span class="nav-tab-lb">Pôle Admin.</span></div>
   <div class="nav-tab" data-mode="pro" data-view="monprojet" onclick="showView('monprojet', this)"><span class="nav-tab-ic">🗂️</span><span class="nav-tab-lb">Mon projet</span></div>
   <div class="nav-tab" data-mode="pro" data-view="association" onclick="showView('association', this)"><span class="nav-tab-ic">🏛️</span><span class="nav-tab-lb">Association</span></div>
@@ -1614,6 +1615,8 @@ body.hub-on.hub-fab #dmFab { display: block; }
   <div class="nav-tab" data-mode="perso" data-view="gestion_finances" onclick="showView('gestion_finances', this)"><span class="nav-tab-ic">💶</span><span class="nav-tab-lb">Finances</span></div>
   <div class="nav-tab" data-mode="perso" data-view="histoire" onclick="showView('histoire', this)"><span class="nav-tab-ic">📖</span><span class="nav-tab-lb">Mon Histoire</span></div>
   <div class="nav-tab" data-mode="perso" data-view="toi" onclick="showView('toi', this)"><span class="nav-tab-ic">✨</span><span class="nav-tab-lb">Toi</span></div>
+  <div class="nav-tab" data-mode="perso" onclick="window.open('https://anaisfittraining-afk.github.io/Cooperation-familiale/', '_blank', 'noopener')"><span class="nav-tab-ic">🏡</span><span class="nav-tab-lb">Foyer</span></div>
+  <div class="nav-tab" data-mode="perso" onclick="window.open('https://anaisfittraining-afk.github.io/Mon-epanouissement-personnel/?client=lien-general-femme', '_blank', 'noopener')"><span class="nav-tab-ic">🌿</span><span class="nav-tab-lb">Espace co-NAÎTRE</span></div>
 </nav>
 </div>
 
@@ -1677,6 +1680,10 @@ body.hub-on.hub-fab #dmFab { display: block; }
         <div class="home-tile-ico" style="background:#E7EEE1;color:#3F5D46;">📅</div>
         <div><div class="home-tile-label">Aujourd'hui</div><div class="home-tile-sub">Bilans et agenda du jour</div></div>
       </div>
+      <div class="home-tile" onclick="showView('grand_chantier', document.querySelector('.nav-tab[data-view=grand_chantier]'))">
+        <div class="home-tile-ico" style="background:#F3E6DD;color:#9B5A3A;">🧱</div>
+        <div><div class="home-tile-label">Grand chantier</div><div class="home-tile-sub">Ton projet en grand</div></div>
+      </div>
       <div class="home-tile" data-mode="pro" onclick="showView('raccourcis', document.querySelector('.nav-tab[data-view=raccourcis]'))">
         <div class="home-tile-ico" style="background:#E3ECF2;color:#3D5A73;">🔗</div>
         <div><div class="home-tile-label">Raccourcis pros</div><div class="home-tile-sub">Tes sites utiles en un clic</div></div>
@@ -1725,6 +1732,14 @@ body.hub-on.hub-fab #dmFab { display: block; }
         <div class="home-tile-ico" style="background:#E7EEE1;color:#3F5D46;">🎓</div>
         <div><div class="home-tile-label">Formation</div><div class="home-tile-sub">Tes formations en un clic</div></div>
       </div>
+      <div class="home-tile" data-mode="pro" onclick="showView('coffre_equipe', document.querySelector('.nav-tab[data-view=coffre_equipe]'))">
+        <div class="home-tile-ico" style="background:#E4EFE3;color:#2F5A3A;">🗝️</div>
+        <div><div class="home-tile-label">Coffre équipe</div><div class="home-tile-sub">Mots de passe partagés</div></div>
+      </div>
+      <div class="home-tile" data-mode="pro" onclick="showView('boutique', document.querySelector('.nav-tab[data-view=boutique]'))">
+        <div class="home-tile-ico" style="background:#FBF0D3;color:#92751C;">🛍️</div>
+        <div><div class="home-tile-label">Boutique</div><div class="home-tile-sub">Tes produits et ventes</div></div>
+      </div>
       <div class="home-tile" data-mode="perso" onclick="showView('admin_perso', document.querySelector('.nav-tab[data-view=admin_perso]'))">
         <div class="home-tile-ico" style="background:#E7EEE1;color:#2C4432;">✅</div>
         <div><div class="home-tile-label">Tâches</div><div class="home-tile-sub">Tes tâches perso, en un clic</div></div>
@@ -1749,13 +1764,17 @@ body.hub-on.hub-fab #dmFab { display: block; }
         <div class="home-tile-ico" style="background:#FBF0D3;color:#92751C;">💶</div>
         <div><div class="home-tile-label">Gestion finances</div><div class="home-tile-sub">Tes finances personnelles</div></div>
       </div>
+      <div class="home-tile" data-mode="perso" onclick="showView('toi', document.querySelector('.nav-tab[data-view=toi]'))">
+        <div class="home-tile-ico" style="background:#F1E8F3;color:#6B4A73;">✨</div>
+        <div><div class="home-tile-label">Toi</div><div class="home-tile-sub">Ton coffre très privé</div></div>
+      </div>
       <div class="home-tile" data-mode="perso" onclick="window.open('https://anaisfittraining-afk.github.io/Cooperation-familiale/', '_blank', 'noopener')">
         <div class="home-tile-ico" style="background:#EDEEE3;color:#5C7A58;">🏡</div>
         <div><div class="home-tile-label">Foyer</div><div class="home-tile-sub">co-NAÎTRE son foyer</div></div>
       </div>
-      <div class="home-tile" data-mode="perso" onclick="meOpenPreview('femme')">
+      <div class="home-tile" data-mode="perso" onclick="window.open('https://anaisfittraining-afk.github.io/Mon-epanouissement-personnel/?client=lien-general-femme', '_blank', 'noopener')">
         <div class="home-tile-ico" style="background:#E7EEE1;color:#3F5D46;">🌿</div>
-        <div><div class="home-tile-label">Mon espace co-NAÎTRE</div><div class="home-tile-sub">Le tien, en lecture seule, sans code</div></div>
+        <div><div class="home-tile-label">Mon espace co-NAÎTRE</div><div class="home-tile-sub">Ton espace perso, pour y travailler</div></div>
       </div>
     </div>
   </div>
@@ -7156,7 +7175,8 @@ ${e}`);return o}deleteShader(e){this.gl.deleteShader(e)}bindTextureToUniform(e,t
       arbre: data.arbre || null,
       reves: data.reves || null,
       ecriture: data.ecriture || null,
-      nightDreams: data.nightDreams || null
+      nightDreams: data.nightDreams || null,
+      victoires: data.victoires || null
     };
     var allData = loadData();
     var bDate = frToISO(client.date) || todayKey();
@@ -7234,6 +7254,7 @@ ${e}`);return o}deleteShader(e){this.gl.deleteShader(e)}bindTextureToUniform(e,t
     if (client.enfant) sharedBits.push('enfant intérieur');
     if (client.objectifs) sharedBits.push('objectifs');
     if (client.arbre) sharedBits.push('arbre 🌳');
+    if (client.victoires) sharedBits.push('victoires 🏆');
     if (client.reves) sharedBits.push('rêves');
     if (client.ecriture) sharedBits.push('écriture');
     var sharedNote = sharedBits.length ? (' + partagé : ' + sharedBits.join(', ') + ' 💌') : '';
@@ -7648,6 +7669,7 @@ ${e}`);return o}deleteShader(e){this.gl.deleteShader(e)}bindTextureToUniform(e,t
     else if (client.cycle === 'pms') cycleTag = '<span class="cycle-tag cycle-pms">🌙 SPM</span>';
     else if (client.cyclePhase && CYC_PH[client.cyclePhase]) cycleTag = '<span class="cycle-tag" style="background:#FBF1E8;color:#8A4E2F">' + esc(cycPhaseTag(client)) + '</span>';
     if (client.scope === 'jour') cycleTag = '<span class="cycle-tag" style="background:#FBF1E8;color:#8A4E2F">📅 Bilan du jour</span>' + cycleTag;
+    if (client.scope !== 'jour' && client.semaineDu) cycleTag = '<span class="cycle-tag" style="background:#E7EEE1;color:#2C4432;font-weight:700">📅 Semaine du ' + esc(client.semaineDu) + (client.semaineAu ? ' au ' + esc(client.semaineAu) : '') + '</span>' + cycleTag;
     var emailHtml = client.email ? '<div class="client-email">✉️ ' + esc(client.email) + '</div>' : '';
     card.innerHTML += '<div class="client-card-header"><div class="avatar" style="background:'+color+'">'+esc(client.name).charAt(0).toUpperCase()+'</div><div class="client-info"><div class="client-name">'+esc(client.name)+'</div>'+emailHtml+'<div class="client-meta"><span>Reçu à '+(client.receivedAt||'—')+'</span>'+cycleTag+'</div></div><div class="global-score"><div class="score-num" style="color:'+scoreColor(parseFloat(avg))+'">'+avg+'</div><div class="score-sub">/10 moy.</div></div></div>';
     if (client.cycle === 'oui') card.innerHTML += '<div class="cycle-banner cycle-banner-regle">🌸 En règles' + (client.cycleJ ? ' — Jour ' + client.cycleJ : '') + ' &nbsp;·&nbsp; Attention énergie &amp; récupération</div>';
@@ -7830,7 +7852,7 @@ ${e}`);return o}deleteShader(e){this.gl.deleteShader(e)}bindTextureToUniform(e,t
     if (client.vacuum && client.vacuum.series) body += '<div class="modal-section-title">🌬️ Vacuum abdominal</div><div class="modal-comment" style="background:#E7EEE1;border-left:3px solid #68d391"><b>'+client.vacuum.series+'</b> répétition'+(client.vacuum.series>1?'s':'')+' sur <b>'+(client.vacuum.jours||0)+'</b> jour'+(client.vacuum.jours>1?'s':'')+' cette semaine</div>';
     if (client.blocage) body += '<div class="modal-section-title">🚧 Blocages</div><div class="modal-comment" style="background:#fff5f5;border-left:3px solid #fc8181">'+esc(client.blocage)+'</div>';
     // ── Sections personnelles partagées volontairement (opt-in côté cliente, voir epanouissement/index.html) ──
-    if (client.vision || client.enfant || client.objectifs || client.arbre || client.reves || client.ecriture || client.nightDreams) {
+    if (client.vision || client.enfant || client.objectifs || client.arbre || client.reves || client.ecriture || client.nightDreams || client.victoires) {
       body += '<div class="modal-section-title">💌 Partagé volontairement par la cliente</div>';
       if (client.vision) {
         body += '<div class="modal-comment" style="background:#faf5ff;border-left:3px solid #b794f4"><b>🔭 Vision</b><br>';
@@ -7901,6 +7923,13 @@ ${e}`);return o}deleteShader(e){this.gl.deleteShader(e)}bindTextureToUniform(e,t
         if (_ar.hist && _ar.hist.length) {
           body += '<div style="margin-top:6px;font-size:12px;color:#4F7358"><b>Évolution :</b> ' + _ar.hist.map(function(e){ return esc(String(e.date || '')) + ' → ' + esc(String(e.avg)) + (e.note ? ' (' + esc(e.note) + ')' : ''); }).join(' · ') + '</div>';
         }
+        body += '</div>';
+      }
+      if (client.victoires && client.victoires.length) {
+        body += '<div class="modal-comment" style="background:#FFF7E0;border-left:3px solid #E0A93B"><b>🏆 Ses victoires</b> <span style="font-size:11px;color:#8A6A1E">('+client.victoires.length+' jour(s))</span>';
+        client.victoires.forEach(function(d){
+          if (d && d.victoires && d.victoires.length) body += '<div style="margin-top:6px;font-size:13px;line-height:1.5;background:#fff;border-radius:8px;padding:9px 11px"><b>'+esc(sharedDateFr(d.date))+'</b><ol style="margin:4px 0 0;padding-left:20px">'+d.victoires.map(function(v){return '<li>'+esc(v)+'</li>';}).join('')+'</ol></div>';
+        });
         body += '</div>';
       }
       if (client.reves && client.reves.length) {
@@ -8227,7 +8256,7 @@ ${e}`);return o}deleteShader(e){this.gl.deleteShader(e)}bindTextureToUniform(e,t
         var c = clients[ci];
         var avg = avgScore(c.scores);
         var cycleStr = c.cycle==='oui' ? '🌸 J.'+(c.cycleJ||'?') : c.cycle==='pms' ? '🌙 SPM' : (CYC_PH[c.cyclePhase] ? cycPhaseTag(c) : '—');
-        html += '<tr onclick="showDetail(' + c.id + ',' + jsAttr(date) + ')" style="cursor:pointer" title="Voir le détail de ce bilan"><td><strong>' + esc(c.name) + '</strong></td><td style="font-size:11px;color:#66735F">' + esc(c.email||'—') + '</td>';
+        html += '<tr onclick="showDetail(' + c.id + ',' + jsAttr(date) + ')" style="cursor:pointer" title="Voir le détail de ce bilan"><td><strong>' + esc(c.name) + '</strong>' + ((c.scope !== 'jour' && c.semaineDu) ? '<div style="font-size:10.5px;color:#4F7358;font-weight:700;margin-top:2px">📅 Semaine du ' + esc(c.semaineDu) + (c.semaineAu ? ' au ' + esc(c.semaineAu) : '') + '</div>' : '') + '</td><td style="font-size:11px;color:#66735F">' + esc(c.email||'—') + '</td>';
         for (var pi=0; pi<PILLARS.length; pi++) {
           var s = c.scores[PILLARS[pi]] || 5;
           html += '<td><span class="score-chip" style="background:' + scoreColor(s) + '">' + s + '</span></td>';
@@ -8647,7 +8676,7 @@ ${e}`);return o}deleteShader(e){this.gl.deleteShader(e)}bindTextureToUniform(e,t
     if (id === 'accueil') {
       try { renderHomeChantiers(); } catch (e) {}
       var homeGrid = document.getElementById('homeTilesGrid');
-      if (homeGrid) homeGrid.style.display = 'none';
+      if (homeGrid) homeGrid.style.display = document.body.classList.contains('hub-fab') ? '' : 'none';   // en mode Pro / Perso (barre du haut), les tuiles (Foyer, Mon espace co-NAÎTRE…) restent visibles
     }
     if (id === 'raccourcis') setTimeout(renderRaccourcis, 50);
     if (id === 'coffre_pro' || id === 'coffre_perso' || id === 'coffre_equipe') setTimeout(function(){ if (window.coffreInit) coffreInit(id === 'coffre_pro' ? 'pro' : (id === 'coffre_perso' ? 'perso' : 'equipe')); }, 50);
@@ -17944,6 +17973,15 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
   function dashAppBaseUrl(appKey, key) {
     if (appKey === 'menage') return MAISONNEE_HOSTED_BASE_URL;
     return ecloreBaseUrlForClient(key);
+  }
+  // Lien co-NAÎTRE PERSONNEL d'une cliente : adresse de l'appli + ?client=SON_CODE. Sans ce code dans l'adresse,
+  // l'appli s'ouvre sur l'espace général d'Anaïs (« Bonjour Anaïs ») au lieu de celui de la cliente.
+  // Tous les messages / e-mails d'accès doivent utiliser CETTE fonction, jamais dashAppBaseUrl() seule.
+  function dashAppPersonalUrl(key, clientCode) {
+    var base = dashAppBaseUrl('epanouissement', key), code = clientCode || '';
+    try { if (!code) { var l = getClientLink(key); code = (l && l.code) || ''; } } catch (e) {}
+    try { if (!code) { var r = accRec(key); code = (r && r.clientCode) || ''; } } catch (e) {}
+    return code ? base + '?client=' + encodeURIComponent(code) : base;
   }
   function dashGenerateAccessCode() { return 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   function dashCopyLinkText(link, msg) {
@@ -28185,7 +28223,7 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
   }
   function accMessage(key, name, code) {
     var first = String(name || '').trim().split(/\s+/)[0] || '';
-    return 'Bonjour ' + first + ' 🌿\n\nVoici ton accès personnel à ton espace co-NAÎTRE :\n\n1️⃣ Ouvre ton application : ' + dashAppBaseUrl('epanouissement', key) + '\n2️⃣ Entre ton code d\'accès : ' + code + '\n\nCe code est personnel : garde-le pour toi. Si tu le perds, écris-moi.\n\nAnaïs';
+    return 'Bonjour ' + first + ' 🌿\n\nVoici ton accès personnel à ton espace co-NAÎTRE :\n\n1️⃣ Ouvre ton application : ' + dashAppPersonalUrl(key) + '\n2️⃣ Entre ton code d\'accès : ' + code + '\n\nCe code est personnel : garde-le pour toi. Si tu le perds, écris-moi.\n\nAnaïs';
   }
   function accCopy(txt, msg) {
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function() { showToast(msg || '📋 Copié'); }).catch(function() { window.prompt('Copie ce texte :', txt); });
@@ -28284,7 +28322,7 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
   }
   function foyMessage(key, name, code) {
     var first = String(name || '').trim().split(/\s+/)[0] || '';
-    return 'Bonjour ' + first + ' 🌿\n\nVoici ton accès personnel à co-NAÎTRE son foyer :\n\n1️⃣ Ouvre ton application : ' + MAISONNEE_HOSTED_BASE_URL + '\n2️⃣ Entre ton code d\'accès : ' + code + '\n\nCe code est personnel : garde-le pour toi. Si tu le perds, écris-moi.\n\nAnaïs';
+    return 'Bonjour ' + first + ' 🌿\n\nVoici ton accès personnel à co-NAÎTRE son foyer :\n\n1️⃣ Ouvre ton application : ' + MAISONNEE_HOSTED_BASE_URL + ((foyRec(key) && foyRec(key).clientCode) ? '?client=' + encodeURIComponent(foyRec(key).clientCode) : '') + '\n2️⃣ Entre ton code d\'accès : ' + code + '\n\nCe code est personnel : garde-le pour toi. Si tu le perds, écris-moi.\n\nAnaïs';
   }
   function foyFicheCreate(key, name) {
     var cl = buildByClient()[key] || {}, rec = foyRec(key);
@@ -28504,7 +28542,7 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
     return Promise.all([pE, pF]).then(function() {
       return pack ? acqPackPublish(key, d, out) : null;
     }).then(function() {
-      var extra = { code_acces: out.espace || '', acces_espace: out.espace ? '🌿 Ton espace co-NAÎTRE\nTon code d\'accès : ' + out.espace : '', lien_appli: out.espace ? dashAppBaseUrl('epanouissement', key) : '', acces_foyer: out.foyer ? '🏡 co-NAÎTRE son foyer\nTon code d\'accès : ' + out.foyer : '', lien_foyer: out.foyer ? MAISONNEE_HOSTED_BASE_URL : '', acces_mouvement: apps.mouvement ? '🤸 co-NAÎTRE en mouvement\nOuvre le lien ci-dessous et identifie-toi avec ton prénom et l\'e-mail de ton achat.' : '', lien_mouvement: apps.mouvement ? RESA_HOSTED_BASE_URL : '' };
+      var extra = { code_acces: out.espace || '', acces_espace: out.espace ? '🌿 Ton espace co-NAÎTRE\nTon code d\'accès : ' + out.espace : '', lien_appli: out.espace ? dashAppPersonalUrl(key) : '', acces_foyer: out.foyer ? '🏡 co-NAÎTRE son foyer\nTon code d\'accès : ' + out.foyer : '', lien_foyer: out.foyer ? MAISONNEE_HOSTED_BASE_URL + (out.foCode ? '?client=' + encodeURIComponent(out.foCode) : '') : '', acces_mouvement: apps.mouvement ? '🤸 co-NAÎTRE en mouvement\nOuvre le lien ci-dessous et identifie-toi avec ton prénom et l\'e-mail de ton achat.' : '', lien_mouvement: apps.mouvement ? RESA_HOSTED_BASE_URL : '' };
       if (pack) { // un seul lien : foyer et mouvement s'ouvrent depuis « Mes extensions co-NAÎTRE » dans Mon espace
         extra.acces_espace += '\n\n🏡 co-NAÎTRE son foyer et 🤸 co-NAÎTRE en mouvement sont inclus : tu les retrouves directement dans ton espace, rubrique « Mes extensions co-NAÎTRE ». Aucun autre code ni lien à garder.';
         extra.acces_foyer = ''; extra.lien_foyer = ''; extra.acces_mouvement = ''; extra.lien_mouvement = '';
@@ -28525,7 +28563,7 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
   function acqCodeMail(id) {
     var d = ACQ_LEADS[id]; if (!d) return; d._id = id;
     var rec = accCodeFor(d), f = d.fiche || {}; if (!rec) return;
-    var extra = { code_acces: rec.code, lien_appli: dashAppBaseUrl('epanouissement', f.key || '') };
+    var extra = { code_acces: rec.code, lien_appli: dashAppPersonalUrl(f.key || '', rec.clientCode) };
     if (!d.email) { showToast('⚠️ Pas d\'e-mail pour cette cliente — utilise WhatsApp ou copie le message.'); return; }
     acqMailEvent('code', id, d, extra, true).then(function(ok) { if (ok) { showToast('✉️ Code envoyé par e-mail à ' + (d.nom || '')); acqCodeSent(id); } }).catch(function() {
       window.location.href = 'mailto:' + encodeURIComponent(d.email) + '?subject=' + encodeURIComponent('Ton accès à ton espace co-NAÎTRE') + '&body=' + encodeURIComponent(accMessage(f.key, d.nom, rec.code));
@@ -42973,7 +43011,7 @@ getH().then(function(h){CUR=h;});
     else if (st === 'decharge') renderDech();
     else {
       try { if (typeof setDashboardMode === 'function') setDashboardMode(st); } catch (e) {}
-      if (!soft) { try { showView('accueil', document.querySelector('.nav-tab[data-view="accueil"]')); } catch (e) {} window.scrollTo(0, 0); }
+      if (!soft) { try { showView('accueil', document.querySelector('.nav-tab[data-view="accueil"]')); } catch (e) {} try { var hg = document.getElementById('homeTilesGrid'); if (hg) hg.style.display = ''; } catch (e) {} window.scrollTo(0, 0); }   /* showView('accueil') referme la grille de tuiles : on la rouvre, sinon Foyer / Mon espace co-NAÎTRE restent introuvables */
     }
   };
   function activate() {
