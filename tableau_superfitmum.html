@@ -8067,8 +8067,9 @@ ${e}`);return o}deleteShader(e){this.gl.deleteShader(e)}bindTextureToUniform(e,t
     if (client.devperso) body += '<div class="modal-section-title">🌱 Développement perso</div><div class="modal-comment" style="background:#E7EEE1;border-left:3px solid #68d391">'+esc(client.devperso)+'</div>';
     var SJOURS=['lun','mar','mer','jeu','ven','sam','dim'];
     var JOUR_LABELS={lun:'Jour 1',mar:'Jour 2',mer:'Jour 3',jeu:'Jour 4',ven:'Jour 5',sam:'Jour 6',dim:'Jour 7'};
-    var SMEALS=['pdj','col1','dej','col2','din'];
-    var SMEALS_LABELS={pdj:'🌅 PDJ',col1:'🍎 Col.1',dej:'🥗 Déj.',col2:'🍊 Col.2',din:'🌙 Dîner'};
+    // x1…x6 = repas EN PLUS ajoutés par la cliente (au-delà des 5 repas de base)
+    var SMEALS=['pdj','col1','dej','col2','din','x1','x2','x3','x4','x5','x6'];
+    var SMEALS_LABELS={pdj:'🌅 PDJ',col1:'🍎 Col.1',dej:'🥗 Déj.',col2:'🍊 Col.2',din:'🌙 Dîner',x1:'🍴 +1',x2:'🍴 +2',x3:'🍴 +3',x4:'🍴 +4',x5:'🍴 +5',x6:'🍴 +6'};
     var typeIco={sain:'✅',plaisir:'🍰',horsplan:'⚠️',poison:'☠️'};
     if (client.weekMeals && Object.keys(client.weekMeals).length > 0) {
       body += '<div class="modal-section-title">🍽️ Repas semaine</div>';
