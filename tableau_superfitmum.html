@@ -23916,8 +23916,13 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
     if (!dashFbDB) return;
     if (appKey !== 'epanouissement') { alert('La réinitialisation de code n\'est disponible que pour l\'application co-NAÎTRE pour l\'instant.'); return; }
     if (!window.confirm('Réinitialiser le code d\'accès de cette cliente ? Elle devra en choisir un nouveau à sa prochaine connexion.')) return;
-    dashFbDB.ref('epanouissement/' + code + '/state/c_' + code + '_mep_access_v1').remove().then(function() {
-      showToast('🔄 Code réinitialisé — elle en choisira un nouveau à sa prochaine connexion.');
+    // On retire le code du cloud (état partagé ET copie « clé par clé »), et on dépose un horodatage
+    // (_accessReset) : l'application de la cliente l'attend pour effacer le code resté sur son téléphone —
+    // sans lui, son appareil gardait l'ancien code et le renvoyait aussitôt au cloud (rien ne changeait pour elle).
+    var kk = 'c_' + code + '_mep_access_v1', upd = {};
+    upd['state/' + kk] = null; upd['keys/' + kk] = null; upd['state/_accessReset'] = Date.now();
+    dashFbDB.ref('epanouissement/' + code).update(upd).then(function() {
+      showToast('🔄 Code réinitialisé — elle en choisira un nouveau à sa prochaine ouverture de l’appli (elle peut fermer puis rouvrir l’appli).');
     }).catch(function(err) {
       alert('Erreur : ' + (err && err.message ? err.message : 'impossible de réinitialiser le code.'));
     });
