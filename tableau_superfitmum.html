@@ -22945,7 +22945,10 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
   function getClientLinks() { return DASH_CLIENT_LINKS_REMOTE || {}; }
   function saveClientLinks(v) {
     if (!initSyncFirebase()) { alert('Connexion cloud indisponible pour le moment — réessaie dans un instant.'); return; }
-    dashFbDB.ref('dash_client_links').set(v || {}).catch(function(err) {
+    // Garde-fou : Firebase refuse toute clé contenant . # $ / [ ] — on remplace ces caractères avant l'envoi (et on nettoie aussi le miroir local).
+    v = v || {};
+    Object.keys(v).forEach(function(k) { var sk0 = dashSafeLinkKey(k); if (sk0 !== k) { if (!v[sk0]) v[sk0] = v[k]; delete v[k]; } });
+    dashFbDB.ref('dash_client_links').set(v).catch(function(err) {
       alert('Erreur lors de la sauvegarde du lien : ' + (err && err.message ? err.message : 'inconnue'));
     });
   }
@@ -23039,8 +23042,8 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
       var payload = firebaseStripUndefined({ bilans: bilans, mensurations: mensurations, publishedAt: publishedAt });
       console.log('[co-NAÎTRE] Publication historique →', ecloreDashboardHistoryPath(code), { bilans: bilans.length, mensurations: mensurations.length });
       dashFbDB.ref(ecloreDashboardHistoryPath(code)).set(payload).then(function() {
-        var l = getClientLinks();
-        l[key] = Object.assign({}, l[key], { code: code, publishedAt: publishedAt });
+        var l = getClientLinks(), sk = dashSafeLinkKey(key);   // clé « sûre » : une adresse e-mail (avec « . ») est refusée par Firebase
+        l[sk] = Object.assign({}, l[sk], { code: code, publishedAt: publishedAt });
         saveClientLinks(l);
         renderArchives();
         if (!opts.silent) showToast('📤 Historique publié vers son espace co-NAÎTRE.');
