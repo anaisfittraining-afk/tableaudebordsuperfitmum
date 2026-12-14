@@ -133,9 +133,9 @@ function render() {
   h += '<div class="card"><div class="card-header"><h2>Signataires (' + keys.filter(function(k){return doc.signataires[k].status==='signe';}).length + ' / ' + keys.length + ')</h2></div><div class="card-body"><div class="sig-list">';
   keys.forEach(function(k) {
     var s = doc.signataires[k], ok = s.status === 'signe';
-    h += '<div class="sig-row' + (k === ME ? ' me' : '') + '"><div class="sig-info"><div class="sig-name">' + esc(s.nom) + (k === ME ? ' (toi)' : '') + '</div><div class="sig-role">' + esc(s.role || '') + (ok ? ' · signé le ' + esc(fmtDT(s.signedAt)) : '') + '</div></div>';
+    h += '<div class="sig-row' + (k === ME ? ' me' : '') + '"><div class="sig-info"><div class="sig-name">' + esc(s.nom) + (k === ME ? ' (toi)' : '') + '</div><div class="sig-role">' + esc(s.role || '') + (ok ? ' · ' + esc(fmtDT(s.signedAt)) : '') + '</div></div>';
     if (ok && s.sig) h += '<img class="sig-img" alt="Signature de ' + esc(s.nom) + '" src="' + esc(s.sig) + '">';
-    h += '<span class="pill ' + (ok ? 'ok' : 'wait') + '">' + (ok ? '✅ Signé' : '⏳ En attente') + '</span></div>';
+    h += (ok ? '' : '<span class="pill wait">⏳ En attente</span>') + '</div>';
   });
   h += '</div></div></div>';
 

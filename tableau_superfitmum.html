@@ -34396,11 +34396,9 @@ function coMailBrand(o) {
     }
     if (!String(text || '').trim()) { showToast('Le texte du document est vide.'); return; }
     var info = getAssoInfo();
-    var navTab = document.querySelector('.nav-tab[data-view="pole_vente"]');
-    var subTab = document.querySelector('#view-pole_vente .sub-tab[onclick*="\'contrat\'"]');
-    try { showView('pole_vente', navTab); if (subTab) showSubView('contrat', subTab); } catch (e) { console.error(e); }
+    // Le bloc de signature est dans l'onglet Association : on y reste (plus de détour par Pôle Vente > Contrat).
     setTimeout(function() {
-      try { renderContratTab(); } catch (e) {}
+      try { renderAssoDocs(); } catch (e) {}
       var set = function(i, v) { var e = document.getElementById(i); if (e) e.value = v == null ? '' : v; };
       var sel = document.getElementById('assoTpl'); if (sel) sel.value = 'libre';
       var body = document.getElementById('assoBody'); if (body) { body.dataset.tpl = ''; body.dataset.tplKey = 'libre'; }
