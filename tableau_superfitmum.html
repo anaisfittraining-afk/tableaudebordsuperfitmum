@@ -34490,7 +34490,7 @@ function coMailBrand(o) {
         if (!ok) out += '<button class="card-action-btn" onclick="assoMail(' + jsAttr(code) + ',' + jsAttr(k) + ')">✉️ Mail</button>';
         out += '</div>';
       });
-      out += '</div><div class="card-footer"><a class="card-action-btn" style="text-decoration:none" href="' + esc(assoLinkFor(code)) + '" target="_blank" rel="noopener">' + (done ? '📥 Voir / télécharger le PDF' : '👁️ Voir le document') + '</a>';
+      out += '</div><div class="card-footer"><a class="card-action-btn" style="text-decoration:none" href="' + esc(assoLinkFor(code) + '&v=' + Date.now()) + '" target="_blank" rel="noopener">' + (done ? '📥 Voir / télécharger le PDF' : '👁️ Voir le document') + '</a>';
       out += '<button class="card-action-btn danger" onclick="assoDelete(' + jsAttr(code) + ')">🗑️ Supprimer</button></div></div>';
     });
     out += '</div>';
