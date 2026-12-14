@@ -152,8 +152,39 @@ function render() {
     h += '<button class="btn btn-pdf" type="button" id="btnPdf">📥 Télécharger le PDF signé par tous</button>';
   }
   root().innerHTML = h;
+  trimSigs();
   initPad();
   var bp = document.getElementById('btnPdf'); if (bp) bp.onclick = buildPDF;
+}
+
+/* Recadre chaque signature sur le trait dessiné (enlève le vide autour) pour qu'elle apparaisse bien plus grande */
+function trimSigs() {
+  var imgs = document.querySelectorAll('img.sig-img');
+  Array.prototype.forEach.call(imgs, function(im) {
+    function go() {
+      if (im.getAttribute('data-t')) return;
+      im.setAttribute('data-t', '1');
+      try {
+        var w = im.naturalWidth, h = im.naturalHeight;
+        if (!w || !h) return;
+        var c = document.createElement('canvas'); c.width = w; c.height = h;
+        var cx = c.getContext('2d'); cx.drawImage(im, 0, 0);
+        var d = cx.getImageData(0, 0, w, h).data, x0 = w, y0 = h, x1 = -1, y1 = -1, x, y, i;
+        for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+          i = (y * w + x) * 4;
+          if (d[i + 3] > 20 && !(d[i] > 240 && d[i + 1] > 240 && d[i + 2] > 240)) {
+            if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+          }
+        }
+        if (x1 < 0) return;
+        var pad = 6; x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(w - 1, x1 + pad); y1 = Math.min(h - 1, y1 + pad);
+        var o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1;
+        o.getContext('2d').drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
+        im.src = o.toDataURL('image/png');
+      } catch (e) {}
+    }
+    if (im.complete) go(); else im.onload = go;
+  });
 }
 
 var padResizeHandler = null;
@@ -199,7 +230,44 @@ function sign() {
 }
 
 // ── PDF final : texte du document + bloc de signatures de tout le monde ──
+/* Recadre une signature (data URL) sur son trait et rend {url, w, h} */
+function trimDataUrl(url, cb) {
+  var im = new Image();
+  im.onload = function() {
+    try {
+      var w = im.naturalWidth, h = im.naturalHeight, c = document.createElement('canvas'); c.width = w; c.height = h;
+      var cx = c.getContext('2d'); cx.drawImage(im, 0, 0);
+      var d = cx.getImageData(0, 0, w, h).data, x0 = w, y0 = h, x1 = -1, y1 = -1, x, y, i;
+      for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+        i = (y * w + x) * 4;
+        if (d[i + 3] > 20 && !(d[i] > 240 && d[i + 1] > 240 && d[i + 2] > 240)) {
+          if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        }
+      }
+      if (x1 < 0) { cb({ url: url, w: w, h: h }); return; }
+      var pad = 6; x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(w - 1, x1 + pad); y1 = Math.min(h - 1, y1 + pad);
+      var o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1;
+      o.getContext('2d').drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
+      cb({ url: o.toDataURL('image/png'), w: o.width, h: o.height });
+    } catch (e) { cb({ url: url, w: im.naturalWidth || 2, h: im.naturalHeight || 1 }); }
+  };
+  im.onerror = function() { cb(null); };
+  im.src = url;
+}
+
+/* Prépare les signatures recadrées, puis fabrique le PDF */
 function buildPDF() {
+  var doc = DOC, keys = signerKeys(doc), TR = {}, left = 0;
+  keys.forEach(function(k) { if (doc.signataires[k].sig) left++; });
+  if (!left) { buildPDFNow({}); return; }
+  keys.forEach(function(k) {
+    var sg = doc.signataires[k].sig;
+    if (!sg) return;
+    trimDataUrl(sg, function(r) { TR[k] = r; if (--left === 0) buildPDFNow(TR); });
+  });
+}
+
+function buildPDFNow(TR) {
   var jsPDF = window.jspdf.jsPDF, pdf = new jsPDF({ unit: 'mm', format: 'a4' }), W = 210, M = 20, y = 20, LH = 5.6;
   var doc = DOC;
   function chk(n) { if (y + n > 277) { pdf.addPage(); y = 20; } }
@@ -227,14 +295,19 @@ function buildPDF() {
   lines('Signatures', 13, 'bold'); y += 2;
   signerKeys(doc).forEach(function(k) {
     var s = doc.signataires[k];
-    chk(34);
+    chk(44);
     pdf.setFont('helvetica', 'bold'); pdf.setFontSize(11); pdf.text(clean(s.nom), M, y);
     pdf.setFont('helvetica', 'normal'); pdf.setFontSize(10); pdf.setTextColor(102, 115, 95);
     if (s.role) pdf.text(clean(s.role), M, y + 5);
     pdf.text('Signé électroniquement le ' + clean(fmtDT(s.signedAt)).replace(' à ', ' a '), M, y + 10);
     pdf.setTextColor(44, 68, 50);
-    if (s.sig) { try { pdf.addImage(s.sig, 'PNG', W - M - 60, y - 4, 56, 22); } catch (e) {} }
-    y += 26;
+    var t = TR[k];
+    if (t) {
+      /* signature grande : jusqu'à 72 x 32 mm, proportions respectées, calée à droite */
+      var sc = Math.min(72 / t.w, 32 / t.h), iw = t.w * sc, ih = t.h * sc;
+      try { pdf.addImage(t.url, 'PNG', W - M - iw, y - 4 + (32 - ih) / 2, iw, ih); } catch (e) {}
+    }
+    y += 36;
     pdf.setDrawColor(226, 220, 200); pdf.setLineWidth(0.2); pdf.line(M, y - 3, W - M, y - 3); y += 5;
   });
   var n = pdf.getNumberOfPages();
