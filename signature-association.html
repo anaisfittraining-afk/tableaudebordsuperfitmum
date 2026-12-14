@@ -133,7 +133,7 @@ function render() {
   h += '<div class="card"><div class="card-header"><h2>Signataires (' + keys.filter(function(k){return doc.signataires[k].status==='signe';}).length + ' / ' + keys.length + ')</h2></div><div class="card-body"><div class="sig-list">';
   keys.forEach(function(k) {
     var s = doc.signataires[k], ok = s.status === 'signe';
-    h += '<div class="sig-row' + (k === ME ? ' me' : '') + '"><div class="sig-info"><div class="sig-name">' + esc(s.nom) + (k === ME ? ' (toi)' : '') + '</div><div class="sig-role">' + esc(s.role || '') + (ok ? ' · ' + esc(fmtDT(s.signedAt)) : '') + '</div></div>';
+    h += '<div class="sig-row' + (k === ME ? ' me' : '') + '"><div class="sig-info"><div class="sig-name">' + esc(s.nom) + (k === ME ? ' (toi)' : '') + '</div><div class="sig-role">' + esc(s.role || '') + (ok && doc.dateDoc ? ' · ' + esc(doc.dateDoc) : '') + '</div></div>';
     if (ok && s.sig) h += '<img class="sig-img" alt="Signature de ' + esc(s.nom) + '" src="' + esc(s.sig) + '">';
     h += (ok ? '' : '<span class="pill wait">⏳ En attente</span>') + '</div>';
   });
@@ -295,19 +295,19 @@ function buildPDFNow(TR) {
   lines('Signatures', 13, 'bold'); y += 2;
   signerKeys(doc).forEach(function(k) {
     var s = doc.signataires[k];
-    chk(44);
+    chk(34);
     pdf.setFont('helvetica', 'bold'); pdf.setFontSize(11); pdf.text(clean(s.nom), M, y);
     pdf.setFont('helvetica', 'normal'); pdf.setFontSize(10); pdf.setTextColor(102, 115, 95);
     if (s.role) pdf.text(clean(s.role), M, y + 5);
-    pdf.text('Signé électroniquement le ' + clean(fmtDT(s.signedAt)).replace(' à ', ' a '), M, y + 10);
+    if (doc.dateDoc) pdf.text('Le ' + clean(doc.dateDoc), M, y + 10);
     pdf.setTextColor(44, 68, 50);
     var t = TR[k];
     if (t) {
-      /* signature grande : jusqu'à 72 x 32 mm, proportions respectées, calée à droite */
-      var sc = Math.min(72 / t.w, 32 / t.h), iw = t.w * sc, ih = t.h * sc;
-      try { pdf.addImage(t.url, 'PNG', W - M - iw, y - 4 + (32 - ih) / 2, iw, ih); } catch (e) {}
+      /* signature : jusqu'à 42 x 17 mm, proportions respectées, calée à droite */
+      var sc = Math.min(42 / t.w, 17 / t.h), iw = t.w * sc, ih = t.h * sc;
+      try { pdf.addImage(t.url, 'PNG', W - M - iw, y - 3 + (17 - ih) / 2, iw, ih); } catch (e) {}
     }
-    y += 36;
+    y += 24;
     pdf.setDrawColor(226, 220, 200); pdf.setLineWidth(0.2); pdf.line(M, y - 3, W - M, y - 3); y += 5;
   });
   var n = pdf.getNumberOfPages();
