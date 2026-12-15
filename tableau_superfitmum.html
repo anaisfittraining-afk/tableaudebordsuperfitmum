@@ -8777,7 +8777,10 @@ ${e}`);return o}deleteShader(e){this.gl.deleteShader(e)}bindTextureToUniform(e,t
       setTimeout(function() { if (!document.hidden && Date.now() - t0 < 2500) window.location.href = wameUrl; }, 1200);
       return;
     }
-    window.open('https://web.whatsapp.com/send' + (qs ? '?' + qs : ''), '_blank', 'noopener');
+    // Toujours le MÊME onglet « WhatsApp Web » : s'il est déjà ouvert, la conversation s'y charge directement (plus besoin de le fermer avant)
+    var w = null;
+    try { w = window.open('https://web.whatsapp.com/send' + (qs ? '?' + qs : ''), 'whatsapp_business_web'); if (w) { try { w.opener = null; } catch (e) {} try { w.focus(); } catch (e) {} } } catch (e) {}
+    if (!w) showToast("Ton navigateur a bloqué l'ouverture : autorise les fenêtres pop-up pour ce site.");
   }
   function prepSendWhatsApp() { waBusinessOpen(prepPhone(), prepBuildMessage(true)); }
 
@@ -12737,7 +12740,7 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
   function inboxHref() { var u = inboxCfg().url; if (!/^https?:\/\//i.test(u)) u = 'https://' + u; return u; }
   function inboxOpen() { var w = null; try { w = window.open(inboxHref(), '_blank'); if (w) { try { w.opener = null; } catch (e) {} } } catch (e) {} return !!w; }
   function inboxOpenFromBtn() { if (!inboxOpen()) showToast("Ton navigateur a bloqué l'ouverture : autorise les fenêtres pop-up pour ce site."); }
-  function waWebOpen() { var w = null; try { w = window.open('https://web.whatsapp.com/', '_blank'); if (w) { try { w.opener = null; } catch (e) {} } } catch (e) {} if (!w) showToast("Ton navigateur a bloqué l'ouverture : autorise les fenêtres pop-up pour ce site."); }
+  function waWebOpen() { var w = null; try { w = window.open('https://web.whatsapp.com/', 'whatsapp_business_web'); if (w) { try { w.opener = null; } catch (e) {} } } catch (e) {} if (!w) showToast("Ton navigateur a bloqué l'ouverture : autorise les fenêtres pop-up pour ce site."); }
   function inboxClose() { var o = document.getElementById('inboxCard'); if (o) o.remove(); }
   // Rappel « Mes messages » : plus de fenêtre qui flotte au-dessus de l'écran — une ligne discrète tout en haut de l'accueil.
   function inboxCard(note) {
@@ -24306,7 +24309,7 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
     if (!notice) return;
     if (assoOpenSavedDocId) {
       notice.style.display = 'block';
-      notice.textContent = '📂 Document enregistré ouvert pour modification — tes changements sont sauvegardés automatiquement dans ce document.';
+      notice.innerHTML = '📂 Document enregistré ouvert pour modification — tes changements sont sauvegardés automatiquement dans ce document. <button type="button" onclick="assoCloseSavedDoc()" style="margin-left:8px;padding:5px 12px;background:#2C4432;color:#fff;border:none;border-radius:8px;font-weight:700;font-size:12px;cursor:pointer">✖ Fermer ce document</button>';
     } else if (assoOutputDirty) {
       notice.style.display = 'block';
       notice.textContent = '✏️ Texte modifié à la main — il ne se regénère plus automatiquement. Clique sur "Régénérer depuis le formulaire" pour revenir au texte auto-généré, ou "Enregistrer comme document" pour garder cette version.';
@@ -24399,6 +24402,14 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
     assoUpdateDirtyNotice();
     renderAssoSavedDocsList();
     showToast('✅ Document enregistré : ' + name);
+  }
+
+  // Sort du document ouvert : il reste enregistré tel quel (les changements sont déjà sauvegardés), l'éditeur revient au texte généré depuis le formulaire
+  function assoCloseSavedDoc() {
+    assoOpenSavedDocId = null; assoOutputDirty = false;
+    try { renderAssoDocOutput(); } catch (e) {}
+    try { renderAssoSavedDocsList(); } catch (e) {}
+    try { showToast('Document fermé : il reste dans « Mes documents enregistrés »'); } catch (e) {}
   }
 
   function assoOpenSavedDoc(id) {
@@ -28675,11 +28686,9 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
       + '<input type="text" id="acqQ" placeholder="🔍 Nom, e-mail, téléphone" value="' + esc(ACQ_FILTER.q) + '" oninput="ACQ_FILTER.q=this.value;acqRenderListOnly()" style="padding:8px 12px;border:1.5px solid #E2DCC8;border-radius:10px;font-size:13px;min-width:200px">'
       + '<select onchange="ACQ_FILTER.statut=this.value;acqRender()" style="padding:8px;border:1.5px solid #E2DCC8;border-radius:10px;font-size:13px"><option value="">Tous les statuts</option>' + Object.keys(ACQ_STATUTS).map(function(k) { return '<option value="' + k + '"' + (ACQ_FILTER.statut === k ? ' selected' : '') + '>' + ACQ_STATUTS[k] + '</option>'; }).join('') + '</select>'
       + '<select onchange="ACQ_FILTER.funnel=this.value;acqRender()" style="padding:8px;border:1.5px solid #E2DCC8;border-radius:10px;font-size:13px"><option value="">Tous les tunnels</option>' + acqScopeIds().map(function(k) { return '<option value="' + k + '"' + (ACQ_FILTER.funnel === k ? ' selected' : '') + '>' + esc(acqFunnelName(k)) + '</option>'; }).join('') + (ACQ_SCOPE === 'all' ? '<option value="__hl"' + (ACQ_FILTER.funnel === '__hl' ? ' selected' : '') + '>📇 HighLevel (contacts importés)</option>' : '') + '</select>'
-      + '<select onchange="ACQ_FILTER.suivi=this.value;acqRender()" style="padding:8px;border:1.5px solid #E2DCC8;border-radius:10px;font-size:13px"><option value="">Tout le suivi</option><option value="jamais"' + (ACQ_FILTER.suivi === 'jamais' ? ' selected' : '') + '>Jamais recontactées</option><option value="due"' + (ACQ_FILTER.suivi === 'due' ? ' selected' : '') + '>⏰ Rappel à faire</option>' + Object.keys(ACQ_SUIVI).filter(function(k) { return k; }).map(function(k) { return '<option value="' + k + '"' + (ACQ_FILTER.suivi === k ? ' selected' : '') + '>' + ACQ_SUIVI[k] + '</option>'; }).join('') + '</select>'
+      + '<select onchange="ACQ_FILTER.suivi=this.value;acqRender()" style="padding:8px;border:1.5px solid #E2DCC8;border-radius:10px;font-size:13px"><option value="">Tout le suivi</option><option value="jamais"' + (ACQ_FILTER.suivi === 'jamais' ? ' selected' : '') + '>Jamais recontactées</option><option value="due"' + (ACQ_FILTER.suivi === 'due' ? ' selected' : '') + '>⏰ Rappel à faire</option><option value="nocreneau"' + (ACQ_FILTER.suivi === 'nocreneau' ? ' selected' : '') + '>📞 Pas de créneau trouvé (' + acqNoSlotCount() + ')</option>' + Object.keys(ACQ_SUIVI).filter(function(k) { return k; }).map(function(k) { return '<option value="' + k + '"' + (ACQ_FILTER.suivi === k ? ' selected' : '') + '>' + ACQ_SUIVI[k] + '</option>'; }).join('') + '</select>'
       + '<button onclick="acqExportCsv()" style="padding:8px 12px;border:1.5px solid #E2DCC8;background:#fff;border-radius:10px;font-size:13px;cursor:pointer;font-weight:600">⬇️ Exporter (CSV)</button></div>';
-    out += '<div id="acqList">' + acqListHtml() + '</div>';
-    return out;
-  }
+    var nsl = acqNoSlotCount(); if (nsl && ACQ_FILTER.suivi !== 'nocreneau') out += '<div style="background:#FFF1E0;border:1px solid #F0C9B2;border-radius:12px;padding:10px 14px;margin-bottom:12px;max-width:820px;font-size:13px;color:#8a4a2a;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:220px"><b>📞 ' + nsl + ' prospecte' + (nsl > 1 ? 's' : '') + ' n\u2019' + (nsl > 1 ? 'ont' : 'a') + ' pas trouvé de créneau</b> pour réserver ' + (nsl > 1 ? 'leur' : 'son') + ' appel : à rappeler pour fixer un rendez-vous ensemble.</div><button onclick="ACQ_FILTER.suivi=\'nocreneau\';acqRender()" style="padding:6px 12px;border:none;background:#B96A46;color:#fff;border-radius:10px;font-size:12.5px;font-weight:700;cursor:pointer">Les voir</button></div>'; out += '<div id="acqList">' + acqListHtml() + '</div>'; return out; }
   function acqRenderListOnly() { var l = document.getElementById('acqList'); if (l) l.innerHTML = acqListHtml(); }
   var ACQ_MAX = 60;
   function acqHlProspects() {
@@ -29498,8 +29507,9 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
     dashFbDB.ref('acquisition/rappels').on('value', function(sn) { ACQ_RAPPELS = sn.val() || {}; acqRenderRappels(); try { acqRefresh(); } catch (e) {} });
     setInterval(function() { try { acqRenderRappels(); } catch (e) {} }, 15 * 60000);
   }
-  function acqSuiviMatch(d) {
-    var f = ACQ_FILTER.suivi; if (!f) return true;
+  // 📞 Nombre de prospectes qui n'ont pas trouvé de créneau (dans la rubrique affichée) : même règle que l'appli Mes prospectes
+function acqNoSlotCount() { try { return Object.keys(ACQ_LEADS || {}).filter(function(id) { var d = ACQ_LEADS[id] || {}; if (!acqAFixer(d)) return false; return ACQ_SCOPE === 'all' || acqScopeOf(d.funnel) === ACQ_SCOPE; }).length; } catch (e) { return 0; } }
+function acqSuiviMatch(d) { var f = ACQ_FILTER.suivi; if (!f) return true; if (f === 'nocreneau') return acqAFixer(d);
     if (f === 'due') return !!d.rappelDate && d.rappelDate <= acqIsoDay(0);
     if (f === 'jamais') return !d.recontacteAt;
     return (d.suivi || '') === f;
@@ -30132,7 +30142,9 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
   function assoPayVerified(idx) { var list = getAssoAdherents(); if (!list[idx]) return; list[idx].paiementAVerifier = false; saveAssoAdherents(list); renderAssoAdherents(); }
   // ── Notifications dans « Aujourd'hui » ──
   // 📞 Elle n'a pas trouvé de créneau (case cochée dans le tunnel) : à rappeler pour fixer un rendez-vous ensemble
-  function acqAFixer(d) { return !!(d && d.creneauDemande && !d.creneauDemandeTraite && !d.rdvDate && d.status !== 'perdu'); }
+  // 🔁 Si elle a déjà réservé un rendez-vous sur une AUTRE fiche (même e-mail ou même téléphone : ex. elle est revenue sur le tunnel depuis un autre appareil), ce n'est plus « pas de créneau ».
+function acqRdvAilleurs(d) { try { return acqDupOthers(d).filter(function(o) { return !!(o.rdvDate || o.rdvTs || o.rdvAttente); })[0] || null; } catch (e) { return null; } }
+function acqAFixer(d) { return !!(d && d.creneauDemande && !d.creneauDemandeTraite && !d.rdvDate && !d.rdvTs && !d.rdvAttente && d.status !== 'perdu' && !acqRdvAilleurs(d)); }
   function acqDemandeTraitee(id) {
     var ref = dashFbDB.ref('acquisition/leads/' + id), now = new Date().toISOString(), jk = ref.child('journal').push().key, upd = { creneauDemandeTraite: true, recontacteAt: now, relanceAt: now, updatedAt: now, vu: true };
     upd['journal/' + jk] = { at: now, canal: 'autre', note: 'Demande « pas de créneau » traitée (rappelée / rendez-vous fixé)' };
@@ -34483,6 +34495,22 @@ function renderCoachMsgTab() {
       return l;
     }).join('\n');
   }
+  // Date inscrite sur les signatures et le PDF : celle du DOCUMENT (ex. « Statuts - 01/09/2026 » -> 01/09/2026), pas la date du jour.
+  function assoDocDateGuess(title) {
+    var m = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(String(title || ''));
+    if (m) return ('0' + m[1]).slice(-2) + '/' + ('0' + m[2]).slice(-2) + '/' + m[3];
+    return new Date().toLocaleDateString('fr-FR');
+  }
+  // Corrige la date d'un document déjà envoyé / signé : la page de signature et le PDF se mettent à jour tout seuls
+  function assoEditDocDate(code) {
+    var d = (ASSO_DOCS || {})[code]; if (!d) return;
+    var v = window.prompt('Date à afficher sur les signatures et sur le PDF (jj/mm/aaaa) :', d.dateDoc || assoDocDateGuess(d.title));
+    if (v === null) return;
+    v = v.trim();
+    dashFbDB.ref('contrats/' + code + '/dateDoc').set(v).then(function() {
+      showToast(v ? '✅ Date mise à jour : ' + v : '✅ Date retirée');
+    }).catch(function(err) { alert('Erreur : ' + (err && err.message ? err.message : 'inconnue')); });
+  }
   function assoSendToSign(id) {
     var doc = null, title, text;
     if (id) { doc = getAssoSavedDocs().filter(function(d) { return d.id === id; })[0]; if (!doc) return; title = doc.name; text = doc.text; }
@@ -34500,7 +34528,7 @@ function renderCoachMsgTab() {
       var sel = document.getElementById('assoTpl'); if (sel) sel.value = 'libre';
       var body = document.getElementById('assoBody'); if (body) { body.dataset.tpl = ''; body.dataset.tplKey = 'libre'; }
       set('assoTitre', title); set('assoBody', assoDocToSignText(text)); set('assoNom', info.nom || '');
-      set('assoDate', new Date().toLocaleDateString('fr-FR'));
+      set('assoDate', assoDocDateGuess(title));
       var box = document.getElementById('assoSigners');
       if (box) {
         box.innerHTML = '';
@@ -34588,6 +34616,7 @@ function renderCoachMsgTab() {
         out += '</div>';
       });
       out += '</div><div class="card-footer"><a class="card-action-btn" style="text-decoration:none" href="' + esc(assoLinkFor(code) + '&v=' + Date.now()) + '" target="_blank" rel="noopener">' + (done ? '📥 Voir / télécharger le PDF' : '👁️ Voir le document') + '</a>';
+      out += '<button class="card-action-btn" onclick="assoEditDocDate(' + jsAttr(code) + ')">📅 Date : ' + esc(d.dateDoc || 'aucune') + ' ✏️</button>';
       out += '<button class="card-action-btn danger" onclick="assoDelete(' + jsAttr(code) + ')">🗑️ Supprimer</button></div></div>';
     });
     out += '</div>';
