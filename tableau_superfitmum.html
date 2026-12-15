@@ -4450,6 +4450,9 @@ ${e}`);return o}deleteShader(e){this.gl.deleteShader(e)}bindTextureToUniform(e,t
     <div class="section-title" style="margin-bottom:6px"><h2>📢 Message dans l'application Épanouissement</h2></div>
     <p style="color:#66735F;font-size:13px;margin-bottom:16px;max-width:700px">Un message ponctuel (+ un lien si besoin) affiché en haut de l'onglet Aujourd'hui de <b>toutes</b> tes clientes Épanouissement, en temps réel — ex. « Regarde ce lien avant la masterclass de ce soir ! ». Modifie-le ou retire-le à tout moment, autant de fois que tu veux.</p>
     <div id="coachMsgContent" style="margin-bottom:28px"></div>
+    <div class="section-title" style="margin-bottom:6px"><h2>✨ Éléments personnalisés du jour</h2></div>
+    <p style="color:#66735F;font-size:13px;margin-bottom:16px;max-width:700px">Ajoute un élément à cocher dans l'onglet « Aujourd'hui » de tes clientes, au même titre que l'hydratation ou la cohérence cardiaque (ex. « Boire une tisane », « Prendre mes compléments »). Si tu le ranges dans une catégorie, il compte aussi dans le curseur correspondant de leur bilan de la semaine.</p>
+    <div id="ritualPersoContent" style="margin-bottom:28px"></div>
   </div>
 
   <div class="view-sub" id="subview-livraison_params">
@@ -22748,7 +22751,7 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
     dashFbDB.ref('dash_client_links').on('value', function(snap) {
       DASH_CLIENT_LINKS_REMOTE = snap.val() || {};
       renderArchives();
-      renderAccesTab();
+      renderAccesTab(); try { renderRituelsPerso(); } catch (eR2) {}
       setTimeout(ppSyncAll, 800);
     });
     dashFbDB.ref('dash_menage_links').on('value', function(snap) {
@@ -22896,7 +22899,7 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
     dashFbDB.ref('dash_personal_messages').on('value', function(snap) {
       DASH_PERSONAL_MESSAGES_ALL = snap.val() || {};
       renderArchives();
-    });
+    }); dashFbDB.ref('dash_rituels_perso').on('value', function(snap) { DASH_RITUELS = snap.val() || {}; try { renderRituelsPerso(); } catch (eR) {} });
     dashFbDB.ref('epanouissement_global/agendaConfig').on('value', function(snap) {
       DASH_AGENDA_CONFIG = snap.val() || null;
       renderAgendaConfigTab();
@@ -33832,7 +33835,101 @@ function coMailBrand(o) {
       dashPersonalMsgStatus(code, '');
     }).catch(function(err) { dashPersonalMsgStatus(code, '❌ ' + (err && err.message ? err.message : 'erreur.'), true); });
   }
-  function renderCoachMsgTab() {
+  // ── Éléments personnalisés du jour : la coach crée ici des éléments à cocher qui apparaissent dans « Aujourd'hui » de
+// l'appli co-NAÎTRE (carte « Mes rituels perso »). Fiche maître (dashboard seulement) : dash_rituels_perso/<id> =
+// { t, e, c:{catégorie:true}, to:'all' | {code:true}, d, at }. Copies lues par les clientes (sans les codes des autres) :
+// epanouissement_global/rituels_perso/<id> (toutes) ou epanouissement/<code>/rituels_perso/<id> (une cliente). ──
+var DASH_RITUELS = {}, RP_SEL = {};
+var RP_CATS = [['hydratation', '💧 Hydratation'], ['cardio', '💚 Cohérence cardiaque'], ['vacuum', '🌬️ Vacuum'], ['sommeil', '😴 Sommeil'], ['alimentation', '🥗 Alimentation'], ['sport', '💪 Sport']];
+function rpStatus(msg, isError) { var el = document.getElementById('rpStatus'); if (!el) return; el.style.display = msg ? 'block' : 'none'; el.style.color = isError ? '#c53030' : '#2C4432'; el.textContent = msg || ''; }
+function rpClientes() {
+  var L = getClientLinks(), out = [], seen = {};
+  Object.keys(L).forEach(function(sk) {
+    var l = L[sk];
+    if (!l || !l.code || l.sexe === 'm' || /^lien-general/.test(l.code) || seen[l.code]) return;
+    seen[l.code] = 1;
+    var rec = (typeof ACC_CODES !== 'undefined' && ACC_CODES[sk]) || null;
+    out.push({ code: l.code, nom: (rec && (rec.name || rec.email)) || sk });
+  });
+  out.sort(function(a, b) { return String(a.nom).toLowerCase() < String(b.nom).toLowerCase() ? -1 : 1; });
+  return out;
+}
+function rpNomDe(code) { var c = rpClientes().filter(function(x) { return x.code === code; })[0]; return c ? c.nom : 'une cliente'; }
+function rpToggleSel(code, on) { RP_SEL[code] = !!on; }
+function rpAllChanged() { var all = document.getElementById('rpAll'), box = document.getElementById('rpPickBox'); if (box) box.style.display = (all && all.checked) ? 'none' : 'block'; }
+function rpToday() { var n = new Date(); return n.getFullYear() + '-' + ('0' + (n.getMonth() + 1)).slice(-2) + '-' + ('0' + n.getDate()).slice(-2); }
+function dashRpAdd() {
+  var t = ((document.getElementById('rpTitle') || {}).value || '').trim();
+  var e = ((document.getElementById('rpEmoji') || {}).value || '').trim() || '✨';
+  if (!t) { rpStatus('⚠️ Écris le nom de l’élément.', true); return; }
+  var cats = {};
+  RP_CATS.forEach(function(c) { var cb = document.getElementById('rpCat_' + c[0]); if (cb && cb.checked) cats[c[0]] = true; });
+  var all = !!(document.getElementById('rpAll') || {}).checked;
+  var codes = Object.keys(RP_SEL).filter(function(k) { return RP_SEL[k]; });
+  if (!all && !codes.length) { rpStatus('⚠️ Choisis au moins une cliente, ou coche « Toutes mes clientes ».', true); return; }
+  if (!dashFbDB) { rpStatus('⚠️ Connexion indisponible, réessaie dans un instant.', true); return; }
+  var id = 'rp' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), now = new Date().toISOString(), d = rpToday();
+  var pub = { t: t.slice(0, 80), e: e.slice(0, 4), c: cats, d: d, at: now };
+  var to = {}; codes.forEach(function(k) { to[k] = true; });
+  var master = { t: pub.t, e: pub.e, c: cats, to: all ? 'all' : to, d: d, at: now };
+  var jobs = [dashFbDB.ref('dash_rituels_perso/' + id).set(master)];
+  if (all) jobs.push(dashFbDB.ref('epanouissement_global/rituels_perso/' + id).set(pub));
+  else codes.forEach(function(k) { jobs.push(dashFbDB.ref('epanouissement/' + k + '/rituels_perso/' + id).set(pub)); });
+  Promise.all(jobs).then(function() {
+    showToast('✨ Élément ajouté chez ' + (all ? 'toutes tes clientes' : (codes.length > 1 ? codes.length + ' clientes' : '1 cliente')));
+    rpStatus('');
+    var ti = document.getElementById('rpTitle'); if (ti) ti.value = '';
+    RP_CATS.forEach(function(c) { var cb = document.getElementById('rpCat_' + c[0]); if (cb) cb.checked = false; });
+    RP_SEL = {}; renderRituelsPerso();
+  }).catch(function(err) { rpStatus('❌ ' + (err && err.message ? err.message : 'erreur de publication.'), true); });
+}
+function dashRpDel(id) {
+  var m = DASH_RITUELS[id]; if (!m || !dashFbDB) return;
+  if (!window.confirm('Retirer « ' + m.t + ' » de l’application de tes clientes ? (Ce qu’elles ont déjà coché reste dans leur historique.)')) return;
+  var jobs = [dashFbDB.ref('dash_rituels_perso/' + id).remove()];
+  if (m.to === 'all') jobs.push(dashFbDB.ref('epanouissement_global/rituels_perso/' + id).remove());
+  else Object.keys(m.to || {}).forEach(function(k) { jobs.push(dashFbDB.ref('epanouissement/' + k + '/rituels_perso/' + id).remove()); });
+  Promise.all(jobs).then(function() { showToast('🗑️ Élément retiré'); }).catch(function(err) { rpStatus('❌ ' + (err && err.message ? err.message : 'erreur.'), true); });
+}
+function renderRituelsPerso() {
+  var el = document.getElementById('ritualPersoContent'); if (!el) return;
+  var ci = 'padding:9px 10px;border:1.5px solid #E2DCC8;border-radius:8px;font-size:13px;font-family:inherit;box-sizing:border-box;';
+  if (!document.getElementById('rpTitle')) {
+    var f = '<div style="padding:14px;background:#fff;border:1px solid #E2DCC8;border-radius:8px;max-width:820px;margin-bottom:14px">';
+    f += '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px"><div class="form-group" style="flex:1;min-width:220px;margin:0"><label>Nom de l’élément</label><input type="text" id="rpTitle" maxlength="80" placeholder="Ex. Boire une tisane le soir" style="width:100%;' + ci + '"></div>';
+    f += '<div class="form-group" style="width:90px;margin:0"><label>Emoji</label><input type="text" id="rpEmoji" maxlength="4" placeholder="🍵" style="width:100%;text-align:center;' + ci + '"></div></div>';
+    f += '<div style="font-size:13px;font-weight:700;color:#26312A;margin-bottom:6px">Catégories (il compte dans le bilan de ces catégories)</div><div style="display:flex;gap:8px 16px;flex-wrap:wrap;margin-bottom:14px">';
+    RP_CATS.forEach(function(c) { f += '<label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#3E4A3A;cursor:pointer"><input type="checkbox" id="rpCat_' + c[0] + '" style="width:auto"> ' + c[1] + '</label>'; });
+    f += '</div><div style="font-size:13px;font-weight:700;color:#26312A;margin-bottom:6px">Pour qui ?</div>';
+    f += '<label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#3E4A3A;cursor:pointer;margin-bottom:8px"><input type="checkbox" id="rpAll" style="width:auto" onchange="rpAllChanged()"> Toutes mes clientes</label>';
+    f += '<div id="rpPickBox"></div>';
+    f += '<div style="margin-top:14px"><button onclick="dashRpAdd()" style="padding:9px 16px;background:#3F5D46;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer">➕ Ajouter</button></div>';
+    f += '<div id="rpStatus" style="font-size:12.5px;margin-top:10px;display:none"></div></div><div id="rpList"></div>';
+    el.innerHTML = f;
+  }
+  // choix des clientes (recalculé à chaque fois, la sélection est gardée)
+  var pb = document.getElementById('rpPickBox');
+  if (pb) {
+    var cl = rpClientes(), h = '';
+    if (!cl.length) h = '<p style="font-size:12.5px;color:#8C9686;margin:0">Aucune cliente avec un accès pour l’instant.</p>';
+    else { h = '<div style="max-height:190px;overflow:auto;border:1px solid #EFE9D6;border-radius:8px;padding:8px 10px">'; cl.forEach(function(c) { h += '<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#3E4A3A;padding:3px 0;cursor:pointer"><input type="checkbox" style="width:auto"' + (RP_SEL[c.code] ? ' checked' : '') + ' onchange="rpToggleSel(' + jsAttr(c.code) + ', this.checked)"> ' + esc(c.nom) + '</label>'; }); h += '</div>'; }
+    pb.innerHTML = h; rpAllChanged();
+  }
+  // liste des éléments déjà créés
+  var ids = Object.keys(DASH_RITUELS || {}).sort(function(a, b) { return String((DASH_RITUELS[b] || {}).at || '').localeCompare(String((DASH_RITUELS[a] || {}).at || '')); });
+  var out = '';
+  if (ids.length) {
+    out += '<h3 style="font-size:14px;margin:0 0 8px;color:#26312A">Déjà ajoutés (' + ids.length + ')</h3>';
+    ids.forEach(function(id) {
+      var m = DASH_RITUELS[id] || {}, cats = Object.keys(m.c || {}).map(function(k) { var c = RP_CATS.filter(function(x) { return x[0] === k; })[0]; return c ? c[1] : k; });
+      var who = m.to === 'all' ? 'Toutes tes clientes' : Object.keys(m.to || {}).map(rpNomDe).join(', ');
+      out += '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;background:#fff;border:1px solid #E2DCC8;border-radius:8px;margin-bottom:8px;max-width:820px"><div style="flex:1;min-width:200px"><div style="font-weight:700;font-size:13.5px">' + esc(m.e || '✨') + ' ' + esc(m.t || '') + '</div><div style="font-size:12px;color:#66735F">' + (cats.length ? 'Catégories : ' + esc(cats.join(', ')) + ' · ' : 'Sans catégorie · ') + esc(who) + '</div></div>';
+      out += '<button onclick="dashRpDel(' + jsAttr(id) + ')" style="padding:6px 12px;background:#fff5f5;border:1px solid #fed7d7;color:#c53030;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer">🗑️ Retirer</button></div>';
+    });
+  }
+  var lst = document.getElementById('rpList'); if (lst) lst.innerHTML = out;
+}
+function renderCoachMsgTab() {
     var el = document.getElementById('coachMsgContent');
     if (!el) return;
     var cm = DASH_COACH_MESSAGE || {};
@@ -33848,7 +33945,7 @@ function coMailBrand(o) {
     out += '<div id="coachMsgStatus" style="font-size:12.5px;margin-top:10px;display:none"></div>';
     out += '</div>';
     el.innerHTML = out;
-  }
+   try { renderRituelsPerso(); } catch (eRp) {} }
 
   // ── Connexion Google Agenda pour l'onglet "Mon agenda" côté Epanouissement/index.html : la
   // cliente y récupère elle-même les événements en direct depuis l'API Google Calendar (clé API +
