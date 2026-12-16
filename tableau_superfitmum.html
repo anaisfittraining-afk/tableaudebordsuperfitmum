@@ -2,6 +2,83 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
+  <script>
+  /* ongletUnique (16/12/2026) — Un seul onglet « principal » par navigateur.
+     Si le tableau de bord est déjà ouvert dans un autre onglet du même navigateur, cet onglet-ci
+     se coupe de Firebase (aucune lecture, aucune écriture) et affiche un écran avec deux choix :
+     fermer cet onglet, ou « Utiliser cet onglet-ci » (l'autre onglet termine ses enregistrements
+     en cours, se coupe à son tour, puis celui-ci redémarre comme onglet principal).
+     But : éviter que 2 ou 3 onglets ouverts multiplient les téléchargements Firebase et s'écrasent.
+     Navigateur sans « navigator.locks » : comportement d'avant (pas de blocage). */
+  (function () {
+    var LOCK = 'sfm-tableau-onglet-principal';
+    var role = 'attente', release = null, bc = null;
+    window.sfmTabRole = function () { return role; };
+    if (!(navigator.locks && navigator.locks.request)) { role = 'principal'; return; }
+    try { bc = new BroadcastChannel('sfm-tableau-onglets'); } catch (e) { bc = null; }
+    function offline() {
+      try { if (window.firebase && firebase.apps && firebase.apps.length) firebase.apps.forEach(function (a) { try { a.database().goOffline(); } catch (e) {} }); } catch (e) {}
+    }
+    function stayOffline() { offline(); setInterval(offline, 200); }
+    function screen(html, apres) {
+      function put() {
+        if (!document.body) { setTimeout(put, 30); return; }
+        var o = document.getElementById('sfmOngletUnique');
+        if (!o) {
+          o = document.createElement('div'); o.id = 'sfmOngletUnique';
+          o.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(244,241,233,.97);display:flex;align-items:center;justify-content:center;padding:24px;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;color:#2C4432';
+          document.body.appendChild(o);
+        }
+        o.innerHTML = '<div style="max-width:460px;background:#fff;border:1.5px solid #E2DCC8;border-radius:18px;padding:26px 24px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.08)">' + html + '</div>';
+        if (apres) apres();
+      }
+      put();
+    }
+    var BTN = 'display:block;width:100%;margin-top:10px;padding:12px 14px;border:none;border-radius:12px;font-size:14.5px;font-weight:600;cursor:pointer;font-family:inherit';
+    function secondaire() {
+      role = 'secondaire';
+      stayOffline();
+      screen('<div style="font-size:34px">🗂️</div><h2 style="margin:8px 0 6px;font-size:19px">Ton tableau de bord est déjà ouvert</h2>' +
+        '<p style="margin:0 0 14px;font-size:14px;line-height:1.5;color:#55624F">Il est ouvert dans un autre onglet de ce navigateur. Pour ne pas surcharger la base de données ni risquer d’écraser tes modifications, un seul onglet travaille à la fois.</p>' +
+        '<button id="sfmOuBtnFermer" style="' + BTN + 'background:#3F5D46;color:#fff">✖️ Fermer cet onglet</button>' +
+        '<button id="sfmOuBtnPrendre" style="' + BTN + 'background:#F1ECDF;color:#2C4432">🔁 Utiliser plutôt cet onglet-ci</button>' +
+        '<p id="sfmOuInfo" style="margin:12px 0 0;font-size:12.5px;color:#7A836F"></p>', function () {
+        var f = document.getElementById('sfmOuBtnFermer'), p = document.getElementById('sfmOuBtnPrendre');
+        if (f) f.onclick = function () { try { window.close(); } catch (e) {} var i = document.getElementById('sfmOuInfo'); if (i) i.textContent = 'Tu peux fermer cet onglet (Cmd+W).'; };
+        if (p) p.onclick = prendre;
+      });
+    }
+    function prendre() {
+      var i = document.getElementById('sfmOuInfo'); if (i) i.textContent = '⏳ L’autre onglet termine ses enregistrements… (quelques secondes)';
+      var p = document.getElementById('sfmOuBtnPrendre'); if (p) p.disabled = true;
+      try { if (bc) bc.postMessage({ t: 'prendre' }); } catch (e) {}
+      navigator.locks.request(LOCK, function () { try { sessionStorage.setItem('sfm_ou_reprise', '1'); } catch (e) {} setTimeout(function () { location.reload(); }, 50); });
+    }
+    function ceder() {
+      if (role !== 'principal') return;
+      role = 'cede';
+      screen('<div style="font-size:34px">↪️</div><h2 style="margin:8px 0 6px;font-size:19px">Tu continues dans l’autre onglet</h2>' +
+        '<p style="margin:0;font-size:14px;line-height:1.5;color:#55624F">Cet onglet termine ses enregistrements puis se met en pause. Tu peux le fermer.</p>');
+      setTimeout(function () { stayOffline(); if (release) release(); }, 5000);
+    }
+    if (bc) bc.onmessage = function (ev) { if (ev && ev.data && ev.data.t === 'prendre') ceder(); };
+    var reprise = false;
+    try { reprise = sessionStorage.getItem('sfm_ou_reprise') === '1'; sessionStorage.removeItem('sfm_ou_reprise'); } catch (e) {}
+    var essais = 0;
+    function essayer() {
+      navigator.locks.request(LOCK, { ifAvailable: true }, function (lock) {
+        if (!lock) {
+          // Juste après « Utiliser cet onglet-ci », l'ancien onglet peut mettre quelques secondes à lâcher la main.
+          if (reprise && ++essais < 30) { setTimeout(essayer, 500); return; }
+          secondaire(); return;
+        }
+        role = 'principal';
+        return new Promise(function (res) { release = res; });
+      }).catch(function () { if (role === 'attente') role = 'principal'; });
+    }
+    essayer();
+  })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <!-- Empêche le navigateur (et certains CDN comme celui de GitHub Pages) de garder en cache une
        ancienne version de cette page : sans ça, une correction déjà en ligne peut continuer à
