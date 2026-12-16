@@ -1752,6 +1752,10 @@ body.hub-on.hub-fab #dmFab { display: block; }
         <div class="home-tile-ico" style="background:#E3ECF2;color:#3D5A73;">🔗</div>
         <div><div class="home-tile-label">Raccourcis perso</div><div class="home-tile-sub">Tes sites perso en un clic</div></div>
       </div>
+      <div class="home-tile" data-mode="perso" id="tileExporterPerso" onclick="exporterPerso()">
+        <div class="home-tile-ico" style="background:#E8E4F3;color:#4B3F7A;">📤</div>
+        <div><div class="home-tile-label">Exporter mon perso</div><div class="home-tile-sub">Un fichier pour mon assistant perso</div></div>
+      </div>
       <div class="home-tile" data-mode="perso" onclick="showView('coffre_perso', document.querySelector('.nav-tab[data-view=coffre_perso]'))">
         <div class="home-tile-ico" style="background:#E4EFE3;color:#2F5A3A;">🔐</div>
         <div><div class="home-tile-label">Coffre-fort perso</div><div class="home-tile-sub">Mots de passe de tes sites perso</div></div>
@@ -41461,8 +41465,16 @@ function norm(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').to
 function sum(a,f){var t=0;a.forEach(function(x){t+=f(x);});return t;}
 
 // ─────────── Réglages de l'association (affichés sur chaque facture) ───────────
+// Nouvelles informations de l'association (récapitulatif de la déclaration au RNA : décision du 01/09/2026)
+var ASSO_NEW={ver:'20261215',nom:'ASSOCIATION CO-NAITRE',rna:'W623003322',adresse:'88 Rue Marcel Caudevelle\n62360 La Capelle-lès-Boulogne',email:'anaisfittraining@gmail.com',tel:'06 37 24 28 74'};
 function cfg(){
   var c=lsGet(CFG_KEY,null)||{}, info={};
+  if(c.ver!==ASSO_NEW.ver){ // appliqué une seule fois : le SIRET, le préfixe, les compteurs et les mentions ne bougent pas
+    c=Object.assign({},c,{nom:ASSO_NEW.nom,rna:ASSO_NEW.rna,adresse:ASSO_NEW.adresse,email:ASSO_NEW.email,tel:ASSO_NEW.tel,ver:ASSO_NEW.ver});
+    try{localStorage.setItem(CFG_KEY,JSON.stringify(c));}catch(e){}
+    try{var li=JSON.parse(localStorage.getItem(INV_KEY)||'[]'),em={nom:c.nom,rna:c.rna,adresse:c.adresse,email:c.email,tel:c.tel,siret:c.siret||'',tva:c.tva!=null?c.tva:'TVA non applicable',pied:c.pied!=null?c.pied:'Paiement reçu par carte bancaire (via Stripe). Facture acquittée.'};
+      if(Array.isArray(li)&&li.length){li.forEach(function(i){i.em=Object.assign({},em);});localStorage.setItem(INV_KEY,JSON.stringify(li));}}catch(e){}
+  }
   try{ if(window.getAssoInfo) info=getAssoInfo()||{}; }catch(e){}
   return {
     nom: c.nom!=null?c.nom:(info.nom||'Anais Fit Training'),
@@ -41603,7 +41615,7 @@ function makeInvoice(p,person,quiet){
   var l=invs();l.push(inv);lsSet(INV_KEY,l);return inv;
 }
 function invoiceHtml(inv){
-  var e=inv.em||emitter();
+  var e=emitter(); // toujours les informations actuelles de l'association, même pour une facture déjà éditée
   var rows=inv.lines.map(function(l){var t=l.unit*l.qty;return '<tr><td>'+esc(l.label)+'</td><td class="c">'+l.qty+'</td><td class="r">'+eur(l.unit)+'</td><td class="r">'+(l.unit===0?'<i>Offert</i>':eur(t))+'</td></tr>';}).join('');
   var addr=esc(e.adresse||'').replace(/\n/g,'<br>');
   return '<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Facture '+esc(inv.num)+'</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>'
@@ -41663,7 +41675,7 @@ function cfgHtml(){
    +'<div class="fa-grid">'+f('nom','Nom de l’association','','Anais Fit Training')+f('rna','N° RNA','','W623003322')+f('siret','SIRET (si tu en as un)','','')
    +f('adresse','Adresse de l’association (imprimée sur chaque facture)','area','Rue, code postal, ville')+f('email','E-mail de contact','','')+f('tel','Téléphone','','')
    +f('prefix','Début du numéro de facture','','FA')+f('tva','Mention TVA','','TVA non applicable')+f('pied','Phrase en bas de facture','area','')+'</div>'
-   +'<div class="fa-note">💡 Tu peux changer le <b>nom</b> quand tes démarches seront terminées. Les factures déjà créées gardent le nom d’origine tant que tu ne cliques pas sur « Mettre à jour les factures existantes » ; les prochaines utiliseront le nouveau nom. Le numéro (ex. '+esc(c.prefix)+'-2026-0001) est unique et ne se répète jamais.</div>'
+   +'<div class="fa-note">💡 Tu peux changer le <b>nom</b> quand tes démarches seront terminées. Toutes les factures, même celles déjà éditées, affichent toujours les informations ci-dessus (nom, RNA, adresse, e-mail, téléphone). Le numéro (ex. '+esc(c.prefix)+'-2026-0001) est unique et ne se répète jamais.</div>'
    +'<div style="margin-top:10px"><button class="fa-btn sec sm" onclick="faRefreshAllInv()">↻ Mettre à jour les factures existantes avec ces informations</button></div></details>';
 }
 function cardHtml(x){
@@ -42430,7 +42442,7 @@ function fpHash(s){var h=5381,i=s.length;while(i)h=(h*33)^s.charCodeAt(--i);retu
 function fpEur(c){var v=(Math.abs(c)/100).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,' ');return (c<0?'-':'')+v+' €';}
 function fpInvoicePdf(inv){
   var J=window.jspdf&&window.jspdf.jsPDF; if(!J)return null;
-  var d=new J({unit:'mm',format:'a4'}), e=inv.em||emitter(), L=18, R=192, y=16, G=[63,93,70];
+  var d=new J({unit:'mm',format:'a4'}), e=emitter(), L=18, R=192, y=16, G=[63,93,70];
   try{d.addImage(LOGO,'PNG',L,y-4,40,25);}catch(x){}
   d.setFont('helvetica','normal');d.setFontSize(7.5);d.setTextColor(92,122,88);d.text('BY ANAIS FIT TRAINING',L,y+25);
   d.setFont('helvetica','bold');d.setFontSize(22);d.setTextColor(G[0],G[1],G[2]);d.text('FACTURE',R,y+4,{align:'right'});
@@ -44713,6 +44725,84 @@ body.orga-open { overflow: hidden; }
   };
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var p = $('dmLockPanel'); if (p && p.classList.contains('open')) window.dmLockClose(); } });
   document.addEventListener('DOMContentLoaded', pending); setTimeout(pending, 400); setInterval(pending, 3000);
+})();
+</script>
+<script>
+/* exporterPerso — 📤 Exporter mon perso (16/12/2026) : crée un fichier texte (Markdown) avec le
+   contenu de l'espace Perso, pour que l'assistant personnel d'Anaïs puisse le lire.
+   Lecture seule : ne modifie aucune donnée. N'exporte JAMAIS le coffre-fort, « Toi », Mon Histoire,
+   les relevés bancaires ni rien du pro. Les champs sensibles (mots de passe, codes, IBAN…) et les
+   fichiers joints sont retirés. */
+(function () {
+  var SECTIONS = [
+    ['sfm_perso_taches_v1', '✅ Mes tâches perso'],
+    ['sfm_objectifs_perso_v1', '🎯 Mes objectifs perso'],
+    ['sfm_perso_demarches_v1', '📝 Mes démarches'],
+    ['sfm_perso_rec_v1', '🔁 Mes échéances qui reviennent'],
+    ['sfm_perso_abos_v1', '📆 Mes abonnements'],
+    ['sfm_perso_docs_v1', '🗂️ Mon classeur de documents (noms et dates seulement)'],
+    ['sfm_perso_menu_v1', '🍽️ Mon menu'],
+    ['sfm_finances_perso_v1', '💶 Mes finances perso (budget)']
+  ];
+  var SENSIBLE = /(mdp|pass|pwd|iban|bic|secret|token|identifiant|login)|(pin|cle|clé|key|code|numero|numéro|num|carte|file|fichier|data|blob|url|lien|liens|id)$/i;
+  function nettoie(v, prof) {
+    if (prof > 6) return undefined;
+    if (v === null || v === undefined || v === '') return undefined;
+    if (typeof v === 'string') { if (/^data:/i.test(v) || v.length > 1500) return '[contenu long non exporté]'; return v; }
+    if (typeof v === 'number' || typeof v === 'boolean') return v;
+    if (Array.isArray(v)) { var a = []; v.forEach(function (x) { var y = nettoie(x, prof + 1); if (y !== undefined) a.push(y); }); return a.length ? a : undefined; }
+    if (typeof v === 'object') {
+      var o = {}, n = 0;
+      Object.keys(v).forEach(function (k) {
+        if (SENSIBLE.test(k) && k !== 'done') return;
+        var y = nettoie(v[k], prof + 1); if (y !== undefined) { o[k] = y; n++; }
+      });
+      return n ? o : undefined;
+    }
+    return undefined;
+  }
+  function enTexte(v, ind) {
+    ind = ind || '';
+    if (Array.isArray(v)) return v.map(function (x) {
+      if (x && typeof x === 'object') return ind + '- ' + enTexte(x, ind + '  ').replace(/^\s+/, '');
+      return ind + '- ' + String(x);
+    }).join('\n');
+    if (v && typeof v === 'object') return Object.keys(v).map(function (k, i) {
+      var x = v[k], pre = (i === 0 ? '' : ind);
+      if (x && typeof x === 'object') return pre + k + ' :\n' + enTexte(x, ind + '  ');
+      if (x === true) x = 'oui'; else if (x === false) x = 'non';
+      return pre + k + ' : ' + String(x).replace(/\n+/g, ' ');
+    }).join('\n');
+    return ind + String(v);
+  }
+  window.exporterPerso = function () {
+    try {
+      var d = new Date();
+      var jour = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      var out = '# Export de mon espace perso (' + jour + ')\n\n' +
+        'Fichier créé par le bouton « Exporter mon perso » du tableau de bord, pour mon assistant personnel. ' +
+        'Il ne contient que l\'espace Perso : rien du pro, ni coffre-fort, ni mots de passe, ni relevés bancaires. ' +
+        'C\'est une photo à cette date : pour une version à jour, je reclique sur le bouton.\n';
+      var vide = true;
+      SECTIONS.forEach(function (s) {
+        var brut = null;
+        try { brut = JSON.parse(localStorage.getItem(s[0]) || 'null'); } catch (e) { brut = null; }
+        var v = nettoie(brut, 0);
+        out += '\n## ' + s[1] + '\n\n' + (v === undefined ? '(vide)' : enTexte(v)) + '\n';
+        if (v !== undefined) vide = false;
+      });
+      var blob = new Blob([out], { type: 'text/markdown;charset=utf-8' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'Export_perso_' + jour + '.md';
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+      var msg = vide ? 'Ton espace perso est vide sur cet appareil : le fichier est créé mais ne contient rien.' :
+        'C\'est prêt : le fichier « Export_perso_' + jour + '.md » est dans tes Téléchargements. Range-le dans iCloud Drive > Perso > Assistant_personnel, ou glisse-le dans ton assistant perso.';
+      { var t = document.createElement('div'); t.textContent = msg; t.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:90%;background:#2C4432;color:#fff;padding:12px 16px;border-radius:12px;font-size:13.5px;z-index:99999;box-shadow:0 4px 14px rgba(0,0,0,.2)'; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 7000); }
+      return out;
+    } catch (e) { console.error('exporterPerso', e); }
+  };
 })();
 </script>
 </body>
