@@ -6584,11 +6584,26 @@ ${e}`);return o}deleteShader(e){this.gl.deleteShader(e)}bindTextureToUniform(e,t
       <div id="resaTemplateContent" style="margin-bottom:10px"></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px">
         <button onclick="resaAddTemplateRule()" style="padding:9px 16px;background:#f7fafc;border:1px solid #cbd5e0;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;color:#3E4A3A">➕ Ajouter un créneau récurrent</button>
-        <button onclick="resaGenerateSlots()" style="padding:9px 16px;background:#3F5D46;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer">🔄 Générer les créneaux (6 prochaines semaines)</button>
+        <button onclick="resaGenerateSlots()" style="padding:9px 16px;background:#3F5D46;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer">🔄 Générer les créneaux (<span id="resaWeeksLbl">6</span> prochaines semaines)</button>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#3E4A3A">Créer à l'avance : <input type="number" id="resaWeeksInput" min="1" max="52" value="6" onchange="resaSetWeeksAhead(this.value)" style="width:58px;padding:7px;border:1.5px solid #E2DCC8;border-radius:8px;font-size:13px;text-align:center"> semaines</label>
         <button onclick="resaApplyTemplateCapaciteToUpcoming()" title="Met à jour la capacité des créneaux déjà publiés et à venir, pour qu'elle corresponde à celle du modèle récurrent ci-dessus" style="padding:9px 16px;background:#f7fafc;border:1px solid #cbd5e0;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;color:#3E4A3A">🔁 Appliquer la capacité du modèle aux créneaux à venir</button>
       </div>
       <div id="resaGenerateStatus" style="font-size:12.5px;color:#3F5D46;margin:-14px 0 20px;display:none"></div>
       <p style="color:#8C9686;font-size:11.5px;margin:-16px 0 20px;max-width:700px">💡 Changer la capacité ci-dessus ne modifie que les <b>nouveaux</b> créneaux générés. Pour corriger un créneau déjà publié : modifie-le directement dans « Créneaux à venir » ci-dessous, ou utilise ce bouton pour tout réaligner d'un coup.</p>
+
+      <div class="section-title" style="margin-bottom:6px"><h3 style="margin:0;font-size:14px;color:#26312A">📌 Créneau ponctuel (une seule date)</h3></div>
+      <p style="color:#66735F;font-size:12.5px;margin-bottom:10px;max-width:700px">Pour un atelier, un cours en plus ou un remplacement : il est publié tout de suite, sans toucher aux créneaux récurrents. Tu peux en ajouter autant que tu veux, même plusieurs à la même heure.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:8px;max-width:1040px">
+        <label style="display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:#66735F;font-weight:700">Date<input type="date" id="resaPonctDate" style="padding:7px 8px;border:1.5px solid #E2DCC8;border-radius:8px;font-size:13px"></label>
+        <label style="display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:#66735F;font-weight:700">Heure<input type="time" id="resaPonctHeure" style="padding:7px 8px;border:1.5px solid #E2DCC8;border-radius:8px;font-size:13px"></label>
+        <label style="display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:#66735F;font-weight:700">Durée (min)<input type="number" id="resaPonctDuree" min="10" value="60" style="padding:7px 8px;border:1.5px solid #E2DCC8;border-radius:8px;font-size:13px;width:80px"></label>
+        <label style="display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:#66735F;font-weight:700">Format<select id="resaPonctType" onchange="resaPonctTypeChange()" style="padding:7px 8px;border:1.5px solid #E2DCC8;border-radius:8px;font-size:13px"><option value="presentiel">Présentiel</option><option value="en_ligne">En ligne</option></select></label>
+        <label id="resaPonctLieuWrap" style="display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:#66735F;font-weight:700">Lieu<select id="resaPonctLieu" style="padding:7px 8px;border:1.5px solid #E2DCC8;border-radius:8px;font-size:13px"><option value="desvres">Desvres</option><option value="fitness_park">Fitness Park</option></select></label>
+        <label id="resaPonctLienWrap" style="display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:#66735F;font-weight:700;display:none">Lien du live<input type="url" id="resaPonctLien" placeholder="https://meet.google.com/…" style="padding:7px 8px;border:1.5px solid #E2DCC8;border-radius:8px;font-size:13px;width:220px"></label>
+        <label style="display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:#66735F;font-weight:700">Places<input type="number" id="resaPonctCap" min="1" value="20" style="padding:7px 8px;border:1.5px solid #E2DCC8;border-radius:8px;font-size:13px;width:70px"></label>
+        <button onclick="resaAddPonctuel()" style="padding:9px 16px;background:#3F5D46;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer">➕ Ajouter ce créneau</button>
+      </div>
+      <div id="resaPonctStatus" style="font-size:12.5px;color:#3F5D46;margin:0 0 24px;display:none"></div>
 
       <div class="section-title" style="margin-bottom:6px"><h3 style="margin:0;font-size:14px;color:#26312A">🗓️ Créneaux à venir</h3></div>
       <div id="resaSummary" style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:16px"></div>
@@ -7754,6 +7769,7 @@ ${e}`);return o}deleteShader(e){this.gl.deleteShader(e)}bindTextureToUniform(e,t
     else if (client.cyclePhase && CYC_PH[client.cyclePhase]) cycleTag = '<span class="cycle-tag" style="background:#FBF1E8;color:#8A4E2F">' + esc(cycPhaseTag(client)) + '</span>';
     if (client.scope === 'jour') cycleTag = '<span class="cycle-tag" style="background:#FBF1E8;color:#8A4E2F">📅 Bilan du jour</span>' + cycleTag;
     if (client.scope !== 'jour' && client.semaineDu) cycleTag = '<span class="cycle-tag" style="background:#E7EEE1;color:#2C4432;font-weight:700">📅 Semaine du ' + esc(client.semaineDu) + (client.semaineAu ? ' au ' + esc(client.semaineAu) : '') + '</span>' + cycleTag;
+    cycleTag += progBilanTag(client, _currentDay);   // 🧭 phase du programme à la date du bilan
     var emailHtml = client.email ? '<div class="client-email">✉️ ' + esc(client.email) + '</div>' : '';
     card.innerHTML += '<div class="client-card-header"><div class="avatar" style="background:'+color+'">'+esc(client.name).charAt(0).toUpperCase()+'</div><div class="client-info"><div class="client-name">'+esc(client.name)+'</div>'+emailHtml+'<div class="client-meta"><span>Reçu à '+(client.receivedAt||'—')+'</span>'+cycleTag+'</div></div><div class="global-score"><div class="score-num" style="color:'+scoreColor(parseFloat(avg))+'">'+avg+'</div><div class="score-sub">/10 moy.</div></div></div>';
     if (client.cycle === 'oui') card.innerHTML += '<div class="cycle-banner cycle-banner-regle">🌸 En règles' + (client.cycleJ ? ' — Jour ' + client.cycleJ : '') + ' &nbsp;·&nbsp; Attention énergie &amp; récupération</div>';
@@ -18173,6 +18189,77 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
       try { showToast(on ? '📅 Bilan quotidien activé dans son application' : '⏸️ Bilan quotidien désactivé'); } catch (e) {}
     }).catch(function(err) { alert('Erreur : ' + (err && err.message ? err.message : 'inconnue')); });
   }
+  // ── 🧭 Où elle en est dans son programme co-NAÎTRE (17/12/2026) : affichage seul, calculé comme dans l'appli
+  // (date d'adhésion, sinon création de l'accès ; délais « goutte à goutte » ; déblocages manuels). Rien n'est écrit.
+  var PROG_PH = [{ id: 'phase1', ico: '🌱', n: 1 }, { id: 'phase2', ico: '🦋', n: 2 }, { id: 'phase3', ico: '🌀', n: 3 }], PROG_CFG_LOADING = false;
+  function progStartOf(code, k) {
+    var prof = {}, reg = {};
+    try { prof = getClientProfile(k) || {}; } catch (e) {}
+    try { reg = (DASH_ACCESS_REGISTRY.epanouissement || {})[code] || {}; } catch (e) {}
+    var d = prof.adhesion ? new Date(prof.adhesion + 'T00:00:00') : (reg.createdAt ? new Date(reg.createdAt) : null);
+    return d && !isNaN(d.getTime()) ? d : null;
+  }
+  // atMs : date du calcul (maintenant, ou date d'un bilan). unl : déblocages manuels (null = calendrier seul).
+  function progPhaseInfo(code, k, atMs, unl) {
+    if (!UNLK_CFG) return null;
+    var start = progStartOf(code, k); if (!start) return { noStart: true };
+    var days = Math.floor(((atMs || Date.now()) - start.getTime()) / 86400000); if (days < 0) return { notYet: true, start: start };
+    unl = unl || {};
+    var cur = PROG_PH[0], perPh = {}, next = null;
+    PROG_PH.forEach(function(ph) {
+      var T = meTreeOf(UNLK_CFG[ph.id] || {}), open = 0, tot = 0, reached = false;
+      T.flat.forEach(function(it) {
+        var m = it.m, eff = meEffDelay(m, T.byId).n, chain = [], c = m, seen = {};
+        while (c && !seen[c.id]) { seen[c.id] = 1; chain.push(c); c = c.parent ? T.byId[c.parent] : null; }
+        var manual = chain.some(function(x) { return unl[unlkKey(ph.id, x.id)] === true; });
+        var isOpen = unl._all === true || manual || days >= eff;
+        tot++; if (isOpen) open++;
+        if (isOpen && (eff > 0 || manual)) reached = true;
+        if (!isOpen && (!next || eff < next.eff)) next = { eff: eff, titre: m.titre || '', ph: ph };
+      });
+      perPh[ph.id] = { open: open, tot: tot };
+      if (reached) cur = ph;
+    });
+    var label = ((ME_SECTIONS.filter(function(x) { return x.id === cur.id; })[0]) || {}).label || ('Phase ' + cur.n);
+    return { ph: cur, label: label, days: days, start: start, open: perPh[cur.id].open, tot: perPh[cur.id].tot, next: next };
+  }
+  function progPhaseLine(info, short) {
+    if (!info) return 'Chargement…';
+    if (info.noStart) return 'Date de départ inconnue : renseigne sa date d\'adhésion dans « 🪪 Identité ».';
+    if (info.notYet) return 'Son programme n\'avait pas encore commencé (départ le ' + info.start.toLocaleDateString('fr-FR') + ').';
+    var h = info.ph.ico + ' <b>' + esc(info.label) + '</b> · jour ' + info.days;
+    if (info.tot) h += ' · ' + info.open + ' contenu' + (info.open > 1 ? 's' : '') + ' ouvert' + (info.open > 1 ? 's' : '') + ' sur ' + info.tot;
+    if (!short && info.next) {
+      var nd = new Date(info.start.getTime() + info.next.eff * 86400000);
+      h += ' · prochain : « ' + esc(info.next.titre) + ' »' + (info.next.ph.id !== info.ph.id ? ' (Phase ' + info.next.ph.n + ')' : '') + ' le ' + nd.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
+    }
+    return h;
+  }
+  function renderPhaseBlock(code, k) {
+    if (!code) return '';
+    return '<div data-phase="' + esc(code) + '" data-phasek="' + esc(k) + '" style="margin-top:8px;padding:10px 12px;background:#F6F8EE;border:1px solid #cfd6c0;border-radius:8px" onclick="event.stopPropagation()"><div style="font-size:11px;font-weight:700;color:#5C7A58;text-transform:uppercase;letter-spacing:0.5px">🧭 Où elle en est dans son programme</div><div style="font-size:12.5px;color:#8C9686;margin-top:6px">Chargement…</div></div>';
+  }
+  function phaseRender(code, k, errMsg) {
+    var els = document.querySelectorAll('[data-phase="' + code + '"]'); if (!els.length) return;
+    k = k || els[0].getAttribute('data-phasek');
+    var body = errMsg ? esc(errMsg) : progPhaseLine(progPhaseInfo(code, k, Date.now(), UNLK_DATA[code] || {}), false);
+    for (var i = 0; i < els.length; i++) els[i].innerHTML = '<div style="font-size:11px;font-weight:700;color:#5C7A58;text-transform:uppercase;letter-spacing:0.5px">🧭 Où elle en est dans son programme</div><div style="font-size:12.5px;color:#26312A;margin-top:6px;line-height:1.5">' + body + '</div>';
+  }
+  // Sur la carte d'un bilan : la phase à la date du bilan (calendrier seul, sans les déblocages manuels).
+  function progBilanTag(client, dayKey) {
+    try {
+      var key = (client.email || '').toLowerCase().trim() || client.name || '', lnk = getClientLink(key), code = lnk && lnk.code;
+      if (!code) return '';
+      if (!UNLK_CFG) {
+        if (!PROG_CFG_LOADING && initSyncFirebase() && dashFbDB) { PROG_CFG_LOADING = true; dashFbDB.ref('epanouissement_global/mon_espace/sections').once('value').then(function(sn) { UNLK_CFG = sn.val() || {}; try { renderToday(); } catch (e) {} }).catch(function() { PROG_CFG_LOADING = false; }); }
+        return '';
+      }
+      var at = dayKey ? new Date(dayKey + 'T12:00:00').getTime() : Date.now();
+      var info = progPhaseInfo(code, key, at, null);
+      if (!info || info.noStart || info.notYet) return '';
+      return '<span class="cycle-tag" style="background:#F6F8EE;color:#3F5D46;font-weight:700" title="Phase de son programme co-NAÎTRE à la date de ce bilan (selon le calendrier)">' + info.ph.ico + ' Phase ' + info.ph.n + ' · jour ' + info.days + '</span>';
+    } catch (e) { return ''; }
+  }
   function renderUnlockBlock(code, k) {
     if (!code) return '';
     setTimeout(function() { unlockLoad(code, k); }, 60);
@@ -18225,6 +18312,7 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
     Promise.all([pCfg, pDat]).then(function() { unlockRender(code, k); }).catch(function(e) { unlockRender(code, k, 'Impossible de charger : ' + (e && e.message ? e.message : 'erreur')); });
   }
   function unlockRender(code, k, errMsg) {
+    try { phaseRender(code, k, errMsg); } catch (e) {}
     var els = document.querySelectorAll('[data-unlk="' + code + '"]');
     if (!els.length) return;
     k = k || els[0].getAttribute('data-unlkk');
@@ -18341,7 +18429,7 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
       html += renderBilanSlotBlock(k, clientName, safeKey);
       html += renderPersonalMsgBlock(currentCode);
       html += renderBilanJourBlock(currentCode);
-      html += renderUnlockBlock(currentCode, k);
+      html += renderPhaseBlock(currentCode, k); html += renderUnlockBlock(currentCode, k);
       html += renderExercisesBlock(currentCode, k);
     } else {
       html += '<button onclick="event.stopPropagation();dashGenerateClientLink(\'epanouissement\',\'' + safeKey + '\',\'' + safeCN + '\')" style="padding:6px 14px;background:linear-gradient(135deg,#3F5D46,#2C4432);color:white;border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;margin-bottom:8px;">🔗 Générer et copier son lien</button>';
@@ -25217,7 +25305,7 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
   // ══════════════════════════════════════════════════════════════════════════════════════════
   var RESA_HOSTED_BASE_URL = 'https://anaisfittraining-afk.github.io/co-naitre-en-mouvement/reservation.html';
   var RESA_TEMPLATE_KEY = 'sfm_resa_template_v1';
-  var RESA_WEEKS_AHEAD = 6;
+  var RESA_WEEKS_AHEAD = (function() { try { var n = parseInt(localStorage.getItem('sfm_resa_weeks_ahead') || '', 10); if (n >= 1 && n <= 52) return n; } catch (e) {} return 6; })();
   var RESA_CAPACITE_DEFAUT = 20;
   var RESA_JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche']; // index 0 = lundi
   var RESA_CRENEAUX_ALL = {}; // miroir local du chemin Firebase reservations/creneaux
@@ -25559,6 +25647,7 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
       out += '</div>';
     }
     out += mouvLinkAdherenteHtml(a, idx);
+    if (a.resaCode) out += mouvCoupeHtml(a.resaCode);
     if (a.resaCode) {
       out += '<div style="margin:-4px 0 10px 4px;max-width:1040px">' +
         '<button onclick="resaToggleAdherentHistory(' + idx + ')" style="padding:6px 12px;background:#f7fafc;border:1px solid #cbd5e0;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;color:#3E4A3A">📋 Voir son historique de séances</button>' +
@@ -25626,7 +25715,36 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
     }).catch(function(err) { showToast('❌ ' + (err && err.message ? err.message : 'erreur de connexion')); });
   }
 
-  function resaCopyLink(code) {
+  // 🧩 Couper / réactiver l'accès à co-NAÎTRE en mouvement (17/12/2026). Écrit seulement reservations/clients/<code>/accesCoupe :
+// l'appli affiche alors « Ton accès est terminé » avec le bouton vers les abonnements 3 applis. Réactiver = retirer le champ.
+var MOUV_COUPE = {}, MOUV_COUPE_LISTENING = false;
+function mouvCoupeListen() {
+  if (MOUV_COUPE_LISTENING || !dashFbDB) return; MOUV_COUPE_LISTENING = true;
+  dashFbDB.ref('reservations/clients').orderByChild('accesCoupe').equalTo(true).on('value', function(sn) {
+    var v = sn.val() || {}, m = {}; Object.keys(v).forEach(function(k) { m[k] = true; });
+    var changed = JSON.stringify(m) !== JSON.stringify(MOUV_COUPE); MOUV_COUPE = m;
+    if (changed) { try { renderAssoAdherents(); } catch (e) {} try { renderFpClients(); } catch (e) {} }
+  }, function() { MOUV_COUPE_LISTENING = false; });
+}
+function mouvCoupeHtml(code) {
+  if (!code) return '';
+  mouvCoupeListen();
+  var off = !!MOUV_COUPE[code];
+  return '<div style="margin:-4px 0 10px 4px;max-width:1040px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">'
+    + (off ? '<span style="font-size:12px;font-weight:700;color:#a4302a">🚫 Accès à co-NAÎTRE en mouvement coupé</span>' : '')
+    + '<button onclick="mouvCoupeToggle(' + jsAttr(code) + ',' + (off ? 'false' : 'true') + ')" style="padding:6px 12px;background:#fff;border:1px solid ' + (off ? '#9ae6b4' : '#f0c9c6') + ';border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;color:' + (off ? '#2C4432' : '#a4302a') + '">' + (off ? '✅ Réactiver l\'accès en mouvement' : '🚫 Couper l\'accès en mouvement') + '</button></div>';
+}
+function mouvCoupeToggle(code, couper) {
+  if (!code) return;
+  if (!window.confirm(couper ? 'Couper l\'accès de cette cliente à co-NAÎTRE en mouvement ? À sa prochaine ouverture, elle verra « Ton accès est terminé » et le bouton vers les abonnements.' : 'Redonner l\'accès à co-NAÎTRE en mouvement ?')) return;
+  if (!initSyncFirebase()) { alert('Connexion cloud indisponible pour le moment — réessaie dans un instant.'); return; }
+  dashFbDB.ref('reservations/clients/' + code + '/accesCoupe').set(couper ? true : null).then(function() {
+    if (couper) MOUV_COUPE[code] = true; else delete MOUV_COUPE[code];
+    try { renderAssoAdherents(); } catch (e) {} try { renderFpClients(); } catch (e) {}
+    showToast(couper ? '🚫 Accès en mouvement coupé' : '✅ Accès en mouvement réactivé');
+  }).catch(function(err) { alert('Erreur : ' + (err && err.message ? err.message : 'impossible de mettre à jour l\'accès.')); });
+}
+function resaCopyLink(code) {
     var link = resaLinkFor(code);
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(link).then(function() { showToast('📋 Lien copié'); }).catch(function() { window.prompt('Copie ce lien :', link); });
@@ -25898,7 +26016,8 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
         out += '<button class="card-action-btn" onclick="fpRenewCarte(' + idx + ')">➕ Créditer</button>';
       }
       if (c.resaCode) out += '<button class="card-action-btn" onclick="resaCopyLink(' + jsAttr(c.resaCode) + ')">📋 Copier son lien</button>';
-      out += '<button class="card-action-btn danger" onclick="fpRemoveClient(' + idx + ')">🗑️ Supprimer</button>';
+      if (c.resaCode) out += '<button class="card-action-btn' + (MOUV_COUPE[c.resaCode] ? '' : ' danger') + '" onclick="mouvCoupeToggle(' + jsAttr(c.resaCode) + ',' + (MOUV_COUPE[c.resaCode] ? 'false' : 'true') + ')">' + (MOUV_COUPE[c.resaCode] ? '✅ Réactiver l\'accès' : '🚫 Couper l\'accès') + '</button>'; try { mouvCoupeListen(); } catch (e) {}
+    out += '<button class="card-action-btn danger" onclick="fpRemoveClient(' + idx + ')">🗑️ Supprimer</button>';
       out += '</div></div>';
     });
     out += '</div>';
@@ -26331,6 +26450,7 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
     return out;
   }
   function renderResaTemplate() {
+    try { resaWeeksSync(); } catch (e) {}
     var el = document.getElementById('resaTemplateContent');
     if (!el) return;
     var list = getResaTemplate();
@@ -26390,6 +26510,53 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
   }
 
   function resaSlotId(dateStr, heure) { return dateStr + '_' + heure.replace(':', ''); }
+  // 🧩 17/12/2026 : plusieurs créneaux à la même date et à la même heure (lieux ou formats différents) ne s'écrasent plus.
+  // Même lieu + même format → même identifiant qu'avant (rien ne change pour les créneaux déjà publiés) ;
+  // sinon l'identifiant reçoit un suffixe (_desvres, _fitness_park, _v).
+  function resaSlotLieuKey(sl) { return (sl && sl.type === 'presentiel') ? ((sl.lieu === 'fitness_park') ? 'fitness_park' : 'desvres') : 'v'; }
+  function resaSlotIdFree(dateStr, heure, like, taken) {
+    var base = resaSlotId(dateStr, heure), k = resaSlotLieuKey(like);
+    var get = function(id) { return (taken && taken[id] !== undefined) ? taken[id] : RESA_CRENEAUX_ALL[id]; };
+    var b = get(base); if (!b || resaSlotLieuKey(b) === k) return base;
+    var alt = base + '_' + k, a = get(alt); if (!a || resaSlotLieuKey(a) === k) return alt;
+    var n = 2; while (get(alt + n) && resaSlotLieuKey(get(alt + n)) !== k) n++;
+    return alt + n;
+  }
+  // 🧩 Nombre de semaines générées à l'avance (réglable, gardé sur cet appareil).
+  function resaSetWeeksAhead(v) {
+    var n = parseInt(v, 10); if (!(n >= 1 && n <= 52)) { showToast('⚠️ Choisis un nombre entre 1 et 52 semaines.'); resaWeeksSync(); return; }
+    RESA_WEEKS_AHEAD = n; try { localStorage.setItem('sfm_resa_weeks_ahead', String(n)); } catch (e) {}
+    resaWeeksSync(); try { renderResaTemplate(); } catch (e) {}
+    showToast('✅ Les créneaux seront créés ' + n + ' semaine' + (n > 1 ? 's' : '') + ' à l\'avance');
+  }
+  function resaWeeksSync() {
+    var i = document.getElementById('resaWeeksInput'), l = document.getElementById('resaWeeksLbl');
+    if (i && document.activeElement !== i) i.value = RESA_WEEKS_AHEAD; if (l) l.textContent = RESA_WEEKS_AHEAD;
+  }
+  // 🧩 Créneau ponctuel (une seule date) : publié tout de suite, sans toucher au modèle récurrent. Autant qu'on veut.
+  function resaPonctTypeChange() {
+    var t = (document.getElementById('resaPonctType') || {}).value, l = document.getElementById('resaPonctLieuWrap'), k = document.getElementById('resaPonctLienWrap');
+    if (l) l.style.display = t === 'presentiel' ? '' : 'none'; if (k) k.style.display = t === 'en_ligne' ? '' : 'none';
+  }
+  function resaAddPonctuel() {
+    var g = function(id) { var e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; };
+    var st = document.getElementById('resaPonctStatus');
+    var say = function(c, m) { if (st) { st.style.display = 'block'; st.style.color = c; st.textContent = m; } };
+    var date = g('resaPonctDate'), heure = g('resaPonctHeure'), type = g('resaPonctType') || 'presentiel';
+    var duree = parseInt(g('resaPonctDuree'), 10) || 60, cap = parseInt(g('resaPonctCap'), 10) || RESA_CAPACITE_DEFAUT;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(heure)) { say('#c05621', '⚠️ Choisis la date et l\'heure du créneau.'); return; }
+    if (date < resaTodayISO()) { say('#c05621', '⚠️ Cette date est déjà passée.'); return; }
+    if (!dashFbDB) { say('#c05621', '⚠️ Connexion indisponible, réessaie dans un instant.'); return; }
+    var slot = { date: date, heure: heure, duree: duree, type: type, capacite: cap, abonnementCount: 0, ponctuel: true };
+    if (type === 'presentiel') slot.lieu = g('resaPonctLieu') === 'fitness_park' ? 'fitness_park' : 'desvres';
+    if (type === 'en_ligne' && g('resaPonctLien')) slot.lienLive = resaNormalizeUrl(g('resaPonctLien'));
+    var id = resaSlotIdFree(date, heure, slot);
+    if (RESA_CRENEAUX_ALL[id]) id = id + '_x' + Date.now().toString(36);   // jamais d'écrasement d'un créneau existant
+    dashFbDB.ref('reservations/creneaux/' + id).set(slot).then(function() {
+      say('#3F5D46', '✅ Créneau ajouté : ' + resaFmtDateLong(date) + ' à ' + heure + '. Tu peux en ajouter un autre.');
+      try { resaRecomputeAbonnementCounts(); } catch (e) {}
+    }).catch(function(err) { say('#c05621', '❌ ' + (err && err.message ? err.message : 'erreur de publication.')); });
+  }
 
   // Publie les créneaux concrets des RESA_WEEKS_AHEAD prochaines semaines pour chaque règle du
   // modèle récurrent — idempotent : un créneau déjà publié n'est jamais recréé ni écrasé, donc
@@ -26416,7 +26583,7 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
         if (rule.jour !== jourIdx) return;
         if (!resaWeekMatchesFrequence(d, rule)) return;
         var dateStr = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-        var id = resaSlotId(dateStr, rule.heure);
+        var id = resaSlotIdFree(dateStr, rule.heure, { type: rule.type, lieu: rule.lieu }, diff);
         var existing = RESA_CRENEAUX_ALL[id];
         if (existing || diff[id]) {
           if (existing && !diff[id + '/lienLive'] && rule.type === 'en_ligne' && rule.lienLive && !existing.lienLive) {
@@ -26482,7 +26649,7 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
       var updates = {}, backup = {}, moved = 0, merged = 0, ts = Date.now();
       rows.forEach(function(r) {
         if (!r.val) return;
-        var newId = resaSlotId(r.m.newDate, r.m.newHeure);
+        var newId = r.m.newId || resaSlotIdFree(r.m.newDate, r.m.newHeure, r.val, updates);
         if (newId === r.m.oldId) return;
         var moving = Object.assign({}, r.val, { date: r.m.newDate, heure: r.m.newHeure });
         var target = updates[newId] !== undefined ? updates[newId] : RESA_CRENEAUX_ALL[newId];
@@ -26572,7 +26739,7 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
       '• Si le total dépasse la capacité, elle sera relevée automatiquement pour que personne ne perde sa place.\n\n' +
       'Ensuite, je te prépare le mail et le message WhatsApp à envoyer en un clic.';
     if (!window.confirm(msg)) return;
-    resaMoveSlots([{ oldId: srcId, newDate: tgt.date, newHeure: tgt.heure }], function(ok) {
+    resaMoveSlots([{ oldId: srcId, newDate: tgt.date, newHeure: tgt.heure, newId: tgtId }], function(ok) {
       if (!ok) return;
       function after(merged) {
         var raised = 0;
@@ -26714,7 +26881,7 @@ alert('📧 Tri automatique toutes les 2h, de 7h à 21h.\n\nSi l\'app Claude ét
     if (!nd || !nh) { showToast('⚠️ Choisis la nouvelle date et la nouvelle heure.'); return; }
     if (nd === slot.date && nh === slot.heure) { showToast('Même date et même heure : rien à déplacer.'); return; }
     var n = resaInscriptionsCount(slot);
-    var exists = RESA_CRENEAUX_ALL[resaSlotId(nd, nh)];
+    var exists = RESA_CRENEAUX_ALL[resaSlotIdFree(nd, nh, slot)];
     var msg = 'Déplacer ce créneau au ' + resaFmtDateLong(nd) + ' à ' + nh + ' ? ' +
       (n ? (n + ' inscription(s) / liste d\'attente seront conservée(s) et suivront le créneau.') : 'Aucune inscription pour l\'instant.') +
       (exists ? ' ⚠️ Un créneau existe déjà à ce moment-là : les deux seront fusionnés (inscriptions réunies).' : '') +
