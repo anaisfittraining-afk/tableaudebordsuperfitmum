@@ -28876,6 +28876,8 @@ function resaCopyLink(code) {
     // correctif : mémoriser ce qui est tapé (liens Stripe, détails…) AVANT de redessiner, sinon un rafraîchissement
     // automatique (nouvelles données reçues de la base) efface la saisie non encore enregistrée
     try { if (ACQ_TAB === 'tunnels') acqHarvest(); } catch (e) {}
+    // 21/12/2026 : l'onglet « E-mails automatiques » n'est jamais redessiné tout seul (sinon les cases cochées non enregistrées sautent)
+    if (ACQ_TAB === 'emails' && acqEl('Body') && document.getElementById('em-pub')) return;
     acqRender();
   }
   function acqBase() { return (ACQ_CFG.baseUrl || ACQ_DEFAULT_BASE).replace(/\s+/g, ''); }
@@ -28923,13 +28925,18 @@ function resaCopyLink(code) {
   }
   function acqProspectsHtml() {
     var all = Object.keys(ACQ_LEADS).map(function(k) { return ACQ_LEADS[k] || {}; }).filter(function(d) { return !acqGuideMatched(d) && (ACQ_SCOPE === 'all' || acqScopeOf(d.funnel) === ACQ_SCOPE); });
-    var cnt = {}; all.forEach(function(d) { cnt[d.status] = (cnt[d.status] || 0) + 1; });
+    var cnt = {}, mailKo = ''; all.forEach(function(d) { cnt[d.status] = (cnt[d.status] || 0) + 1; });
     var out = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:16px;max-width:820px">';
     acqStatutKeys().forEach(function(k) {
       out += '<div style="background:#fff;border:1px solid #E2DCC8;border-radius:12px;padding:12px"><div style="font-size:24px;font-weight:700;color:#3F5D46;font-family:Fraunces,serif">' + (cnt[k] || 0) + '</div><div style="font-size:12px;color:#66735F">' + ACQ_STATUTS[k] + '</div></div>';
     });
+    try { // ✉️ Prospectes des 30 derniers jours dont un mail prévu n'est pas parti (21/12/2026)
+      var ko = []; Object.keys(ACQ_LEADS).forEach(function(k) { var d = ACQ_LEADS[k] || {}; d._id = k; if (all.indexOf(d) >= 0 && acqMailsMissing(d).length) ko.push(d); });
+      if (ko.length) mailKo = '<div style="background:#FDF0EE;border:1px solid #EBC9C2;border-radius:12px;padding:10px 14px;margin:0 0 14px;max-width:820px;font-size:13px;color:#7a2a22"><b>✉️ ' + ko.length + ' prospecte' + (ko.length > 1 ? 's ont' : ' a') + ' un mail pas parti</b> (30 derniers jours). Ouvre sa fiche : bloc « ✉️ Mails à la prospecte », bouton Envoyer.<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'
+        + ko.slice(0, 30).map(function(d) { return '<button onclick="ACQ_FILTER.q=' + jsAttr(d.nom || d.email || '') + ';acqRender()" style="padding:4px 10px;border-radius:14px;border:1.5px solid #EBC9C2;background:#fff;color:#7a2a22;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">' + esc(d.nom || d.email || '?') + '</button>'; }).join('') + '</div></div>';
+    } catch (e) {}
     if (ACQ_SCOPE === 'all') out += '<div style="background:#fff;border:1px solid #E2DCC8;border-radius:12px;padding:12px"><div style="font-size:24px;font-weight:700;color:#8a4a2a;font-family:Fraunces,serif">' + Object.keys(HLC || {}).filter(function(i) { var h = HLC[i] || {}; return !h.leadId && h.type !== 'adherente' && h.type !== 'cliente'; }).length + '</div><div style="font-size:12px;color:#66735F">📇 via HighLevel</div></div>';
-    out += '</div>';
+    out += '</div>' + mailKo;
     out += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center">'
       + '<input type="text" id="acqQ" placeholder="🔍 Nom, e-mail, téléphone" value="' + esc(ACQ_FILTER.q) + '" oninput="ACQ_FILTER.q=this.value;acqRenderListOnly()" style="padding:8px 12px;border:1.5px solid #E2DCC8;border-radius:10px;font-size:13px;min-width:200px">'
       + '<select onchange="ACQ_FILTER.statut=this.value;acqRender()" style="padding:8px;border:1.5px solid #E2DCC8;border-radius:10px;font-size:13px"><option value="">Tous les statuts</option>' + Object.keys(ACQ_STATUTS).map(function(k) { return '<option value="' + k + '"' + (ACQ_FILTER.statut === k ? ' selected' : '') + '>' + ACQ_STATUTS[k] + '</option>'; }).join('') + '</select>'
@@ -29026,6 +29033,7 @@ function resaCopyLink(code) {
         + acqPresenceHtml(d)
         + acqRdvFaitHtml(d)
         + acqMsgHtml(d)
+        + acqMailsHtml(d)
         + acqSuiviHtml('lead', d)
         + '<textarea placeholder="Notes (ex : rappelée le 12, hésite entre deux formules…)" onchange="acqSaveNote(' + jsAttr(d._id) + ',this.value)" style="width:100%;margin-top:10px;padding:8px 10px;border:1.5px solid #E2DCC8;border-radius:10px;font-size:13px;font-family:inherit;min-height:44px;resize:vertical">' + esc(d.notes || '') + '</textarea>'
         + '<div style="text-align:right;margin-top:6px"><button onclick="acqDeleteLead(' + jsAttr(d._id) + ')" style="background:none;border:none;color:#c53030;font-size:12px;cursor:pointer;text-decoration:underline">Supprimer</button></div></div>';
@@ -31919,6 +31927,92 @@ function coMailBrand(o) {
     return fetch('https://api.emailjs.com/api/v1.0/email/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ service_id: e.service, template_id: e.template, user_id: e.pub, template_params: { to_email: to, subject: acqMailFill(sujet, vars || {}), message: acqMailFill(corps, vars || {}), html: acqMailPost(acqMailBranded(corps, vars || {}, acqMailFill(sujet, vars || {})), vars || {}), from_name: e.fromName || 'Anaïs — co-NAÎTRE', reply_to: e.replyTo || e.coachEmail || '' } }) })
       .then(function(r) { if (!r.ok) return r.text().then(function(t) { throw new Error(t || ('erreur ' + r.status)); }); return true; });
   }
+
+  // ══ ✉️ Mails à la prospecte (21/12/2026) : ce qui est parti, quand, et envoi / renvoi à la main depuis la fiche ══
+  var ACQ_CH_SITE = 'https://anaisfittraining-afk.github.io/', ACQ_CH_JOURS = 21;
+  var ACQ_CH_LEAD_TPL = { sujet: 'Ton inscription au challenge est validée 🌿', corps: 'Bonjour {{prenom}},\n\nTon inscription au challenge offert est bien validée 🌿\n\nJusqu\'au {{fin_acces}} (21 jours), tu as un accès complet à mes 3 applications : co-NAÎTRE, co-NAÎTRE son foyer et co-NAÎTRE en mouvement. Tout est déjà ouvert pour toi, depuis un seul lien : {{lien_app_conaitre}}\n\nDans ton espace co-NAÎTRE, tu retrouves ton foyer et en mouvement. Garde bien cet e-mail : ce lien est le tien.\n\nDernière étape, obligatoire pour personnaliser ton accès et bénéficier de ton plan nutritionnel : réserver ton Bilan Forme Santé offert avec moi (30 minutes, au moment qui t\'arrange). Tu retrouves directement la page de réservation ici : {{lien_reprise}}\n\nAnaïs, ta coach' };
+  var ACQ_RDV_DEF_TPL = { sujet: 'Ton Bilan Forme Santé est réservé 🌿', corps: 'Bonjour {{prenom}},\n\nTon Bilan Forme Santé avec Anaïs est bien réservé 🌿\n\n{{carte_rdv}}\n\nTu peux dès maintenant me confirmer ta présence par WhatsApp au 06 37 24 28 74 (ou par SMS si tu n\'utilises pas WhatsApp 😉) : {{lien_whatsapp}}\n\nAjoute le rendez-vous à ton agenda : {{lien_agenda}}\n\nEncore quelques détails pour optimiser notre appel toutes les deux (5 minutes, et tu verras le temps qu\'il reste avant notre rendez-vous) : {{lien_salle}}\n\nTon guide de préparation à l\'appel : {{lien_guide}}\n\nPrends 10 minutes pour répondre aux 6 questions du guide : elles me serviront de point de départ. À très vite !\n\nAnaïs, ta coach' };
+  function acqChLiens(ids) { return { conaitre: ACQ_CH_SITE + 'Mon-epanouissement-personnel/?client=' + ids.conaitre, foyer: ACQ_CH_SITE + 'Cooperation-familiale/?client=' + ids.foyer, mouvement: ACQ_CH_SITE + 'co-naitre-en-mouvement/reservation.html?code=' + ids.mouvement }; }
+  function acqChFinTxt(ms) { try { return new Date(ms).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) { return new Date(ms).toLocaleDateString('fr-FR'); } }
+  function acqChRid() { var c = 'abcdefghijklmnopqrstuvwxyz0123456789', o = '', a = new Uint8Array(10); try { window.crypto.getRandomValues(a); } catch (e) { for (var i = 0; i < 10; i++) a[i] = Math.floor(Math.random() * 256); } for (var j = 0; j < 10; j++) o += c.charAt(a[j] % 36); return o; }
+  function acqIsChallengeLead(d) { var f = ACQ_FUNNELS[d.funnel] || ACQ_DEFAULT_FUNNELS[d.funnel] || {}; return !!((d.challenge && d.challenge.ids) || (f.type === 'appel' && f.challenge)); }
+  // Accès challenge : on réutilise ceux de la fiche ; s'ils n'existent pas, on les crée exactement comme le tunnel (3 applis, 21 jours)
+  function acqChAccesEnsure(id, d) {
+    var lref = dashFbDB.ref('acquisition/leads/' + id + '/challenge');
+    return lref.once('value').then(function(sn) {
+      var ex = sn.val();
+      if (ex && ex.ids && ex.fin) return ex;
+      var debut = Date.now(), fin = debut + ACQ_CH_JOURS * 86400000, ids = { conaitre: 'essai_' + acqChRid(), foyer: 'essai_' + acqChRid(), mouvement: 'essai_' + acqChRid() }, email = String(d.email || '').trim().toLowerCase(), base = 'epanouissement_global/avent2026/essais/', w = [];
+      ['conaitre', 'foyer', 'mouvement'].forEach(function(app) { var o = { app: app, debut: debut, fin: fin, src: 'challenge', lead: id }; if (app === 'conaitre') { o.foyer = ids.foyer; o.mouvement = ids.mouvement; } w.push(dashFbDB.ref(base + ids[app]).set(o)); });
+      return Promise.all(w).then(function() {
+        return dashFbDB.ref('reservations/clients/' + ids.mouvement).set({ nom: d.nom || email.split('@')[0], email: email, abonnementTypes: ['en_ligne'], cartes: {}, lieu: 'desvres', essai: true, essaiSrc: 'challenge', essaiLead: id, essaiDebut: debut, essaiFin: fin, createdAt: new Date().toISOString() });
+      }).then(function() { var rec = { debut: debut, fin: fin, jours: ACQ_CH_JOURS, ids: ids, createdAt: new Date().toISOString(), creeDepuis: 'tableau' }; return lref.set(rec).then(function() { return rec; }); });
+    });
+  }
+  function acqMailsList(d) {
+    var f = ACQ_FUNNELS[d.funnel] || ACQ_DEFAULT_FUNNELS[d.funnel] || {}, out = [];
+    (ACQ_MAIL_EV[acqMailType(d.funnel)] || []).forEach(function(e) {
+      var r = { ev: e[0], label: e[1] };
+      if (e[0] === 'lead' && acqIsChallengeLead(d)) r.label = 'Inscription au challenge : ses liens des 3 applis' + ((d.challenge && d.challenge.ids) ? '' : ' (accès pas encore créés)');
+      if (e[0] === 'rdv' && !d.rdvDate) r.off = 'pas encore de rendez-vous';
+      if (e[0] === 'relance') r.opt = true;
+      out.push(r);
+    });
+    return out;
+  }
+  function acqMailsMissing(d) {
+    if (!d || !d.email) return [];
+    var c = Date.parse(d.createdAt || d.updatedAt || '') || 0; if (c && Date.now() - c > 30 * 86400000) return []; // seulement les 30 derniers jours
+    var m = d.mails || {};
+    return acqMailsList(d).filter(function(r) { return !r.opt && !r.off && !m[r.ev] && (r.ev !== 'lead' || acqIsChallengeLead(d)); });
+  }
+  function acqMailsHtml(d) {
+    if (!d || !d._id) return '';
+    var m = d.mails || {}, man = d.mailsManuel || {}, j = jsAttr(d._id), miss = acqMailsMissing(d).length;
+    var b = 'padding:4px 11px;border-radius:14px;font-size:12px;font-weight:700;cursor:pointer;border:1.5px solid #E2DCC8;background:#fff;color:#2C4432;font-family:inherit';
+    var rows = acqMailsList(d).map(function(r) {
+      var at = m[r.ev], st;
+      if (at) st = '<span style="color:#2C4432">✅ parti le ' + esc(acqDt(at)) + (man[r.ev] ? ' (à la main)' : '') + '</span>';
+      else if (r.off) st = '<span style="color:#8a8577">— ' + esc(r.off) + '</span>';
+      else if (r.opt) st = '<span style="color:#8a8577">pas envoyée</span>';
+      else st = '<span style="color:#a4302a;font-weight:700">⚠️ pas parti</span>';
+      var btn = (r.off || !d.email) ? '' : '<button onclick="acqMailManual(' + j + ',\'' + r.ev + '\',this)" style="' + b + '">' + (at ? '↻ Renvoyer' : '✉️ Envoyer') + '</button>';
+      return '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:5px;font-size:12.5px"><span style="min-width:250px">' + esc(r.label) + '</span>' + st + btn + '</div>';
+    }).join('');
+    return '<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:' + (miss ? '#FDF0EE' : '#F4F7F2') + ';border:1px solid ' + (miss ? '#EBC9C2' : '#DCE6D6') + '"><div style="font-weight:700;font-size:12.5px;color:' + (miss ? '#a4302a' : '#2C4432') + '">✉️ Mails à la prospecte' + (miss ? ' · ' + miss + ' pas parti' + (miss > 1 ? 's' : '') : '') + '</div>'
+      + (d.email ? rows : '<div style="font-size:12.5px;color:#8a8577;margin-top:4px">Pas d\'adresse e-mail sur cette fiche.</div>')
+      + '<div style="font-size:11px;color:#8a8577;margin-top:6px">Une copie de chaque mail est dans ton Gmail, dossier « Envoyés ».</div></div>';
+  }
+  function acqMailManual(id, ev, btn) {
+    var d = ACQ_LEADS[id]; if (!d) return; d._id = id;
+    if (!d.email) { alert('Pas d\'adresse e-mail sur cette fiche.'); return; }
+    var e = ACQ_MAIL.ejs || {};
+    if (!e.pub || !e.service || !e.template) { alert('L\'envoi des e-mails n\'est pas branché : les codes EmailJS sont vides dans Pôle Acquisition → ✉️ E-mails automatiques.'); return; }
+    var ch = ev === 'lead' && acqIsChallengeLead(d), t;
+    if (ch) t = ACQ_CH_LEAD_TPL;
+    else { t = acqMailTpl(d.funnel, ev); if (ev === 'rdv' && (!t.sujet || !t.corps)) t = ACQ_RDV_DEF_TPL; }
+    if (!t || !t.sujet || !t.corps) { alert('Ce mail n\'a pas encore de texte (voir ✉️ E-mails automatiques).'); return; }
+    var sent = (d.mails || {})[ev], v0 = acqMailVars(d, {});
+    var q = (sent ? 'Ce mail est noté parti le ' + acqDt(sent) + '.\nLe renvoyer quand même ?\n\n' : '') + 'Envoyer « ' + acqMailFill(t.sujet, v0) + ' » à ' + (d.nom || '') + ' (' + d.email + ') ?' + (ch && !(d.challenge && d.challenge.ids) ? '\n\nSes accès aux 3 applis (21 jours) seront créés à l\'envoi.' : '');
+    if (!window.confirm(q)) return;
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Envoi…'; }
+    var prep = ch ? acqChAccesEnsure(id, d) : Promise.resolve(null);
+    prep.then(function(c) {
+      var extra = { lien_reprise: acqFunnelUrl(d.funnel, '&l=' + encodeURIComponent(id) + '&resa=1' + (ch ? '&challenge=1' : '')) };
+      if (c && c.ids) { var L = acqChLiens(c.ids); extra.lien_app_conaitre = L.conaitre; extra.lien_app_foyer = L.foyer; extra.lien_app_mouvement = L.mouvement; extra.fin_acces = acqChFinTxt(c.fin); }
+      if (d.rdvDate && d.rdvHeure) extra.lien_agenda = acqRdvClientAgenda(d);
+      return acqMailRaw(d.email, t.sujet, t.corps, acqMailVars(d, extra));
+    }).then(function() {
+      var now = new Date().toISOString(), u = { updatedAt: now }; u['mails/' + ev] = now; u['mailsManuel/' + ev] = now;
+      return dashFbDB.ref('acquisition/leads/' + id).update(u);
+    }).then(function() { showToast('✉️ Mail envoyé à ' + (d.nom || d.email)); try { acqRenderListOnly(); } catch (e) {} })
+      .catch(function(err) { if (btn) { btn.disabled = false; btn.textContent = '✉️ Envoyer'; } alert('❌ Mail non envoyé : ' + ((err && err.message) || 'erreur')); });
+  }
+  function acqRdvClientAgenda(d) {
+    var f = ACQ_FUNNELS[d.funnel] || ACQ_DEFAULT_FUNNELS[d.funnel] || {}, dur = d.rdvDuree || (f.agenda && +f.agenda.duree) || 30, p = String(d.rdvHeure).split(':'), mn = (+p[0]) * 60 + (+p[1]) + dur;
+    var t0 = d.rdvDate.replace(/-/g, '') + 'T' + d.rdvHeure.replace(':', '') + '00', t1 = d.rdvDate.replace(/-/g, '') + 'T' + ('0' + Math.floor(mn / 60)).slice(-2) + ('0' + (mn % 60)).slice(-2) + '00', vis = d.meetLink || (f.agenda && f.agenda.lien) || '';
+    return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent((f.rdvNom || 'Bilan Forme Santé') + ' avec Anaïs') + '&dates=' + t0 + '/' + t1 + '&ctz=Europe/Paris&details=' + encodeURIComponent(((f.agenda && f.agenda.modalite) || 'Appel') + (vis ? '\n' + vis : ''));
+  }
   function acqMailVars(d, extra) {
     var v = { prenom: (d.nom || '').split(' ')[0], nom: d.nom || '', offre: d.offreLabel || '', prix: d.offrePrix || '', tunnel: acqFunnelName(d.funnel), lien_tunnel: acqFunnelUrl(d.funnel), modalite: '', date_rdv: '', heure_rdv: '', lien_agenda: '', lien_salle: '', lien_visio: '', lien_guide: '', lien_reservation: '', formule: '', seances_txt: '', lien_contrat: '' };
     if (d.rdvDate) { v.date_rdv = resaFmtDateLong(d.rdvDate); v.heure_rdv = (d.rdvHeure || '').replace(':', 'h'); }
@@ -33160,7 +33254,9 @@ function coMailBrand(o) {
   }
   function acqMailSave() {
     var g = function(i) { var e = document.getElementById(i); return e ? e.value.trim() : ''; };
+    if (!document.getElementById('em-pub')) { showToast('⚠️ Ouvre l\'onglet « E-mails automatiques » pour enregistrer.'); return; }
     var ejs = { pub: g('em-pub'), service: g('em-service'), template: g('em-template'), fromName: g('em-from'), replyTo: g('em-reply'), coachEmail: g('em-coach') }, tpl = {}, coach = {};
+    var old = ACQ_MAIL.ejs || {}; ['pub', 'service', 'template', 'coachEmail', 'replyTo'].forEach(function(k) { if (!ejs[k] && old[k]) ejs[k] = old[k]; }); // une case vide n'efface jamais un code existant
     Object.keys(ACQ_DEFAULT_FUNNELS).forEach(function(fid) {
       tpl[fid] = {}; (ACQ_MAIL_EV[acqMailType(fid)] || []).forEach(function(e) {
         var on = document.getElementById('em-on-' + fid + '-' + e[0]), s = document.getElementById('em-s-' + fid + '-' + e[0]), c = document.getElementById('em-c-' + fid + '-' + e[0]), cur = acqMailTpl(fid, e[0]);
@@ -33168,7 +33264,7 @@ function coMailBrand(o) {
       });
       var cn = document.getElementById('em-coachn-' + fid); coach[fid] = cn ? cn.checked : !!(ACQ_MAIL.coach || {})[fid];
     });
-    dashFbDB.ref('acquisition/emails').set({ ejs: ejs, tpl: tpl, coach: coach, meet: { url: g('em-meet-url'), secret: g('em-meet-secret') }, updatedAt: new Date().toISOString() }).then(function() { showToast('✅ E-mails automatiques enregistrés'); }).catch(function(err) { alert('Erreur : ' + ((err && err.message) || 'inconnue')); });
+    dashFbDB.ref('acquisition/emails').set({ ejs: ejs, tpl: tpl, coach: coach, meet: { url: g('em-meet-url') || ((ACQ_MAIL.meet || {}).url || ''), secret: g('em-meet-secret') || ((ACQ_MAIL.meet || {}).secret || '') }, updatedAt: new Date().toISOString() }).then(function() { showToast('✅ E-mails automatiques enregistrés'); }).catch(function(err) { alert('Erreur : ' + ((err && err.message) || 'inconnue')); });
   }
   function acqMailTest() {
     acqMailSave();
