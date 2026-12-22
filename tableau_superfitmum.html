@@ -45234,10 +45234,31 @@ body.orga-open { overflow: hidden; }
       .then(function (r) { return r.json(); })
       .then(function (j) {
         busy = false;
-        if (!j || !j.ok) { jset(KEY_LAST, Object.assign(jget(KEY_LAST, {}), { error: (j && j.error) || 'script', checkedAt: new Date().toISOString() })); return; }
+        if (!j || !j.ok) { var er = (j && j.error) || 'script'; jset(KEY_LAST, Object.assign(jget(KEY_LAST, {}), { error: er, checkedAt: new Date().toISOString() })); notice(er); return; }
+        notice('');
         if (j.recap) apply(j.recap, j.majDrive);
       })
       .catch(function () { busy = false; });
+  }
+  // Bandeau d'aide au-dessus du « Récap de mes mails » quand le script Google n'est pas encore en version 4.
+  function notice(er) {
+    var box = document.getElementById('recapAssistantNotice'), host = document.getElementById('mailRecapContent');
+    if (!box && host && host.parentNode) { box = document.createElement('div'); box.id = 'recapAssistantNotice'; host.parentNode.insertBefore(box, host); }
+    if (!box) return;
+    if (!er) { box.innerHTML = ''; return; }
+    var old = (er === 'lead' || er === 'date'), drive = /drive|autoris|permission|DocumentApp/i.test(er);
+    if (!old && !drive && er !== 'mot-secret') { box.innerHTML = ''; return; }
+    box.innerHTML = '<div style="background:#FFF9EC;border:1.5px solid #E9D5A4;border-radius:12px;padding:12px 14px;margin:0 0 12px;font-size:13px;line-height:1.55;color:#5A4A1E">'
+      + '<div style="font-weight:800;margin-bottom:4px">📬 Pour recevoir ici le récap de ton assistant personnel</div>'
+      + (er === 'mot-secret' ? 'Ton application Google refuse le mot secret : vérifie qu\'il est identique dans le script et dans <b>Acquisition › E-mails automatiques</b>.'
+        : (drive ? 'Ton application Google doit encore être <b>autorisée à lire ton Google Drive</b> (étape 3 ci-dessous).' : 'Ton application Google (celle du lien Meet) doit passer en <b>version 4</b>, une seule fois :'))
+      + '<ol style="margin:8px 0 0 18px;padding:0"><li>Clique sur <b>📋 Copier le script à jour</b>.</li>'
+      + '<li>Ouvre <a href="https://script.google.com/home" target="_blank" rel="noopener" style="color:#2C4432;font-weight:700">script.google.com</a> › <b>co-NAITRE Meet</b> › sélectionne tout le code, <b>colle</b>, puis <b>Enregistrer</b> (💾).</li>'
+      + '<li>En haut, choisis la fonction <b>autoriserRecap</b> › <b>Exécuter</b> › accepte l\'accès à Google Drive.</li>'
+      + '<li><b>Déployer</b> › <b>Gérer les déploiements</b> › crayon ✏️ › Version : <b>Nouvelle version</b> › <b>Déployer</b>. L\'adresse ne change pas.</li>'
+      + '<li>Reviens ici et clique sur <b>🔄 Vérifier</b>.</li></ol>'
+      + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" onclick="agCopyScript()" style="padding:8px 14px;border:none;background:#3F5D46;color:#fff;border-radius:10px;font-size:12.5px;font-weight:700;cursor:pointer">📋 Copier le script à jour</button>'
+      + '<button type="button" onclick="recapAssistantCharger()" style="padding:8px 14px;border:1.5px solid #E9D5A4;background:#fff;color:#7A5A12;border-radius:10px;font-size:12.5px;font-weight:700;cursor:pointer">🔄 Vérifier</button></div></div>';
   }
   window.recapAssistantCharger = function () { load(true); };
   window.__recapAssistantApply = apply; // pour les tests
