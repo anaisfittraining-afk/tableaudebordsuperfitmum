@@ -40276,7 +40276,7 @@ function formPageEdit(fid) {
 // Semaine / jour avec tes vrais rendez-vous Google Agenda + liste du Grand chantier. Une tâche se place sur un ou plusieurs créneaux libres.
 // Lecture / écriture : via ton application Google « Apps Script » (la même que le lien Meet, version 3). Sans elle : lecture par l'agenda public
 // (clé déjà enregistrée) et ajout par lien Google pré-rempli (un clic sur « Enregistrer » chez Google).
-var AG_PLAN_KEY = 'sfm_ag_plan_v1', AG_H0 = 7, AG_H1 = 22, AG_PX = 44, AG_SCRIPT = "/**\n * co-NAÎTRE : Google Agenda ↔ tableau de bord.\n *  1) crée un événement avec son propre lien Google Meet à chaque prise de rendez-vous (Bilan, guidance…) ;\n *  2) supprime cet événement quand tu rejettes / annules une prospecte ;\n *  3) NOUVEAU (version 3) : lit ton agenda pour l'afficher dans le tableau de bord (Aujourd'hui › Mon Google Agenda) ;\n *  4) NOUVEAU (version 3) : place sur ton agenda les tâches du Grand chantier (une ou plusieurs plages) et peut les retirer ;\n *  5) NOUVEAU (version 4) : donne au tableau de bord le récap du jour préparé par ton assistant personnel\n *     (fichier « Recap_du_jour_tableau_de_bord.json » de ton Google Drive, en lecture seule).\n *\n * À coller dans Google Apps Script (script.google.com), à la place de l'ancien code, puis :\n * Déployer › Gérer les déploiements › crayon › Version : « Nouvelle version » › Déployer (l'adresse /exec ne change pas).\n * Le service « Google Calendar API » doit être activé (menu de gauche : Services  +).\n * Version 4 : après avoir collé, choisis la fonction « autoriserRecap » en haut, clique sur « Exécuter » et accepte l'accès à Google Drive (une seule fois).\n */\n\n// Mot secret : le même que dans ton tableau de bord (Acquisition › E-mails automatiques). Déjà rempli pour toi.\nvar MOT_SECRET = '__SECRET__';\n// Agenda utilisé : 'primary' = ton agenda principal.\nvar AGENDA = 'primary';\n// Sécurité : nombre maximum d'événements créés par jour (anti-abus).\nvar MAX_PAR_JOUR = 40;\nvar MAX_AGENDA_PAR_JOUR = 80;\n// (v4) Nom du fichier écrit chaque matin par ton assistant personnel dans ton Google Drive.\nvar RECAP_FICHIER = 'Recap_du_jour_tableau_de_bord.json';\n\n// (v4) À exécuter UNE fois dans l'éditeur (bouton « Exécuter ») pour autoriser la lecture du récap dans Google Drive.\nfunction autoriserRecap() {\n  var n = 0, fl = DriveApp.getFilesByName(RECAP_FICHIER);\n  while (fl.hasNext()) { fl.next(); n++; }\n  try { DocumentApp.getActiveDocument(); } catch (e) {}\n  Logger.log('Accès à Google Drive autorisé. Fichiers de récap trouvés : ' + n);\n}\n\nfunction sortie_(o) {\n  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);\n}\n\n// Ouvre l'adresse de l'application dans un navigateur : si tu vois « ok », elle est bien en ligne.\nfunction doGet(e) {\n  return sortie_({ ok: true, pong: true, version: 4 });\n}\n\nfunction doPost(e) {\n  try {\n    var b = JSON.parse(e.postData.contents);\n    if (b.secret !== MOT_SECRET) return sortie_({ ok: false, error: 'mot-secret' });\n\n    // ── (v4) Lire le récap du jour de l'assistant personnel (lecture seule, jamais d'écriture dans Drive) ──\n    if (b.action === 'recap_lire') {\n      var fl = DriveApp.getFilesByName(RECAP_FICHIER), best = null;\n      while (fl.hasNext()) { var fx = fl.next(); if (fx.isTrashed()) continue; if (!best || fx.getLastUpdated().getTime() > best.getLastUpdated().getTime()) best = fx; }\n      if (!best) return sortie_({ ok: true, recap: null });\n      var txt = best.getMimeType() === MimeType.GOOGLE_DOCS ? DocumentApp.openById(best.getId()).getBody().getText() : best.getBlob().getDataAsString('UTF-8');\n      txt = String(txt || '').replace(/^\\uFEFF/, '').trim();\n      var i0 = txt.indexOf('{'), i1 = txt.lastIndexOf('}');\n      if (i0 < 0 || i1 < i0) return sortie_({ ok: false, error: 'recap-illisible' });\n      var rec; try { rec = JSON.parse(txt.slice(i0, i1 + 1)); } catch (er) { return sortie_({ ok: false, error: 'recap-illisible' }); }\n      return sortie_({ ok: true, recap: rec, majDrive: best.getLastUpdated().toISOString() });\n    }\n\n    // ── (v3) Lire l'agenda sur une plage de dates ──\n    if (b.action === 'agenda_lister') {\n      var d0 = String(b.debut || ''), d1 = String(b.fin || '');\n      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(d0) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(d1)) return sortie_({ ok: false, error: 'date' });\n      var tmin = Utilities.parseDate(d0 + ' 00:00', 'Europe/Paris', 'yyyy-MM-dd HH:mm');\n      var tmax = Utilities.parseDate(d1 + ' 23:59', 'Europe/Paris', 'yyyy-MM-dd HH:mm');\n      if (tmax.getTime() - tmin.getTime() > 46 * 86400000 || tmax.getTime() < tmin.getTime()) return sortie_({ ok: false, error: 'plage' });\n      var r = Calendar.Events.list(AGENDA, { timeMin: tmin.toISOString(), timeMax: tmax.toISOString(), singleEvents: true, orderBy: 'startTime', maxResults: 250, showDeleted: false });\n      var items = [];\n      (r.items || []).forEach(function (it) {\n        if (it.status === 'cancelled' || !it.start) return;\n        var pv = (it.extendedProperties && it.extendedProperties.private) || {};\n        items.push({ id: it.id, titre: String(it.summary || '(sans titre)').slice(0, 120), debut: it.start.dateTime || it.start.date, fin: (it.end && (it.end.dateTime || it.end.date)) || (it.start.dateTime || it.start.date), journee: !!it.start.date, tdb: pv.src === 'tdb', meet: !!(it.hangoutLink) });\n      });\n      return sortie_({ ok: true, items: items });\n    }\n\n    // ── (v3) Placer une tâche du Grand chantier sur l'agenda (un événement par plage) ──\n    if (b.action === 'agenda_creer') {\n      var dt = String(b.date || ''), hr = String(b.heure || '');\n      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(dt) || !/^\\d{2}:\\d{2}$/.test(hr)) return sortie_({ ok: false, error: 'date' });\n      var du = Math.max(10, Math.min(480, parseInt(b.duree, 10) || 60));\n      var deb = Utilities.parseDate(dt + ' ' + hr, 'Europe/Paris', 'yyyy-MM-dd HH:mm');\n      var fi = new Date(deb.getTime() + du * 60000);\n      var nw = Date.now();\n      if (deb.getTime() < nw - 2 * 86400000 || deb.getTime() > nw + 400 * 86400000) return sortie_({ ok: false, error: 'hors-plage' });\n      var ck = String(b.cle || (dt + 'T' + hr + '|' + String(b.titre || ''))).slice(0, 150);\n      var dj = Calendar.Events.list(AGENDA, { privateExtendedProperty: 'agcle=' + ck, showDeleted: false, maxResults: 5 });\n      if (dj.items && dj.items.length) return sortie_({ ok: true, eventId: dj.items[0].id, existant: true });\n      var pr = PropertiesService.getScriptProperties();\n      var jr = Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd');\n      var cp = JSON.parse(pr.getProperty('compteurAg') || '{}');\n      if (cp.j !== jr) cp = { j: jr, n: 0 };\n      if (cp.n >= MAX_AGENDA_PAR_JOUR) return sortie_({ ok: false, error: 'plafond' });\n      cp.n++;\n      pr.setProperty('compteurAg', JSON.stringify(cp));\n      var ev2 = {\n        summary: String(b.titre || 'Tâche').slice(0, 120),\n        description: String(b.notes || 'Placé depuis le Grand chantier du tableau de bord.').slice(0, 500),\n        start: { dateTime: deb.toISOString(), timeZone: 'Europe/Paris' },\n        end: { dateTime: fi.toISOString(), timeZone: 'Europe/Paris' },\n        colorId: '2', // vert « Sauge »\n        extendedProperties: { private: { src: 'tdb', agcle: ck, tache: String(b.tacheId || '').slice(0, 80) } }\n      };\n      var cr = Calendar.Events.insert(ev2, AGENDA, { sendUpdates: 'none' });\n      return sortie_({ ok: true, eventId: cr.id });\n    }\n\n    // ── (v3) Retirer de l'agenda un événement posé par le tableau de bord (jamais les autres) ──\n    if (b.action === 'agenda_supprimer') {\n      var eid = String(b.eventId || '').slice(0, 200);\n      if (!eid) return sortie_({ ok: false, error: 'id' });\n      var cur = Calendar.Events.get(AGENDA, eid);\n      var pp = (cur.extendedProperties && cur.extendedProperties.private) || {};\n      if (pp.src !== 'tdb') return sortie_({ ok: false, error: 'non-autorise' });\n      Calendar.Events.remove(AGENDA, eid, { sendUpdates: 'none' });\n      return sortie_({ ok: true });\n    }\n\n    // ── Suppression : rendez-vous annulé / rejeté / fiche supprimée dans le tableau de bord ──\n    if (b.action === 'supprimer') {\n      var lid = String(b.leadId || '').slice(0, 80);\n      if (!lid) return sortie_({ ok: false, error: 'lead' });\n      var ids = {};\n      if (b.eventId) ids[String(b.eventId)] = true;\n      var trouves = Calendar.Events.list(AGENDA, { privateExtendedProperty: 'leadId=' + lid, showDeleted: false, maxResults: 20 });\n      (trouves.items || []).forEach(function (it) { ids[it.id] = true; });\n      var n = 0;\n      Object.keys(ids).forEach(function (id) {\n        try { Calendar.Events.remove(AGENDA, id, { sendUpdates: 'none' }); n++; } catch (e1) {}\n      });\n      return sortie_({ ok: true, supprimes: n });\n    }\n\n    var leadId = String(b.leadId || '').slice(0, 80);\n    if (!leadId) return sortie_({ ok: false, error: 'lead' });\n    var date = String(b.date || ''), heure = String(b.heure || '');\n    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !/^\\d{2}:\\d{2}$/.test(heure)) return sortie_({ ok: false, error: 'date' });\n    var duree = Math.max(10, Math.min(180, parseInt(b.duree, 10) || 30));\n\n    var debut = Utilities.parseDate(date + ' ' + heure, 'Europe/Paris', 'yyyy-MM-dd HH:mm');\n    var fin = new Date(debut.getTime() + duree * 60000);\n    var now = Date.now();\n    if (debut.getTime() < now - 3600000 || debut.getTime() > now + 120 * 86400000) return sortie_({ ok: false, error: 'hors-plage' });\n\n    var cle = leadId + '|' + date + 'T' + heure;\n\n    // Déjà créé pour ce rendez-vous ? On renvoie le même lien (aucun doublon).\n    var deja = Calendar.Events.list(AGENDA, { privateExtendedProperty: 'cle=' + cle, showDeleted: false, maxResults: 5 });\n    if (deja.items && deja.items.length) {\n      var l0 = lien_(deja.items[0]);\n      if (l0) return sortie_({ ok: true, meet: l0, eventId: deja.items[0].id, existant: true });\n    }\n\n    // Plafond journalier\n    var props = PropertiesService.getScriptProperties();\n    var jour = Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd');\n    var compteur = JSON.parse(props.getProperty('compteur') || '{}');\n    if (compteur.j !== jour) compteur = { j: jour, n: 0 };\n    if (compteur.n >= MAX_PAR_JOUR) return sortie_({ ok: false, error: 'plafond' });\n    compteur.n++;\n    props.setProperty('compteur', JSON.stringify(compteur));\n\n    var nom = String(b.nom || '').slice(0, 80);\n    var email = String(b.email || '').trim();\n    var ev = {\n      summary: String(b.titre || 'Rendez-vous co-NAÎTRE').slice(0, 100) + (nom ? ' — ' + nom : ''),\n      description: 'Tél : ' + (String(b.tel || '—').slice(0, 30)) + '\\nE-mail : ' + (email || '—') + (b.objectif ? '\\nSujet : ' + String(b.objectif).slice(0, 300) : ''),\n      start: { dateTime: debut.toISOString(), timeZone: 'Europe/Paris' },\n      end: { dateTime: fin.toISOString(), timeZone: 'Europe/Paris' },\n      colorId: '11', // rouge « Tomate » dans Google Agenda\n      extendedProperties: { private: { cle: cle, leadId: leadId } },\n      conferenceData: { createRequest: { requestId: Utilities.getUuid(), conferenceSolutionKey: { type: 'hangoutsMeet' } } }\n    };\n    if (/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(email)) ev.attendees = [{ email: email, displayName: nom }];\n\n    // sendUpdates:'none' → Google n'envoie pas d'e-mail en plus : le mail de confirmation est celui de co-NAÎTRE.\n    var cree = Calendar.Events.insert(ev, AGENDA, { conferenceDataVersion: 1, sendUpdates: 'none' });\n    var lien = lien_(cree);\n    for (var i = 0; !lien && i < 4; i++) {\n      Utilities.sleep(1000);\n      lien = lien_(Calendar.Events.get(AGENDA, cree.id));\n    }\n    if (!lien) return sortie_({ ok: false, error: 'pas-de-lien' });\n    return sortie_({ ok: true, meet: lien, eventId: cree.id });\n  } catch (err) {\n    return sortie_({ ok: false, error: String(err && err.message || err).slice(0, 200) });\n  }\n}\n\nfunction lien_(ev) {\n  if (!ev) return '';\n  if (ev.hangoutLink) return ev.hangoutLink;\n  var pts = ev.conferenceData && ev.conferenceData.entryPoints;\n  if (pts) for (var i = 0; i < pts.length; i++) if (pts[i].entryPointType === 'video') return pts[i].uri;\n  return '';\n}\n";
+var AG_PLAN_KEY = 'sfm_ag_plan_v1', AG_H0 = 7, AG_H1 = 22, AG_PX = 44, AG_SCRIPT = "/**\n * co-NAÎTRE : Google Agenda ↔ tableau de bord.\n *  1) crée un événement avec son propre lien Google Meet à chaque prise de rendez-vous (Bilan, guidance…) ;\n *  2) supprime cet événement quand tu rejettes / annules une prospecte ;\n *  3) NOUVEAU (version 3) : lit ton agenda pour l'afficher dans le tableau de bord (Aujourd'hui › Mon Google Agenda) ;\n *  4) NOUVEAU (version 3) : place sur ton agenda les tâches du Grand chantier (une ou plusieurs plages) et peut les retirer ;\n *  5) NOUVEAU (version 4) : donne au tableau de bord le récap du jour préparé par ton assistant personnel\n *     (fichier « Recap_du_jour_tableau_de_bord.json » de ton Google Drive, en lecture seule) ;\n *  6) NOUVEAU (version 5) : range tes listes de choses à faire dans un seul fichier privé de ton Google Drive\n *     (« Listes_tableau_de_bord.txt »), pour que ton stratège et ton assistant personnel puissent les lire.\n *\n * À coller dans Google Apps Script (script.google.com), à la place de l'ancien code, puis :\n * Déployer › Gérer les déploiements › crayon › Version : « Nouvelle version » › Déployer (l'adresse /exec ne change pas).\n * Le service « Google Calendar API » doit être activé (menu de gauche : Services  +).\n * Version 5 : après avoir collé, choisis la fonction « autoriserRecap » en haut, clique sur « Exécuter » et accepte l'accès à Google Drive (une seule fois).\n */\n\n// Mot secret : le même que dans ton tableau de bord (Acquisition › E-mails automatiques). Déjà rempli pour toi.\nvar MOT_SECRET = '__SECRET__';\n// Code privé : créé par ton tableau de bord, connu de lui seul. Il protège ton récap et tes listes. Déjà rempli pour toi.\nvar CODE_PRIVE = '__PRIVE__';\n// Agenda utilisé : 'primary' = ton agenda principal.\nvar AGENDA = 'primary';\n// Sécurité : nombre maximum d'événements créés par jour (anti-abus).\nvar MAX_PAR_JOUR = 40;\nvar MAX_AGENDA_PAR_JOUR = 80;\n// (v4) Nom du fichier écrit chaque matin par ton assistant personnel dans ton Google Drive.\nvar RECAP_FICHIER = 'Recap_du_jour_tableau_de_bord.json';\n// (v5) Nom du fichier de tes listes, écrit par le tableau de bord dans ton Google Drive.\nvar LISTES_FICHIER = 'Listes_tableau_de_bord.txt';\n\n// (v5) À exécuter UNE fois dans l'éditeur (bouton « Exécuter ») pour autoriser la lecture du récap et l'écriture de tes listes dans Google Drive.\nfunction autoriserRecap() {\n  var n = 0, fl = DriveApp.getFilesByName(RECAP_FICHIER);\n  while (fl.hasNext()) { fl.next(); n++; }\n  try { DocumentApp.getActiveDocument(); } catch (e) {}\n  fichierListes_();\n  Logger.log('Accès à Google Drive autorisé. Fichiers de récap trouvés : ' + n);\n}\n\n// (v5) Le fichier des listes : toujours le même, créé une seule fois. Le script ne modifie aucun autre fichier.\nfunction fichierListes_() {\n  var props = PropertiesService.getScriptProperties(), id = props.getProperty('listesId'), f = null;\n  if (id) { try { f = DriveApp.getFileById(id); if (f.isTrashed()) f = null; } catch (e) { f = null; } }\n  if (!f) {\n    f = DriveApp.createFile(LISTES_FICHIER, 'Tes listes arriveront ici dès que ton tableau de bord sera ouvert.', MimeType.PLAIN_TEXT);\n    props.setProperty('listesId', f.getId());\n  }\n  return f;\n}\n\nfunction sortie_(o) {\n  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);\n}\n\n// Ouvre l'adresse de l'application dans un navigateur : si tu vois « ok », elle est bien en ligne.\nfunction doGet(e) {\n  return sortie_({ ok: true, pong: true, version: 5 });\n}\n\nfunction doPost(e) {\n  try {\n    var b = JSON.parse(e.postData.contents);\n    if (b.secret !== MOT_SECRET) return sortie_({ ok: false, error: 'mot-secret' });\n\n    // ── (v5) Le récap et les listes sont privés : le code privé est exigé en plus du mot secret ──\n    if (b.action === 'recap_lire' || b.action === 'listes_ecrire') {\n      if (CODE_PRIVE.length < 20 || b.prive !== CODE_PRIVE) return sortie_({ ok: false, error: 'code-prive' });\n    }\n\n    // ── (v5) Ranger les listes de choses à faire dans le fichier privé ──\n    if (b.action === 'listes_ecrire') {\n      var tl = String(b.texte || '');\n      if (tl.length < 50) return sortie_({ ok: false, error: 'listes-vides' });\n      var verrou = LockService.getScriptLock();\n      verrou.waitLock(15000);\n      try { fichierListes_().setContent(tl.slice(0, 400000)); } finally { verrou.releaseLock(); }\n      return sortie_({ ok: true, listes: true });\n    }\n\n    // ── (v4) Lire le récap du jour de l'assistant personnel (lecture seule) ──\n    if (b.action === 'recap_lire') {\n      var fl = DriveApp.getFilesByName(RECAP_FICHIER), best = null;\n      while (fl.hasNext()) { var fx = fl.next(); if (fx.isTrashed()) continue; if (!best || fx.getLastUpdated().getTime() > best.getLastUpdated().getTime()) best = fx; }\n      if (!best) return sortie_({ ok: true, recap: null });\n      var txt = best.getMimeType() === MimeType.GOOGLE_DOCS ? DocumentApp.openById(best.getId()).getBody().getText() : best.getBlob().getDataAsString('UTF-8');\n      txt = String(txt || '').replace(/^\\uFEFF/, '').trim();\n      var i0 = txt.indexOf('{'), i1 = txt.lastIndexOf('}');\n      if (i0 < 0 || i1 < i0) return sortie_({ ok: false, error: 'recap-illisible' });\n      var rec; try { rec = JSON.parse(txt.slice(i0, i1 + 1)); } catch (er) { return sortie_({ ok: false, error: 'recap-illisible' }); }\n      return sortie_({ ok: true, recap: rec, majDrive: best.getLastUpdated().toISOString() });\n    }\n\n    // ── (v3) Lire l'agenda sur une plage de dates ──\n    if (b.action === 'agenda_lister') {\n      var d0 = String(b.debut || ''), d1 = String(b.fin || '');\n      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(d0) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(d1)) return sortie_({ ok: false, error: 'date' });\n      var tmin = Utilities.parseDate(d0 + ' 00:00', 'Europe/Paris', 'yyyy-MM-dd HH:mm');\n      var tmax = Utilities.parseDate(d1 + ' 23:59', 'Europe/Paris', 'yyyy-MM-dd HH:mm');\n      if (tmax.getTime() - tmin.getTime() > 46 * 86400000 || tmax.getTime() < tmin.getTime()) return sortie_({ ok: false, error: 'plage' });\n      var r = Calendar.Events.list(AGENDA, { timeMin: tmin.toISOString(), timeMax: tmax.toISOString(), singleEvents: true, orderBy: 'startTime', maxResults: 250, showDeleted: false });\n      var items = [];\n      (r.items || []).forEach(function (it) {\n        if (it.status === 'cancelled' || !it.start) return;\n        var pv = (it.extendedProperties && it.extendedProperties.private) || {};\n        items.push({ id: it.id, titre: String(it.summary || '(sans titre)').slice(0, 120), debut: it.start.dateTime || it.start.date, fin: (it.end && (it.end.dateTime || it.end.date)) || (it.start.dateTime || it.start.date), journee: !!it.start.date, tdb: pv.src === 'tdb', meet: !!(it.hangoutLink) });\n      });\n      return sortie_({ ok: true, items: items });\n    }\n\n    // ── (v3) Placer une tâche du Grand chantier sur l'agenda (un événement par plage) ──\n    if (b.action === 'agenda_creer') {\n      var dt = String(b.date || ''), hr = String(b.heure || '');\n      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(dt) || !/^\\d{2}:\\d{2}$/.test(hr)) return sortie_({ ok: false, error: 'date' });\n      var du = Math.max(10, Math.min(480, parseInt(b.duree, 10) || 60));\n      var deb = Utilities.parseDate(dt + ' ' + hr, 'Europe/Paris', 'yyyy-MM-dd HH:mm');\n      var fi = new Date(deb.getTime() + du * 60000);\n      var nw = Date.now();\n      if (deb.getTime() < nw - 2 * 86400000 || deb.getTime() > nw + 400 * 86400000) return sortie_({ ok: false, error: 'hors-plage' });\n      var ck = String(b.cle || (dt + 'T' + hr + '|' + String(b.titre || ''))).slice(0, 150);\n      var dj = Calendar.Events.list(AGENDA, { privateExtendedProperty: 'agcle=' + ck, showDeleted: false, maxResults: 5 });\n      if (dj.items && dj.items.length) return sortie_({ ok: true, eventId: dj.items[0].id, existant: true });\n      var pr = PropertiesService.getScriptProperties();\n      var jr = Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd');\n      var cp = JSON.parse(pr.getProperty('compteurAg') || '{}');\n      if (cp.j !== jr) cp = { j: jr, n: 0 };\n      if (cp.n >= MAX_AGENDA_PAR_JOUR) return sortie_({ ok: false, error: 'plafond' });\n      cp.n++;\n      pr.setProperty('compteurAg', JSON.stringify(cp));\n      var ev2 = {\n        summary: String(b.titre || 'Tâche').slice(0, 120),\n        description: String(b.notes || 'Placé depuis le Grand chantier du tableau de bord.').slice(0, 500),\n        start: { dateTime: deb.toISOString(), timeZone: 'Europe/Paris' },\n        end: { dateTime: fi.toISOString(), timeZone: 'Europe/Paris' },\n        colorId: '2', // vert « Sauge »\n        extendedProperties: { private: { src: 'tdb', agcle: ck, tache: String(b.tacheId || '').slice(0, 80) } }\n      };\n      var cr = Calendar.Events.insert(ev2, AGENDA, { sendUpdates: 'none' });\n      return sortie_({ ok: true, eventId: cr.id });\n    }\n\n    // ── (v3) Retirer de l'agenda un événement posé par le tableau de bord (jamais les autres) ──\n    if (b.action === 'agenda_supprimer') {\n      var eid = String(b.eventId || '').slice(0, 200);\n      if (!eid) return sortie_({ ok: false, error: 'id' });\n      var cur = Calendar.Events.get(AGENDA, eid);\n      var pp = (cur.extendedProperties && cur.extendedProperties.private) || {};\n      if (pp.src !== 'tdb') return sortie_({ ok: false, error: 'non-autorise' });\n      Calendar.Events.remove(AGENDA, eid, { sendUpdates: 'none' });\n      return sortie_({ ok: true });\n    }\n\n    // ── Suppression : rendez-vous annulé / rejeté / fiche supprimée dans le tableau de bord ──\n    if (b.action === 'supprimer') {\n      var lid = String(b.leadId || '').slice(0, 80);\n      if (!lid) return sortie_({ ok: false, error: 'lead' });\n      var ids = {};\n      if (b.eventId) ids[String(b.eventId)] = true;\n      var trouves = Calendar.Events.list(AGENDA, { privateExtendedProperty: 'leadId=' + lid, showDeleted: false, maxResults: 20 });\n      (trouves.items || []).forEach(function (it) { ids[it.id] = true; });\n      var n = 0;\n      Object.keys(ids).forEach(function (id) {\n        try { Calendar.Events.remove(AGENDA, id, { sendUpdates: 'none' }); n++; } catch (e1) {}\n      });\n      return sortie_({ ok: true, supprimes: n });\n    }\n\n    var leadId = String(b.leadId || '').slice(0, 80);\n    if (!leadId) return sortie_({ ok: false, error: 'lead' });\n    var date = String(b.date || ''), heure = String(b.heure || '');\n    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !/^\\d{2}:\\d{2}$/.test(heure)) return sortie_({ ok: false, error: 'date' });\n    var duree = Math.max(10, Math.min(180, parseInt(b.duree, 10) || 30));\n\n    var debut = Utilities.parseDate(date + ' ' + heure, 'Europe/Paris', 'yyyy-MM-dd HH:mm');\n    var fin = new Date(debut.getTime() + duree * 60000);\n    var now = Date.now();\n    if (debut.getTime() < now - 3600000 || debut.getTime() > now + 120 * 86400000) return sortie_({ ok: false, error: 'hors-plage' });\n\n    var cle = leadId + '|' + date + 'T' + heure;\n\n    // Déjà créé pour ce rendez-vous ? On renvoie le même lien (aucun doublon).\n    var deja = Calendar.Events.list(AGENDA, { privateExtendedProperty: 'cle=' + cle, showDeleted: false, maxResults: 5 });\n    if (deja.items && deja.items.length) {\n      var l0 = lien_(deja.items[0]);\n      if (l0) return sortie_({ ok: true, meet: l0, eventId: deja.items[0].id, existant: true });\n    }\n\n    // Plafond journalier\n    var props = PropertiesService.getScriptProperties();\n    var jour = Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd');\n    var compteur = JSON.parse(props.getProperty('compteur') || '{}');\n    if (compteur.j !== jour) compteur = { j: jour, n: 0 };\n    if (compteur.n >= MAX_PAR_JOUR) return sortie_({ ok: false, error: 'plafond' });\n    compteur.n++;\n    props.setProperty('compteur', JSON.stringify(compteur));\n\n    var nom = String(b.nom || '').slice(0, 80);\n    var email = String(b.email || '').trim();\n    var ev = {\n      summary: String(b.titre || 'Rendez-vous co-NAÎTRE').slice(0, 100) + (nom ? ' — ' + nom : ''),\n      description: 'Tél : ' + (String(b.tel || '—').slice(0, 30)) + '\\nE-mail : ' + (email || '—') + (b.objectif ? '\\nSujet : ' + String(b.objectif).slice(0, 300) : ''),\n      start: { dateTime: debut.toISOString(), timeZone: 'Europe/Paris' },\n      end: { dateTime: fin.toISOString(), timeZone: 'Europe/Paris' },\n      colorId: '11', // rouge « Tomate » dans Google Agenda\n      extendedProperties: { private: { cle: cle, leadId: leadId } },\n      conferenceData: { createRequest: { requestId: Utilities.getUuid(), conferenceSolutionKey: { type: 'hangoutsMeet' } } }\n    };\n    if (/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(email)) ev.attendees = [{ email: email, displayName: nom }];\n\n    // sendUpdates:'none' → Google n'envoie pas d'e-mail en plus : le mail de confirmation est celui de co-NAÎTRE.\n    var cree = Calendar.Events.insert(ev, AGENDA, { conferenceDataVersion: 1, sendUpdates: 'none' });\n    var lien = lien_(cree);\n    for (var i = 0; !lien && i < 4; i++) {\n      Utilities.sleep(1000);\n      lien = lien_(Calendar.Events.get(AGENDA, cree.id));\n    }\n    if (!lien) return sortie_({ ok: false, error: 'pas-de-lien' });\n    return sortie_({ ok: true, meet: lien, eventId: cree.id });\n  } catch (err) {\n    return sortie_({ ok: false, error: String(err && err.message || err).slice(0, 200) });\n  }\n}\n\nfunction lien_(ev) {\n  if (!ev) return '';\n  if (ev.hangoutLink) return ev.hangoutLink;\n  var pts = ev.conferenceData && ev.conferenceData.entryPoints;\n  if (pts) for (var i = 0; i < pts.length; i++) if (pts[i].entryPointType === 'video') return pts[i].uri;\n  return '';\n}\n";
 var AG = { mode: (window.innerWidth < 820 ? 'jour' : 'semaine'), view: 'planning', day: new Date(), cache: {}, events: [], loading: false, err: '', conn: '', dlg: null, q: '', inited: false, evById: {} };
 function agPad(n) { return String(n).padStart(2, '0'); }
 function agKey(d) { return d.getFullYear() + '-' + agPad(d.getMonth() + 1) + '-' + agPad(d.getDate()); }
@@ -40382,7 +40382,7 @@ function agSetupCard() {
 function agCopyScript() {
   var sec = (agMeet() || {}).secret || (((typeof ACQ_MAIL === 'object' && ACQ_MAIL && ACQ_MAIL.meet) || {}).secret) || '';
   if (!sec) { showToast('⚠️ Renseigne d\'abord le mot secret dans Acquisition › E-mails automatiques'); return; }
-  var txt = AG_SCRIPT.replace('__SECRET__', sec);
+  var txt = AG_SCRIPT.replace('__SECRET__', sec).replace('__PRIVE__', window.privateLinkCode(true));
   var ok = function() { showToast('📋 Script copié : colle-le dans Google Apps Script'); };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok).catch(function() { window.prompt('Copie ce script (Ctrl+A puis Ctrl+C) :', txt); });
   else window.prompt('Copie ce script (Ctrl+A puis Ctrl+C) :', txt);
@@ -45189,8 +45189,8 @@ body.orga-open { overflow: hidden; }
 <script id="recap-assistant-script">
 // ═════ 📬 RÉCAP DU JOUR DE L'ASSISTANT PERSONNEL (Aujourd'hui › « Récap de mes mails », « Mes tâches du jour », « Tâches de mes récaps Fathom ») ═════
 // Chaque matin, l'assistant personnel (projet Claude « Mon assistant personnel ») écrit le fichier Recap_du_jour_tableau_de_bord.json
-// dans le Google Drive d'Anaïs. Le tableau de bord le lit par l'application Google (Apps Script, version 4, même adresse et même mot
-// secret que le lien Meet) : rien de ce récap n'est publié sur GitHub. Seulement pour la propriétaire (pas pour les membres d'équipe).
+// dans le Google Drive d'Anaïs. Le tableau de bord le lit par l'application Google (Apps Script, version 5, même adresse et même mot
+// secret que le lien Meet, plus un code privé) : rien de ce récap n'est publié sur GitHub. Seulement pour la propriétaire (pas pour les membres d'équipe).
 // Ajoute : le récap des mails (MAIL_DATA), les tâches mails dans « Mes tâches du jour » (sans doublon, mêmes repères que « Tout mettre
 // à jour »), les récaps et tâches Fathom dans « Tâches de mes récaps Fathom ». Lecture seule côté Google.
 (function () {
@@ -45271,7 +45271,7 @@ body.orga-open { overflow: hidden; }
     }
     if (!force && Date.now() - lastTry < EVERY) return;
     busy = true; lastTry = Date.now();
-    fetch(c.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ secret: c.secret, action: 'recap_lire' }) })
+    fetch(c.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ secret: c.secret, prive: window.privateLinkCode ? window.privateLinkCode(false) : '', action: 'recap_lire' }) })
       .then(function (r) { return r.json(); })
       .then(function (j) {
         busy = false;
@@ -45281,18 +45281,18 @@ body.orga-open { overflow: hidden; }
       })
       .catch(function () { busy = false; });
   }
-  // Bandeau d'aide au-dessus du « Récap de mes mails » quand le script Google n'est pas encore en version 4.
+  // Bandeau d'aide au-dessus du « Récap de mes mails » quand le script Google n'est pas encore en version 5.
   function notice(er) {
     var box = document.getElementById('recapAssistantNotice'), host = document.getElementById('mailRecapContent');
     if (!box && host && host.parentNode) { box = document.createElement('div'); box.id = 'recapAssistantNotice'; host.parentNode.insertBefore(box, host); }
     if (!box) return;
     if (!er) { box.innerHTML = ''; return; }
-    var old = (er === 'lead' || er === 'date'), drive = /drive|autoris|permission|DocumentApp/i.test(er);
+    var old = (er === 'lead' || er === 'date' || er === 'code-prive'), drive = /drive|autoris|permission|DocumentApp/i.test(er);
     if (!old && !drive && er !== 'mot-secret') { box.innerHTML = ''; return; }
     box.innerHTML = '<div style="background:#FFF9EC;border:1.5px solid #E9D5A4;border-radius:12px;padding:12px 14px;margin:0 0 12px;font-size:13px;line-height:1.55;color:#5A4A1E">'
-      + '<div style="font-weight:800;margin-bottom:4px">📬 Pour recevoir ici le récap de ton assistant personnel</div>'
+      + '<div style="font-weight:800;margin-bottom:4px">📬 Pour recevoir ici le récap de ton assistant personnel, et partager tes listes avec lui et ton stratège</div>'
       + (er === 'mot-secret' ? 'Ton application Google refuse le mot secret : vérifie qu\'il est identique dans le script et dans <b>Acquisition › E-mails automatiques</b>.'
-        : (drive ? 'Ton application Google doit encore être <b>autorisée à lire ton Google Drive</b> (étape 3 ci-dessous).' : 'Ton application Google (celle du lien Meet) doit passer en <b>version 4</b>, une seule fois :'))
+        : (drive ? 'Ton application Google doit encore être <b>autorisée à utiliser ton Google Drive</b> (étape 3 ci-dessous).' : 'Ton application Google (celle du lien Meet) doit passer en <b>version 5</b>, une seule fois :'))
       + '<ol style="margin:8px 0 0 18px;padding:0"><li>Clique sur <b>📋 Copier le script à jour</b>.</li>'
       + '<li>Ouvre <a href="https://script.google.com/home" target="_blank" rel="noopener" style="color:#2C4432;font-weight:700">script.google.com</a> › <b>co-NAITRE Meet</b> › sélectionne tout le code, <b>colle</b>, puis <b>Enregistrer</b> (💾).</li>'
       + '<li>En haut, choisis la fonction <b>autoriserRecap</b> › <b>Exécuter</b> › accepte l\'accès à Google Drive.</li>'
@@ -45301,7 +45301,8 @@ body.orga-open { overflow: hidden; }
       + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" onclick="agCopyScript()" style="padding:8px 14px;border:none;background:#3F5D46;color:#fff;border-radius:10px;font-size:12.5px;font-weight:700;cursor:pointer">📋 Copier le script à jour</button>'
       + '<button type="button" onclick="recapAssistantCharger()" style="padding:8px 14px;border:1.5px solid #E9D5A4;background:#fff;color:#7A5A12;border-radius:10px;font-size:12.5px;font-weight:700;cursor:pointer">🔄 Vérifier</button></div></div>';
   }
-  window.recapAssistantCharger = function () { load(true); };
+  window.recapAssistantNotice = notice;
+  window.recapAssistantCharger = function () { load(true); if (window.listesAssistantsEnvoyer) window.listesAssistantsEnvoyer(); };
   window.__recapAssistantApply = apply; // pour les tests
 
   setInterval(function () { load(false); }, 60000);
@@ -45309,6 +45310,166 @@ body.orga-open { overflow: hidden; }
   setTimeout(function () { load(false); }, 5000);
 })();
 
+</script>
+<script id="listes-assistants-script">
+// ═════ 📤 MES LISTES POUR MES ASSISTANTS (stratège et assistant personnel) ═════
+// Demandé par Anaïs le 26/12/2026 : ses deux assistants doivent connaître toutes ses listes de choses à faire.
+// Le tableau de bord écrit une photo de ces listes dans UN fichier privé de son Google Drive (« Listes_tableau_de_bord.txt »),
+// par l'application Google (Apps Script, version 5). Rien ne va sur GitHub. Lecture seule ici : aucune liste n'est modifiée.
+// Envoi : au plus toutes les 5 minutes quand quelque chose a changé, et au moins une fois par jour d'utilisation.
+// Jamais envoyés : finances, dettes, coffres-forts, « Toi », Mon Histoire, contacts, documents, Décharge mentale.
+// Le « code privé » (sfm_lien_prive_v1) est propre à Anaïs : le mot secret du lien Meet est lisible par le tunnel public, il ne suffit pas.
+(function () {
+  var KEY_PRIVE = 'sfm_lien_prive_v1', KEY_LAST = 'sfm_listes_assistants_last_v1';
+  var MIN_GAP = 5 * 60000, STABLE = 60000, ownerSince = 0, lastTry = 0, busy = false, etat = '';
+  function read(k, fb) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? fb : v; } catch (e) { return fb; } }
+  // Écriture directe : ne redéclenche pas l'envoi de toute la sauvegarde cloud pour une simple heure d'envoi.
+  function quiet(k, v) { try { (typeof keysyncOriginalSetItem === 'function' ? keysyncOriginalSetItem : localStorage.setItem.bind(localStorage))(k, JSON.stringify(v)); } catch (e) {} }
+  function arr(v) { return Array.isArray(v) ? v : []; }
+  function obj(v) { return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
+  function owner() { try { return typeof window.accRole === 'function' && window.accRole() === 'owner'; } catch (e) { return false; } }
+  function p2(n) { return String(n).padStart(2, '0'); }
+  function dayKey(d) { return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
+  function fr(k) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(k || '')); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; }
+  // Une ligne de texte propre, sans adresse e-mail, numéro de téléphone ni lien.
+  function tx(s) {
+    return String(s == null ? '' : s).replace(/https?:\/\/\S+/gi, '[lien]').replace(/[^\s@<>()]+@[^\s@<>()]+\.[a-z]{2,}/gi, '[e-mail]')
+      .replace(/(?:\+33|0033|\b0)\s?[1-9](?:[\s.-]?\d{2}){4}\b/g, '[téléphone]').replace(/\s+/g, ' ').trim().slice(0, 400);
+  }
+  function sec(titre, lignes, vide) { return '\n### ' + titre + (lignes.length ? ' (' + lignes.length + ')' : '') + '\n' + (lignes.length ? lignes.map(function (l) { return '- ' + l; }).join('\n') : (vide || '(rien à faire)')) + '\n'; }
+  function sup(a) { a = a.filter(Boolean); return a.length ? ' [' + a.join(' ; ') + ']' : ''; }
+
+  window.privateLinkCode = function (create) {
+    var c = read(KEY_PRIVE, '');
+    if (!c && create) {
+      var b = new Uint8Array(24); crypto.getRandomValues(b);
+      c = Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+      localStorage.setItem(KEY_PRIVE, JSON.stringify(c)); // synchronisé dans la zone fermée de Firebase : le même code sur tous ses appareils
+    }
+    return c;
+  };
+
+  function construire(now) {
+    var today = dayKey(now), n = 0, auto = 0, out = '';
+    function add(titre, lignes, vide) { n += lignes.length; out += sec(titre, lignes, vide); }
+    function due(d) { return d ? (d < today ? 'EN RETARD, prévu le ' + fr(d) : (d === today ? "pour aujourd'hui" : 'pour le ' + fr(d))) : ''; }
+
+    // ── À cheval sur le pro et le perso ──
+    out += "\n## AUJOURD'HUI ET LES JOURS QUI VIENNENT (pro et perso mélangés)\n";
+    function parJour(store) {
+      var L = [];
+      Object.keys(store).filter(function (k) { return /^\d{4}-\d{2}-\d{2}$/.test(k); }).sort().forEach(function (k) {
+        arr(store[k]).forEach(function (t) {
+          if (!t || t.done || t.rolledOver || !tx(t.text) || (t.rid && k !== today)) return;
+          if (t.rid) auto++;
+          L.push(tx(t.text) + sup([due(k), t.fromChantierId ? 'vient du Grand chantier' : '', t.rolledFrom ? 'reportée' : '', t.rid ? 'revient chaque jour' : '']));
+        });
+      });
+      return L;
+    }
+    var U = obj(read('sfm_urgence_absolue_v1', {})), UL = {};
+    Object.keys(U).forEach(function (k) { UL[k] = Array.isArray(U[k]) ? U[k] : (U[k] && U[k].text ? [U[k]] : []); }); // ancien format : une seule urgence par jour
+    add('Urgences absolues', parJour(UL));
+    add('Mes tâches du jour', parJour(obj(read('sfm_daily_tasks', {}))));
+
+    // ── Grand chantier (lecture directe des clés : gcItems() enregistre, on ne veut rien modifier) ──
+    var state = obj(read('sfm_email_task_state', {})), fin = {}, mat = obj(read('sfm_chantier_matrix_v1', {})), sph = obj(read('sfm_chantier_sphere_v1', {})), plan = obj(read('sfm_chantier_plan_v1', {})), enc = obj(read('sfm_chantier_encours_v1', {}));
+    arr(read('sfm_chantier_done_v1', [])).forEach(function (x) { if (x) fin[x.id] = 1; });
+    var gc = [];
+    Object.keys(state).forEach(function (id) { var s = state[id]; if (s && s.chantier && !s.done && !fin[id]) gc.push({ id: id, text: s.text, cat: s.category }); });
+    arr(read('sfm_chantier_custom_v1', [])).forEach(function (c) { if (c && !fin[c.id]) gc.push({ id: c.id, text: c.text, cat: c.cat }); });
+    function sphere(x) { var v = sph[x.id]; if (v === 'pro' || v === 'perso') return v; if (x.cat === 'Travail') return 'pro'; return /^(Maison|Famille|Perso)$/.test(x.cat || '') ? 'perso' : 'pro ou perso : à préciser'; }
+    out += '\n## GRAND CHANTIER (' + gc.length + ' chantiers à faire)\n';
+    [['q1', 'Important et urgent : à faire en premier'], ['q2', 'Important, pas urgent : à planifier'], ['q3', 'Urgent, pas important : à déléguer ou alléger'], ['q4', 'Ni urgent ni important : à laisser de côté'], ['', 'Pas encore classés dans une case']].forEach(function (q) {
+      add(q[1], gc.filter(function (x) { return (/^q[1-4]$/.test(mat[x.id] || '') ? mat[x.id] : '') === q[0] && tx(x.text); }).map(function (x) {
+        return tx(x.text) + sup([sphere(x), tx(x.cat), enc[x.id] ? 'EN COURS' : '', plan[x.id] ? due(plan[x.id]) : '']);
+      }));
+    });
+
+    // ── Pro ──
+    out += '\n## PRO\n';
+    var NIV = { urgent: 0, important: 1 };
+    function parNiveau(L) { return arr(L).filter(function (x) { return x && !x.done && tx(x.text); }).sort(function (a, b) { var d = (NIV[a.level] == null ? 2 : NIV[a.level]) - (NIV[b.level] == null ? 2 : NIV[b.level]); return d || String(a.due || '9999').localeCompare(String(b.due || '9999')); }); }
+    add('Mes priorités', parNiveau(read('sfm_priorities', [])).map(function (x) { return tx(x.text) + sup([x.level, x.pole, due(x.due)]); }));
+    var proj = obj(obj(read('sfm_projet_global_v1', {})).tasks), PL = [];
+    Object.keys(proj).forEach(function (k) { arr(proj[k]).forEach(function (t) { if (t && !t.done && tx(t.text)) PL.push(tx(t.text)); }); });
+    add('Mon projet global', PL);
+    var items = obj(read('sfm_task_items', {})), chk = obj(read('sfm_task_check', {})), FR = { daily: "aujourd'hui", weekly: 'cette semaine', monthly: 'ce mois-ci' }, CL = [];
+    Object.keys(items).forEach(function (cat) {
+      var lab = (typeof TASK_DEFAULTS === 'object' && TASK_DEFAULTS[cat] && TASK_DEFAULTS[cat].label) || cat;
+      ['daily', 'weekly', 'monthly'].forEach(function (f) { arr(obj(items[cat])[f]).forEach(function (t, i) { if (tx(t) && !chk[cat + '|' + f + '|' + i + '|' + taskPeriodKey(f)]) CL.push(tx(t) + sup([lab, FR[f]])); }); });
+    });
+    auto += CL.length;
+    add('Routines pas encore cochées', CL);
+    add('Tâches venant de mes mails', Object.keys(state).map(function (id) { return state[id]; }).filter(function (s) { return s && !s.chantier && !s.done && tx(s.text); }).map(function (s) { return tx(s.text) + sup([s.priority && s.priority !== 'normal' ? s.priority : '', s.firstSeen ? 'repérée le ' + fr(s.firstSeen) : '']); }));
+    var ft = obj(read('sfm2_fathom_tasks', {})), iso = function (d) { var m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(String(d || '')); return m ? m[3] + m[2] + m[1] : String(d || ''); };
+    var F = Object.keys(ft).map(function (id) { return ft[id]; }).filter(function (t) { return t && !t.done && tx(t.text); }).sort(function (a, b) { return iso(b.date).localeCompare(iso(a.date)); });
+    add('Tâches de mes bilans (Fathom), les plus récentes d\'abord', F.slice(0, 100).map(function (t) { return tx(t.text) + sup([tx(String(t.clientName || '').split(/\s+/)[0]), t.date ? 'bilan du ' + t.date : '']); }));
+    if (F.length > 100) out += '(' + (F.length - 100) + ' tâches de bilans plus anciennes ne sont pas recopiées ici)\n';
+
+    // ── Perso ──
+    out += '\n## PERSO\n';
+    add('Mes tâches perso', parNiveau(read('sfm_perso_taches_v1', [])).map(function (x) { return tx(x.text) + sup([x.level, due(x.due)]); }));
+    var D = [];
+    arr(read('sfm_perso_demarches_v1', [])).forEach(function (d) { arr(d && d.items).forEach(function (i) { if (i && !i.done && tx(i.t)) D.push(tx(i.t) + sup([tx(d.nom)])); }); });
+    add('Mes démarches', D);
+    add('Mes échéances qui reviennent', arr(read('sfm_perso_rec_v1', [])).filter(function (r) { return r && tx(r.nom); }).sort(function (a, b) { return String(a.next || '9999').localeCompare(String(b.next || '9999')); }).map(function (r) { return tx(r.nom) + sup([r.next ? due(r.next) : 'date à préciser', r.freq]); }));
+    return { n: n, vraies: n - auto, corps: out }; // vraies = sans les routines, que le tableau crée tout seul même sur un appareil neuf
+  }
+
+  function hash(s) { var h = 5381, i; for (i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36) + '.' + s.length; }
+  function entete(now, n) {
+    return '# Mes listes de choses à faire (tableau de bord d\'Anaïs)\n\nMis à jour le ' + fr(dayKey(now)) + ' à ' + p2(now.getHours()) + 'h' + p2(now.getMinutes()) + '. ' + n + ' choses à faire. Seul ce qui n\'est pas coché figure ici.\n'
+      + 'C\'est une photo prise par le tableau de bord, qui la refait à chaque changement quand il est ouvert. Pour cocher ou modifier une tâche, Anaïs le fait dans le tableau de bord.\n';
+  }
+  function statut() {
+    var host = document.getElementById('dailyTasksContent'); if (!host || !host.parentNode) return;
+    var b = document.getElementById('listesAssistantsStatut');
+    if (!owner()) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement('div'); b.id = 'listesAssistantsStatut'; b.style.cssText = 'font-size:12px;color:#66735F;margin:-18px 0 24px;display:flex;gap:8px;align-items:center;flex-wrap:wrap'; host.parentNode.insertBefore(b, host.nextSibling); }
+    var L = read(KEY_LAST, {}), t = L.at ? new Date(L.at) : null;
+    var h = etat === 'script' ? '📤 Partage de tes listes avec tes assistants : il reste à mettre à jour ton application Google (encadré jaune « récap de mes mails », plus haut).'
+      : (etat === 'erreur' ? '📤 Tes listes n\'ont pas pu partir vers tes assistants. Nouvel essai automatique dans quelques minutes.'
+        : (t ? '📤 Tes listes sont partagées avec ton stratège et ton assistant (dernier envoi : ' + fr(dayKey(t)) + ' à ' + p2(t.getHours()) + 'h' + p2(t.getMinutes()) + ').' : '📤 Partage de tes listes avec tes assistants : premier envoi dans une minute.'));
+    h = '<span>' + h + '</span><button type="button" onclick="listesAssistantsEnvoyer()" style="padding:5px 10px;border:1.5px solid #CFE0C9;background:#fff;color:#3F5D46;border-radius:99px;font-size:12px;font-weight:700;cursor:pointer">Envoyer maintenant</button>';
+    if (b.innerHTML !== h && b.getAttribute('data-h') !== h) { b.innerHTML = h; b.setAttribute('data-h', h); }
+  }
+  function envoyer(force) {
+    if (busy || !owner()) return;
+    var c = typeof agMeet === 'function' ? agMeet() : null; if (!c) return;
+    var now = new Date(), prive = window.privateLinkCode(false);
+    if (!prive) { etat = 'script'; statut(); return; }
+    if (!force && Date.now() - lastTry < MIN_GAP) return;
+    var R; try { R = construire(now); } catch (e) { console.error('[listes assistants]', e); etat = 'erreur'; statut(); return; }
+    if (!R.vraies) return; // appareil neuf ou stockage vidé : ne jamais remplacer de vraies listes par du vide
+    var h = hash(R.corps), L = read(KEY_LAST, {});
+    if (!force && L.h === h && L.at && dayKey(new Date(L.at)) === dayKey(now)) return;
+    busy = true; lastTry = Date.now();
+    fetch(c.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ secret: c.secret, prive: prive, action: 'listes_ecrire', texte: entete(now, R.n) + R.corps }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        busy = false;
+        if (j && j.ok && j.listes) { etat = 'ok'; quiet(KEY_LAST, { h: h, at: now.toISOString() }); if (force) { try { showToast('📤 Tes listes sont à jour chez tes assistants'); } catch (e) {} } }
+        else {
+          var er = String((j && j.error) || '');
+          etat = /^(lead|date|code-prive|mot-secret)$/.test(er) || /drive|autoris|permission/i.test(er) ? 'script' : 'erreur';
+          if (etat === 'script' && window.recapAssistantNotice) window.recapAssistantNotice(er);
+        }
+        statut();
+      })
+      .catch(function () { busy = false; etat = 'erreur'; statut(); });
+  }
+  window.listesAssistantsEnvoyer = function () { envoyer(true); };
+  window.__listesAssistantsConstruire = construire; // pour les tests
+  function tick() {
+    if (!owner()) { ownerSince = 0; statut(); return; }
+    if (!ownerSince) ownerSince = Date.now();
+    statut();
+    // On laisse une minute à la synchronisation cloud, pour ne pas envoyer des listes périmées depuis un appareil resté fermé.
+    if (Date.now() - ownerSince >= STABLE) envoyer(false);
+  }
+  setInterval(tick, 30000); setTimeout(tick, 6000);
+})();
 </script>
 </body>
 </html>
