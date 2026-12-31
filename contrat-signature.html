@@ -644,9 +644,15 @@ function ctrPromoTexte() {
   if (!ctrData || !ctrData.promo) return '';
   return ` Remise de ${ctrData.promo} % incluse pendant toute la durée de l'abonnement (tarif sans remise : ${ctrEuro(ctrData.tarifAvantPromo)} €/mois).`;
 }
+// 1er mois par Stripe, mois suivants par Verified Trainer. Absent des contrats signés avant la mise en ligne de cette phrase.
+function ctrReglementTexte() {
+  if (ctrPaiement === 'echu') return '';
+  if (ctrData && (ctrData.signedAt ? new Date(ctrData.signedAt).getTime() < Date.parse('2026-12-31T10:15:00Z') : ctrData.status === 'signe')) return '';
+  return ' Le premier mois est réglé en ligne (Stripe), les mois suivants via Verified Trainer.';
+}
 function ctrBoutonPaiement() {
   var l = ctrData && ctrData.lienPaiement; if (CTR_EMBED || !l || !/^https:\/\/buy\.stripe\.com\/[^"'<>\s]+$/.test(l)) return '';
-  return '<p style="margin-top:12px">Dernière étape, si ce n\'est pas déjà fait :</p><a class="btn-sign" style="display:block;text-align:center;text-decoration:none;margin-top:8px" href="' + l.replace(/&/g, '&amp;') + '">💳 PASSER AU PAIEMENT SÉCURISÉ</a>';
+  return '<p style="margin-top:12px">Dernière étape, si ce n\'est pas déjà fait :</p><a class="btn-sign" style="display:block;text-align:center;text-decoration:none;margin-top:8px" href="' + l.replace(/&/g, '&amp;') + '">💳 RÉGLER MON PREMIER MOIS</a><p style="margin-top:8px;font-size:13px">Paiement sécurisé par Stripe. Les mois suivants se règlent via Verified Trainer.</p>';
 }
 function ctrSansConges() {
   if (!ctrData) return false;
@@ -726,7 +732,7 @@ function liveUpdate() {
       t = `Abonnement mensuel avec engagement ${m} mois : ${ctrEuro(base)} €/mois`;
       if(aici) t += `, éligible AICI : ${ctrEuro(aici)} €`;
       if(charge) t += `, reste à charge ${G(currentCtx(),'de la cliente','du client')} : ${ctrEuro(charge)} €`;
-      t += '.' + ctrPromoTexte() + ' ' + (ctrPaiement === 'echu' ? 'Paiement mensuel à mois échu.' : 'Paiement mensuel.');
+      t += '.' + ctrPromoTexte() + ' ' + (ctrPaiement === 'echu' ? 'Paiement mensuel à mois échu.' : 'Paiement mensuel.') + ctrReglementTexte();
     } else {
       t = 'Tarif à renseigner ci-dessus.';
     }
@@ -796,10 +802,10 @@ function buildPDF(skipSave, apercu) {
     doc.setFontSize(8.5);
     doc.setTextColor(50,50,70);
     const lines = doc.splitTextToSize(txt, cw);
-    const gap = t.p15 ? 1.4 : 2; // avec la clause congés : paragraphes un peu resserrés pour que le texte tienne sur une page
-    chk(lines.length*4.2+gap);
+    const gap = !t.p15 ? 2 : ((t.pEssai || t.pEchu) ? 0.4 : (ctrReglementTexte() ? 0.8 : 1.4)), lh = (t.p15 && (t.pEssai || t.pEchu)) ? 3.9 : 4.2; // avec la clause congés : paragraphes un peu resserrés pour que le texte tienne sur une page
+    chk(lines.length*lh+gap);
     doc.text(lines, ml, y);
-    y+=lines.length*4.2+gap;
+    y+=lines.length*lh+gap;
   }
 
   function drawLogoFooter(pageNum, total) {
@@ -839,6 +845,7 @@ function buildPDF(skipSave, apercu) {
     if(charge) tarifStr+=`, reste à charge : ${ctrEuro(charge)} €`;
     tarifStr+='.'+ctrPromoTexte();
     if(ctrPaiement==='echu') tarifStr+=' Paiement mensuel à mois échu.';
+    tarifStr+=ctrReglementTexte();
   }
 
   // ── PAGE 1 ──
