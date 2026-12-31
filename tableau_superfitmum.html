@@ -46307,6 +46307,11 @@ body.orga-open { overflow: hidden; }
   window.mesTachesRefs = function (r) { var g = owner() ? trouver(r) : null; if (!g && r.charAt(0) === 'A') { var a = arr(read(K_CONFIE, [])).filter(function (x) { return x && ref('A', x.id) === r; })[0]; return a ? [r].concat(arr(a.pour)) : [r]; } return g ? [r].concat(g.refs.filter(function (x) { return x !== r; })) : [r]; };
   window.mesTachesClasserRef = function (r, v, par) { var g = trouver(r); if (!g) return null; var z = { texte: g.t, avant: g.par ? g.q0 || 'x' : '', par: g.par }; if (!v) { poser(g.refs, function (m) { delete m.q; delete m.by; }); var c = g.X.filter(function (x) { return x.l === 'C'; }); if (c.length) { var m = obj(read('sfm_chantier_matrix_v1', {})); c.forEach(function (x) { delete m[x.cle]; }); save('sfm_chantier_matrix_v1', m); } g.X.forEach(function (x) { if (x.l === 'B') objectifsClasser(x.cle, ''); }); } else classer(g, v, par); return z; };
   window.mesTachesDaterRef = function (r, d) { var g = trouver(r); if (!g || !g.X.every(function (x) { return /[BDG]/.test(x.l); })) return null; var av = g.due; dater(g, d); return { texte: g.t, avant: av }; };
+  window.mesTachesParMoi = function (r) { var g = trouver(r); return !!g && g.par === 'moi'; };
+  window.mesTachesSphereRef = function (r, v, force) { // v : pro, perso, ou '' pour revenir à « à préciser »
+    var g = trouver(r); if (!g) return null; var av = g.s; if (av === v) return { texte: g.t, avant: av, etat: 'deja' }; if (av && !force) return { texte: g.t, avant: av, etat: 'garde' };
+    spherer(g, v); return { texte: g.t, avant: av, etat: 'ok' };
+  };
   window.mesTachesExiste = function (t) { return !!trouverTexte(t, ''); };
   window.mesTachesSuites = function (refs, fait) { suites({ refs: refs }, fait); };
   window.mesTachesProjet = function (r, fait) { var P = obj(read(K_PROJ, {})), t = ''; Object.keys(obj(P.tasks)).forEach(function (k) { arr(P.tasks[k]).forEach(function (y) { if (!t && y && !!y.done !== fait && ref('G', k + '|' + net(y.text)) === r) { y.done = fait; t = y.text; } }); }); if (t) save(K_PROJ, P); return t; };
@@ -46493,7 +46498,11 @@ body.orga-open { overflow: hidden; }
     else if (o.action === 'reporter') {
       x = str(o.date, 10); if (!jourOk(x) || x < today()) j.etat = 'refuse';
       else { j.date = x; x = reporterTout(copies(r), x); if (x) { j.etat = 'ok'; j.texte = str(x.texte); j.avant = x.avant; j.tous = x.tous; j.ref = r; } }
-    } else if (o.action === 'classer') { x = classer(r, str(o.niveau || o['case'], 20), auteur); if (x) { j.etat = 'ok'; j.par = x.par; j.unique = x.unique; j.texte = str(x.texte); j.avant = x.avant; j.vers = str(o.niveau || o['case'], 20); j.ref = r; } }
+    } else if (o.action === 'etiqueter') { // 3. étiquette Pro ou Perso, seulement si la tâche n'en a pas
+      x = str(o.sphere, 10); if (x !== 'pro' && x !== 'perso') j.etat = 'refuse';
+      else if ((x = mesTachesSphereRef(r, x, o.demande_anais === true))) { j.ref = r; j.texte = str(x.texte); j.avant = x.avant; j.vers = str(o.sphere, 10); j.etat = x.etat; }
+    } else if (o.action === 'classer' && o.demande_anais !== true && window.mesTachesParMoi && mesTachesParMoi(r)) { j.etat = 'garde'; j.ref = r; }
+    else if (o.action === 'classer') { x = classer(r, str(o.niveau || o['case'], 20), auteur); if (x) { j.etat = 'ok'; j.par = x.par; j.unique = x.unique; j.texte = str(x.texte); j.avant = x.avant; j.vers = str(o.niveau || o['case'], 20); j.ref = r; } }
     else j.etat = 'refuse';
     return j;
   }
@@ -46508,7 +46517,7 @@ body.orga-open { overflow: hidden; }
     var fait = obj(read(K_FAIT, {})), J = arr(read(K_JOURNAL, [])), n = 0, lim = new Date(Date.now() - 45 * 86400000).toISOString().slice(0, 10);
     arr(fichiers).forEach(function (f) {
       var c = obj(f && f.contenu), qui = c.auteur === 'stratege' || c.auteur === 'vente' || c.auteur === 'compta' ? c.auteur : 'assistant';
-      arr(c.ordres).slice(0, 60).forEach(function (o) {
+      arr(c.ordres).slice(0, 500).forEach(function (o) {
         if (!o || typeof o !== 'object' || !str(o.id, 120) || n >= 100) return;
         o.id = str(o.id, 120); var cle = 'o' + hash(o.id); if (fait[cle]) return;
         if (/^[OBS]-/.test(str(o.ref, 40) + ' ' ) || /^O-/.test(str(o.objectif_ref, 40))) { if (!window.objectifsCharges || !objectifsCharges()) return; } // objectifs pas encore lus : l'ordre attend
@@ -46520,7 +46529,7 @@ body.orga-open { overflow: hidden; }
     });
     if (!n) return 0;
     Object.keys(fait).forEach(function (k) { if (fait[k] < lim) delete fait[k]; });
-    save(K_FAIT, fait); save(K_JOURNAL, J.slice(-80)); redessiner();
+    save(K_FAIT, fait); save(K_JOURNAL, J.slice(-250)); redessiner();
     var ok = J.slice(-n).filter(function (l) { return l.etat === 'ok'; }).length;
     if (ok) { try { showToast('🤝 Ton assistant a mis à jour ' + ok + ' tâche' + (ok > 1 ? 's' : '')); } catch (e) {} }
     return n;
@@ -46530,6 +46539,7 @@ body.orga-open { overflow: hidden; }
     if (l.action === 'ajouter') ok = retirerAjout(l.ref);
     else if (l.action === 'terminer') ok = cocherTout(l.refs || [l.ref], false).refs.length > 0;
     else if (l.action === 'reporter') (l.tous || [[l.ref, l.avant]]).forEach(function (z) { var d = /^[JU]/.test(z[0]) && z[1] < today() ? today() : z[1]; if (reporter(z[0], d) || (window.mesTachesDaterRef && mesTachesDaterRef(z[0], d))) ok = true; });
+    else if (l.action === 'etiqueter') ok = !!mesTachesSphereRef(l.ref, l.avant, true);
     else if (l.action === 'classer') ok = !!classer(l.ref, l.avant, l.par || 'moi');
     else if (l.action === 'relancee' || ETAPE[l.action]) ok = acqRelanceAnnule(prospecte(l.ref), l.avant);
     else if (FACT[l.action]) ok = !!window.faRecueAnnule && faRecueAnnule(l.ref, l.action);
@@ -46561,6 +46571,7 @@ body.orga-open { overflow: hidden; }
     if (l.action === 'bienvenue') return q + ' a envoyé le message de bienvenue à ' + esc(l.texte);
     if (l.action === 'relance_bilan') return q + ' a envoyé la relance Bilan à ' + esc(l.texte) + ' : retirée de tes nouvelles prospectes';
     if (l.action === 'reporter') return q + ' a déplacé ' + t + ' au ' + esc(rdvFrDate(l.date));
+    if (l.action === 'etiqueter') return q + ' a mis l\'étiquette ' + (l.vers === 'perso' ? 'Perso' : 'Pro') + ' sur ' + t;
     return q + ' a changé l\'importance de ' + t;
   }
   function html() {
@@ -46586,7 +46597,7 @@ body.orga-open { overflow: hidden; }
       + '<button type="button" onclick="assistantConfier()" style="padding:9px 14px;border:none;background:#3F5D46;color:#fff;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer">Confier</button></div>';
     C.forEach(function (x) { h += '<div style="display:flex;gap:8px;align-items:center;font-size:13px;color:#2F3A2C;margin-top:7px"><span style="flex:1">🤝 ' + esc(x.text) + '</span><button type="button" onclick="assistantConfieFait(' + jsAttr(x.id) + ')" style="border:1.5px solid #E2DCC8;background:#fff;color:#66735F;border-radius:8px;padding:4px 9px;font-size:12px;cursor:pointer">Plus besoin</button></div>'; });
     // Journal
-    if (J.length) h += '<details id="assistantJournal"' + (ouvert ? ' open' : '') + ' style="margin-top:14px;font-size:12.5px;color:#55604F"><summary style="cursor:pointer;font-weight:700;color:#3F5D46">Ce qu\'ils ont changé dans mes listes (' + J.length + ')</summary>' + J.slice(0, 25).map(function (l) {
+    if (J.length) h += '<details id="assistantJournal"' + (ouvert ? ' open' : '') + ' style="margin-top:14px;font-size:12.5px;color:#55604F"><summary style="cursor:pointer;font-weight:700;color:#3F5D46">Ce qu\'ils ont changé dans mes listes (' + J.length + ')</summary>' + J.slice(0, 120).map(function (l) {
       return '<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #EFEBDD"><span style="flex:1">' + phrase(l) + ' <span style="color:#8C9686">(' + esc(quand(l.at)) + ')</span>' + (l.pourquoi ? '<br><span style="color:#8C9686">' + esc(l.pourquoi) + '</span>' : '') + '</span>'
         + (l.action === 'vt_releve' ? '' : l.etat === 'ok' ? '<button type="button" onclick="assistantAnnuler(' + jsAttr(l.id) + ')" style="border:1.5px solid #E2DCC8;background:#fff;color:#66735F;border-radius:8px;padding:4px 9px;font-size:12px;cursor:pointer">↩️ Annuler</button>' : '<span style="color:#8C9686">annulé</span>') + '</div>'; }).join('') + '</details>';
     return h;
@@ -46634,8 +46645,8 @@ body.orga-open { overflow: hidden; }
   window.assistantConfieListe = function () { return arr(read(K_CONFIE, [])).filter(function (x) { return x && !x.done && str(x.text); }); };
   // Ce que le tableau a fait des derniers ordres, relu par les assistants dans le fichier des listes.
   window.assistantBilanOrdres = function () {
-    var F = { ok: 'fait', deja: 'déjà dans la liste (ou déjà relancée, ou case déjà cochée, ou facture déjà rangée), rien changé', introuvable: 'tâche introuvable ou déjà faite', refuse: 'ordre refusé (action, liste ou date non valable)', erreur: 'erreur', annule: 'ANNULÉ PAR ANAÏS : ne pas le refaire' };
-    return arr(read(K_JOURNAL, [])).slice(-30).map(function (l) { return l.id + ' : ' + (F[l.etat] || l.etat); });
+    var F = { ok: 'fait', deja: 'déjà dans la liste (ou déjà relancée, ou case déjà cochée, ou facture déjà rangée), rien changé', introuvable: 'tâche introuvable ou déjà faite', refuse: 'ordre refusé (action, liste ou date non valable)', erreur: 'erreur', garde: 'choix d\'Anaïs gardé, rien changé', annule: 'ANNULÉ PAR ANAÏS : ne pas le refaire' };
+    return arr(read(K_JOURNAL, [])).slice(-150).map(function (l) { return l.id + ' : ' + (F[l.etat] || l.etat); });
   };
   window.__assistantTest = { appliquer: appliquer };
   function tick() {
@@ -46710,6 +46721,8 @@ body.orga-open { overflow: hidden; }
     }
     var UNE = typeof window.mesTachesPourListes === 'function' ? window.mesTachesPourListes() : null, add0 = add; // UNE = la liste unique ; sans elle, l'ancien format
     if (UNE) {
+      var AJ = UNE.L.filter(function (g) { return g.due && g.due <= today && tx(g.t); }), RT = AJ.filter(function (g) { return g.due < today; }).length, RM = UNE.routines.filter(function (r) { return r.qui === 'moi' && !r.fait; }).length;
+      out = '\nAUJOURD\'HUI : ' + (AJ.length ? AJ.length + (AJ.length > 1 ? ' tâches restantes' : ' tâche restante') + (RT ? ', dont ' + RT + ' en retard' : '') : 'plus aucune tâche, sa journée est finie') + '.' + (RM ? ' À part, routines à elle pas encore cochées : ' + RM + '.' : '') + '\n' + out;
       out += '\n# MES TÂCHES : UNE SEULE LISTE, 4 CASES\nChaque tâche n\'apparaît qu\'une fois. 1 = important et urgent (Anaïs le fait, 5 au plus) ; 2 = important, pas urgent (un jour pour chacune) ; 3 = urgent, pas important (à confier) ; 4 = ni l\'un ni l\'autre.\n';
       var lg = function (g) { return tx(g.t) + sup([g.due ? due(g.due) : '', g.enc ? 'EN COURS' : '', g.confie ? 'confiée à l\'assistant personnel' : '', g.par === 'moi' ? 'case choisie par Anaïs' : '', tx(g.info), 'réf ' + g.r]); };
       [['pro', 'PRO'], ['perso', 'PERSO'], ['', 'PRO OU PERSO, À PRÉCISER']].forEach(function (z) {
