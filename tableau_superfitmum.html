@@ -46556,6 +46556,8 @@ body.orga-open { overflow: hidden; }
     try { objectifsDessiner(); } catch (e) {}
     try { mesTachesMaj(true); } catch (e) {}
   }
+  // Action inconnue de CETTE page (restée ouverte avant une mise à jour) : refusée pour l'instant, mais pas « consommée » ; la page à jour l'appliquera.
+  var CONNUES = /^(ajouter|terminer|reporter|classer|etiqueter|relancee|bienvenue|relance_bilan|facture|facture_indy|vt_releve|presence|suivi_tache)$/;
   function appliquer(fichiers) {
     var fait = obj(read(K_FAIT, {})), J = arr(read(K_JOURNAL, [])), n = 0, lim = new Date(Date.now() - 45 * 86400000).toISOString().slice(0, 10);
     arr(fichiers).forEach(function (f) {
@@ -46563,11 +46565,14 @@ body.orga-open { overflow: hidden; }
       arr(c.ordres).slice(0, 500).forEach(function (o) {
         if (!o || typeof o !== 'object' || !str(o.id, 120) || n >= 100) return;
         o.id = str(o.id, 120); var cle = 'o' + hash(o.id); if (fait[cle]) return;
+        var nouveau = !CONNUES.test(String(o.action)), k0 = J.map(function (x) { return x && x.id; }).indexOf(o.id);
+        if (nouveau && k0 >= 0) return;
         if (/^[OBS]-/.test(str(o.ref, 40) + ' ' ) || /^O-/.test(str(o.objectif_ref, 40))) { if (!window.objectifsCharges || !objectifsCharges()) return; } // objectifs pas encore lus : l'ordre attend
         if ((o.action === 'relancee' || ETAPE[o.action]) && !ACQ_SEEN_BOOT) return; // fiches pas encore arrivées : au prochain passage
         if (o.action === 'vt_releve' && qui === 'compta' && !(window.faVtPret && faVtPret())) return; // ancien relevé pas encore lu : l'ordre attend
         var l; try { l = executer(o, qui); } catch (e) { console.error('[assistant] ordre', e); l = { id: o.id, at: new Date().toISOString(), qui: qui, action: str(o.action, 20), etat: 'erreur', texte: str(o.texte) }; }
-        fait[cle] = today(); J.push(l); n++;
+        if (!nouveau) { fait[cle] = today(); if (k0 >= 0) J.splice(k0, 1); }
+        J.push(l); n++;
       });
     });
     if (!n) return 0;
