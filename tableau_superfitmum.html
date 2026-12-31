@@ -43068,18 +43068,18 @@ function frBox(){
 }
 
 
-// ─────────── Rappel : publier vt_data.js après la mise à jour mensuelle (le 15) ───────────
+// ─────────── Rappel : relevé Verified Trainer du mois (déposé le 16 par l'assistant comptable) ───────────
 var VT_PUB_KEY='sfm_vt_pub_done_v1';
 function vtRemind(){
   var el=$('faVtRemind');if(!el||!VT_LOADED)return;
   var d=new Date(), ym=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2), day=d.getDate();
-  var due=day>15||(day===15&&d.getHours()>=10);          // la tâche tourne le 15 vers 9 h 30
+  var due=day>=18;                                       // l'assistant comptable passe le 16 : rappel seulement s'il manque son relevé
   var published=String(VT_AT||'')>=ym+'-15';              // le fichier publié date déjà du 15 de ce mois : rien à faire
   var done=lsGet(VT_PUB_KEY,'')===ym;
   if(!due||published||done){el.innerHTML='';return;}
   el.innerHTML='<div style="background:#FFF4DD;border:1.5px solid #E8C97A;border-radius:14px;padding:14px 16px;margin:0 0 18px;max-width:820px">'
-   +'<div style="font-weight:800;font-size:15px;color:#7a5a00">📤 À importer : mise à jour Verified Trainer du 15</div>'
-   +'<div style="font-size:13.5px;color:#4a4330;line-height:1.55;margin-top:6px">Claude a relu Verified Trainer. Choisis le fichier <b>vt_data.js</b> ci-dessous : il est rangé dans ta zone privée. <b>Ne le mets plus sur GitHub</b>, il contient des données de clientes.<br>Où le trouver sur ton Mac : <b>Bureau → Superfitmum → VERIFIED_TRAINER_AUTO → vt_data.js</b>.<br><span style="color:#7a6a40;font-size:12.5px">Si Claude t’a écrit qu’il n’a pas pu mettre à jour : connecte-toi à Verified Trainer dans la fenêtre intégrée de l’app Claude et redemande-lui « mets à jour Verified Trainer ».</span></div>'
+   +'<div style="font-weight:800;font-size:15px;color:#7a5a00">🏋️ Le relevé Verified Trainer de ce mois n’est pas encore arrivé</div>'
+   +'<div style="font-size:13.5px;color:#4a4330;line-height:1.55;margin-top:6px">C’est ton <b>assistant comptable</b> qui s’en occupe, le 16 de chaque mois : son relevé se range ici tout seul. S’il t’a écrit qu’il n’a pas pu lire Verified Trainer, connecte-toi au site puis redemande-lui « mets à jour Verified Trainer ».<br><span style="color:#7a6a40;font-size:12.5px">En secours, tu peux importer un fichier vt_data.js ici. Ne le mets jamais sur GitHub : il contient des données de clientes.</span></div>'
    +'<div style="margin-top:10px"><label style="display:inline-block;padding:8px 16px;border-radius:20px;background:#3F5D46;color:#fff;font-weight:700;font-size:13px;cursor:pointer">📥 Importer vt_data.js<input type="file" accept=".js,.json" style="display:none" onchange="faVtImportFile(this)"></label></div></div>';
 }
 // Importe le fichier vt_data.js du mois directement dans la zone privée de la base (plus de passage par GitHub).
@@ -43099,6 +43099,25 @@ window.faVtImportFile=function(inp){
     }).catch(function(e){alert('L’enregistrement n’a pas marché ('+((e&&(e.code||e.message))||'erreur')+'). Rien n’a été modifié.');});
   };
   r.readAsText(f);
+};
+// Relevé mensuel lu sur Verified Trainer par l'assistant comptable (ordre « vt_releve », demandé par Anaïs le 31/12/2026).
+// Même rangement que le bouton : zone privée de la base, jamais GitHub. L'ancien relevé est gardé dans vt_avant. Aucun e-mail accepté.
+window.faVtPret=function(){return VT_LOADED;};
+window.faVtReleve=function(o,rate){
+  var at=String(o.at||''),L=o.cours,db=null,ok=/^\d{4}-\d{2}-\d{2}$/.test(at)&&at<=today()&&Array.isArray(L)&&L.length>0&&L.length<=3000;
+  var ent=function(x,m){return typeof x==='number'&&isFinite(x)&&x>=0&&x<=m;};
+  if(!ok||o.nombre!==L.length||L.length<VT.length)return 'refuse'; // lecture incomplète : le nombre de cours ne baisse jamais
+  if(!L.every(function(c){return c&&typeof c.n==='string'&&c.n.trim()&&c.n.length<=120&&c.n.indexOf('@')<0&&(c.p==null||(typeof c.p==='string'&&c.p.length<=120&&c.p.indexOf('@')<0))&&/^20\d\d-(0[1-9]|1[0-2])$/.test(c.m||'')&&ent(c.h,200)&&ent(c.t,1e6)&&c.t>0&&ent(c.r,1e6)&&['p','c','r','o'].indexOf(c.s)>=0;}))return 'refuse';
+  if(at<=String(VT_AT||''))return 'deja';
+  try{db=initSyncFirebase();}catch(e){}
+  if(!db)return 'erreur';
+  var net=function(c){return {n:c.n,p:c.p||'',m:c.m,h:c.h,t:c.t,r:c.r,s:c.s};},cle=function(c){return c.m+' '+c.n;};
+  var d={at:at,rows:L.map(net).sort(function(a,b){return cle(a)<cle(b)?1:(cle(a)>cle(b)?-1:0);}),emails:Object.assign({},VT_EM)};
+  db.ref('superfitmum_private/donnees_v1').update({vt:JSON.stringify(d),vt_avant:JSON.stringify({at:VT_AT,rows:VT.map(net),emails:VT_EM})}).then(function(){
+    window.SFM_VT=d;VT_LOADED=false;
+    vtLoad(function(){vtAutoApply();vtRemind();try{renderV();}catch(e){}});
+  }).catch(function(e){console.warn('Relevé Verified Trainer non enregistré',e);rate&&rate();});
+  return 'ok';
 };
 window.faVtRemindDone=function(){var d=new Date();lsSet(VT_PUB_KEY,d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2));vtRemind();};
 setTimeout(function(){try{vtLoad(vtRemind);}catch(e){}},9000);
@@ -46448,7 +46467,7 @@ body.orga-open { overflow: hidden; }
     return false;
   }
 
-  var ETAPE = { bienvenue: 1, relance_bilan: 1 }, FACT = { facture: 1, facture_indy: 1 };
+  var ETAPE = { bienvenue: 1, relance_bilan: 1 }, FACT = { facture: 1, facture_indy: 1, vt_releve: 1 };
   // Prospecte relancée : retrouvée par sa réf (L-…), jamais par son nom.
   function prospecte(r) { return r.charAt(0) === 'L' ? Object.keys(ACQ_LEADS || {}).filter(function (id) { return ref('L', id) === r; })[0] || '' : ''; }
   function rate(oid) { return function () { var J = arr(read(K_JOURNAL, [])); J.forEach(function (l) { if (l.id === oid) l.etat = 'erreur'; }); save(K_JOURNAL, J); dessiner(); }; }
@@ -46460,6 +46479,7 @@ body.orga-open { overflow: hidden; }
   function executer(o, auteur) {
     var r = str(o.ref, 40), j = { id: o.id, at: new Date().toISOString(), qui: auteur, action: o.action, etat: 'introuvable', texte: str(o.texte, 300), pourquoi: str(o.pourquoi, 200) }, x;
     if ((auteur === 'compta') !== !!FACT[o.action]) { j.etat = 'refuse'; j.texte = ''; }
+    else if (o.action === 'vt_releve') { j.texte = arr(o.cours).length + ' cours'; j.pourquoi = ''; j.etat = window.faVtReleve ? faVtReleve(o, rate(o.id)) : 'erreur'; }
     else if (FACT[o.action]) { j.texte = j.ref = str(o.numero, 60); j.pourquoi = ''; j.etat = window.faRecueOrdre ? faRecueOrdre(o) : 'erreur'; }
     else if (auteur === 'vente' && o.action !== 'relancee' && !ETAPE[o.action]) j.etat = 'refuse';
     else if (o.action === 'relancee') {
@@ -46493,6 +46513,7 @@ body.orga-open { overflow: hidden; }
         o.id = str(o.id, 120); var cle = 'o' + hash(o.id); if (fait[cle]) return;
         if (/^[OBS]-/.test(str(o.ref, 40) + ' ' ) || /^O-/.test(str(o.objectif_ref, 40))) { if (!window.objectifsCharges || !objectifsCharges()) return; } // objectifs pas encore lus : l'ordre attend
         if ((o.action === 'relancee' || ETAPE[o.action]) && !ACQ_SEEN_BOOT) return; // fiches pas encore arrivées : au prochain passage
+        if (o.action === 'vt_releve' && qui === 'compta' && !(window.faVtPret && faVtPret())) return; // ancien relevé pas encore lu : l'ordre attend
         var l; try { l = executer(o, qui); } catch (e) { console.error('[assistant] ordre', e); l = { id: o.id, at: new Date().toISOString(), qui: qui, action: str(o.action, 20), etat: 'erreur', texte: str(o.texte) }; }
         fait[cle] = today(); J.push(l); n++;
       });
@@ -46505,7 +46526,7 @@ body.orga-open { overflow: hidden; }
     return n;
   }
   window.assistantAnnuler = function (id) {
-    var J = arr(read(K_JOURNAL, [])), l = J.filter(function (x) { return x.id === id && x.etat === 'ok'; })[0], ok = false; if (!l) return;
+    var J = arr(read(K_JOURNAL, [])), l = J.filter(function (x) { return x.id === id && x.etat === 'ok' && x.action !== 'vt_releve'; })[0], ok = false; if (!l) return;
     if (l.action === 'ajouter') ok = retirerAjout(l.ref);
     else if (l.action === 'terminer') ok = cocherTout(l.refs || [l.ref], false).refs.length > 0;
     else if (l.action === 'reporter') (l.tous || [[l.ref, l.avant]]).forEach(function (z) { var d = /^[JU]/.test(z[0]) && z[1] < today() ? today() : z[1]; if (reporter(z[0], d) || (window.mesTachesDaterRef && mesTachesDaterRef(z[0], d))) ok = true; });
@@ -46535,6 +46556,7 @@ body.orga-open { overflow: hidden; }
     if (l.action === 'terminer') return q + ' a coché ' + t;
     if (l.action === 'relancee') return q + ' a relancé ' + esc(l.texte) + ' : retirée de tes nouvelles prospectes';
     if (l.action === 'facture') return q + ' a rangé la facture ' + esc(l.texte);
+    if (l.action === 'vt_releve') return q + ' a mis à jour le relevé Verified Trainer (' + esc(l.texte) + ')';
     if (l.action === 'facture_indy') return q + ' a mis la facture ' + esc(l.texte) + ' dans Indy';
     if (l.action === 'bienvenue') return q + ' a envoyé le message de bienvenue à ' + esc(l.texte);
     if (l.action === 'relance_bilan') return q + ' a envoyé la relance Bilan à ' + esc(l.texte) + ' : retirée de tes nouvelles prospectes';
@@ -46566,7 +46588,7 @@ body.orga-open { overflow: hidden; }
     // Journal
     if (J.length) h += '<details id="assistantJournal"' + (ouvert ? ' open' : '') + ' style="margin-top:14px;font-size:12.5px;color:#55604F"><summary style="cursor:pointer;font-weight:700;color:#3F5D46">Ce qu\'ils ont changé dans mes listes (' + J.length + ')</summary>' + J.slice(0, 25).map(function (l) {
       return '<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #EFEBDD"><span style="flex:1">' + phrase(l) + ' <span style="color:#8C9686">(' + esc(quand(l.at)) + ')</span>' + (l.pourquoi ? '<br><span style="color:#8C9686">' + esc(l.pourquoi) + '</span>' : '') + '</span>'
-        + (l.etat === 'ok' ? '<button type="button" onclick="assistantAnnuler(' + jsAttr(l.id) + ')" style="border:1.5px solid #E2DCC8;background:#fff;color:#66735F;border-radius:8px;padding:4px 9px;font-size:12px;cursor:pointer">↩️ Annuler</button>' : '<span style="color:#8C9686">annulé</span>') + '</div>'; }).join('') + '</details>';
+        + (l.action === 'vt_releve' ? '' : l.etat === 'ok' ? '<button type="button" onclick="assistantAnnuler(' + jsAttr(l.id) + ')" style="border:1.5px solid #E2DCC8;background:#fff;color:#66735F;border-radius:8px;padding:4px 9px;font-size:12px;cursor:pointer">↩️ Annuler</button>' : '<span style="color:#8C9686">annulé</span>') + '</div>'; }).join('') + '</details>';
     return h;
   }
   var dernier = '';
