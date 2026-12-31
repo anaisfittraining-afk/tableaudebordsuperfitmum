@@ -638,6 +638,16 @@ function buildContractTexts(ctx) {
   return t;
 }
 
+// Remise décidée par la coach : les montants du contrat sont déjà remisés, on le dit en toutes lettres.
+function ctrEuro(v) { return (v !== '' && v != null && !isNaN(+v) && +v % 1 !== 0) ? (+v).toFixed(2).replace('.', ',') : v; }
+function ctrPromoTexte() {
+  if (!ctrData || !ctrData.promo) return '';
+  return ` Remise de ${ctrData.promo} % incluse pendant toute la durée de l'abonnement (tarif sans remise : ${ctrEuro(ctrData.tarifAvantPromo)} €/mois).`;
+}
+function ctrBoutonPaiement() {
+  var l = ctrData && ctrData.lienPaiement; if (CTR_EMBED || !l || !/^https:\/\/buy\.stripe\.com\/[^"'<>\s]+$/.test(l)) return '';
+  return '<p style="margin-top:12px">Dernière étape, si ce n\'est pas déjà fait :</p><a class="btn-sign" style="display:block;text-align:center;text-decoration:none;margin-top:8px" href="' + l.replace(/&/g, '&amp;') + '">💳 PASSER AU PAIEMENT SÉCURISÉ</a>';
+}
 function ctrSansConges() {
   if (!ctrData) return false;
   if (ctrData.signedAt) return new Date(ctrData.signedAt).getTime() < Date.parse('2026-12-31T09:45:00Z') /* mise en ligne de la clause congés */;
@@ -713,10 +723,10 @@ function liveUpdate() {
       if(charge) t += `, reste à charge ${G(currentCtx(),'de la cliente','du client')} : ${charge} €`;
       t += '. ' + (ctrPaiement === 'echu' ? 'Paiement mensuel à mois échu.' : 'Paiement mensuel.');
     } else if(base) {
-      t = `Abonnement mensuel avec engagement ${m} mois : ${base} €/mois`;
-      if(aici) t += `, éligible AICI : ${aici} €`;
-      if(charge) t += `, reste à charge ${G(currentCtx(),'de la cliente','du client')} : ${charge} €`;
-      t += '. ' + (ctrPaiement === 'echu' ? 'Paiement mensuel à mois échu.' : 'Paiement mensuel.');
+      t = `Abonnement mensuel avec engagement ${m} mois : ${ctrEuro(base)} €/mois`;
+      if(aici) t += `, éligible AICI : ${ctrEuro(aici)} €`;
+      if(charge) t += `, reste à charge ${G(currentCtx(),'de la cliente','du client')} : ${ctrEuro(charge)} €`;
+      t += '.' + ctrPromoTexte() + ' ' + (ctrPaiement === 'echu' ? 'Paiement mensuel à mois échu.' : 'Paiement mensuel.');
     } else {
       t = 'Tarif à renseigner ci-dessus.';
     }
@@ -824,10 +834,10 @@ function buildPDF(skipSave, apercu) {
   let tarifStr='';
   {
     const m=offer==='4mois'?'4':'12';
-    tarifStr = rem ? `Abonnement mensuel engagement ${m} mois : ${base||'—'} € remisé à ${rem} €/mois` : `Abonnement mensuel engagement ${m} mois : ${base||'—'} €/mois`;
-    if(aici) tarifStr+=`, éligible AICI : ${aici} €`;
-    if(charge) tarifStr+=`, reste à charge : ${charge} €`;
-    tarifStr+='.';
+    tarifStr = rem ? `Abonnement mensuel engagement ${m} mois : ${base||'—'} € remisé à ${rem} €/mois` : `Abonnement mensuel engagement ${m} mois : ${ctrEuro(base)||'—'} €/mois`;
+    if(aici) tarifStr+=`, éligible AICI : ${ctrEuro(aici)} €`;
+    if(charge) tarifStr+=`, reste à charge : ${ctrEuro(charge)} €`;
+    tarifStr+='.'+ctrPromoTexte();
     if(ctrPaiement==='echu') tarifStr+=' Paiement mensuel à mois échu.';
   }
 
@@ -946,7 +956,7 @@ function buildPDF(skipSave, apercu) {
   const signBtnEl = document.getElementById('btnSign');
   if (!skipSave && typeof CTR_CODE !== 'undefined' && CTR_CODE) {
     ctrSaveSignature();
-    if (successEl) successEl.innerHTML = '<h3>✅ Contrat signé !</h3><p>Ta coach a bien reçu ton contrat signé, tu n\'as rien d\'autre à faire. Ton PDF a aussi été téléchargé sur cet appareil pour tes archives. 💪</p>';
+    if (successEl) successEl.innerHTML = '<h3>✅ Contrat signé !</h3><p>Ta coach a bien reçu ton contrat signé, ' + (ctrBoutonPaiement() ? '' : 'tu n\'as rien d\'autre à faire. ') + 'Ton PDF a aussi été téléchargé sur cet appareil pour tes archives. 💪</p>' + ctrBoutonPaiement();
   }
   if (successEl) successEl.style.display='block';
   if (signBtnEl) {
@@ -1064,7 +1074,7 @@ function ctrShowAlreadySigned() {
   if (!body) return;
   body.innerHTML =
     '<div class="success" style="display:block"><h3>✅ Contrat déjà signé' + (when ? ' le ' + when : '') + '</h3>' +
-    '<p>Ce contrat a déjà été signé. Tu peux retélécharger le PDF ci-dessous.</p></div>' +
+    '<p>Ce contrat a déjà été signé. Tu peux retélécharger le PDF ci-dessous.</p></div>' + ctrBoutonPaiement() +
     '<button class="btn-sign" id="btnRedownload" style="margin-top:14px">📥 TÉLÉCHARGER LE PDF SIGNÉ</button>';
   var btn = document.getElementById('btnRedownload');
   if (btn) btn.onclick = function() {
