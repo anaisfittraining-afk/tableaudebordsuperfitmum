@@ -1531,7 +1531,7 @@ body.hub-on #homeBackup, body.hub-on #homeRappels, body.hub-on #homeNewProspects
 .mt-l { background: #fff; border: 1px solid #E6E0CE; border-radius: 12px; margin: 0 0 7px; } .mt-h { display: flex; align-items: center; gap: 2px; padding: 2px 8px 2px 2px; }
 .mt-c { flex: 0 0 44px; min-height: 44px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; color: #3F5D46; cursor: pointer; } .mt-c input { width: 20px; height: 20px; accent-color: #3F5D46; margin: 0; cursor: pointer; }
 .mt-t { flex: 1; min-width: 0; text-align: left; border: 0; background: none; padding: 8px 0; color: #26312A; font-size: 15px; line-height: 1.35; cursor: pointer; overflow-wrap: anywhere; } span.mt-t { cursor: default; } .mt-tx { display: block; }
-.mt-ps { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-top: 4px; } .mt-ps:empty { display: none; } .mt-p { font-size: 12px; font-weight: 700; border-radius: 99px; padding: 1px 8px; background: #EFEBDD; color: #4B5A47; white-space: nowrap; } .mt-p.pro { background: #E4ECF7; color: #2B4F86; } .mt-p.perso { background: #F6E6EC; color: #8A3A5A; } .mt-p.mt-manque { background: #fff; box-shadow: inset 0 0 0 1px #D6CFB8; color: #6B6340; } .mt-p.mt-retard { background: #F9E1DA; color: #8A3B2A; } .mt-p.mt-enc { background: #FFF1D6; color: #7A4F00; } .mt-p.mt-conf { background: #E3EEDF; color: #2C4432; }
+.mt-ps { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-top: 4px; } .mt-ps:empty { display: none; } .mt-p { font-size: 12px; font-weight: 700; border-radius: 99px; padding: 1px 8px; background: #EFEBDD; color: #4B5A47; white-space: nowrap; } .mt-p.pro { background: #E4ECF7; color: #2B4F86; } .mt-p.perso { background: #F6E6EC; color: #8A3A5A; } .mt-p.mt-manque { background: #fff; box-shadow: inset 0 0 0 1px #D6CFB8; color: #6B6340; } .mt-p.mt-retard { background: #F9E1DA; color: #8A3B2A; } .mt-p.mt-enc { background: #FFF1D6; color: #7A4F00; } .mt-p.mt-conf { background: #E3EEDF; color: #2C4432; } .mt-conf.oui { background: #FBEFD2; color: #6B4D0C; } .mt-conf.non { background: #F6E3DC; color: #7A3425; } .mt-cf { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; background: #F1F7EE; border: 1px solid #CFE0C9; border-radius: 10px; padding: 9px 11px; font-size: 14px; color: #26312A; } .mt-cf > span { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; } .mt-cf small { display: block; font-size: 13px; color: #55604F; margin-top: 2px; } .mt-o select, .mt-r select { font: 14px 'Karla', sans-serif; min-height: 40px; max-width: 100%; padding: 7px 8px; border: 1.5px solid #D6CFB8; border-radius: 10px; background: #fff; color: #26312A; }
 .mt-i { font-size: 12.5px; color: #5C6756; } .mt-ch { color: #5C6756; font-size: 18px; } .mt-r { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 0 10px 10px 46px; } .mt-anc .mt-r, .mt-case > .mt-r, .mt-fq { padding: 0; }
 .mt-4 { display: inline-flex; gap: 6px; } .mt-n { width: 42px; height: 38px; border-radius: 10px; font-size: 15px; font-weight: 800; cursor: pointer; background: #fff; border: 1.5px solid; } .mt-n.q1 { border-color: #E3A99B; color: #8A3B2A; } .mt-n.q2 { border-color: #B7D0AE; color: #2C4432; } .mt-n.q3 { border-color: #E9D39C; color: #7A5A12; } .mt-n.q4 { border-color: #CFCDC0; color: #55584F; } .mt-n.q1.on { background: #F9E1DA; } .mt-n.q2.on { background: #E3EEDF; } .mt-n.q3.on { background: #FBEFD2; } .mt-n.q4.on { background: #ECEBE4; }
 .mt-d { font-size: 13px; color: #55604F; font-weight: 700; } .mt-d input, .mt-o input[type=date] { font: 14px inherit; font-family: inherit; padding: 7px 8px; border: 1.5px solid #D6CFB8; border-radius: 10px; background: #fff; }
@@ -45898,7 +45898,7 @@ body.orga-open { overflow: hidden; }
     var FACC = {}; Object.keys(M.f).forEach(function (f) { if (M.f[f].a) FACC[M.f[f].a] = f; });
     function add(l, cle, x) { x.r = ref(l, cle); x.l = l; x.cle = cle; var m = M.t[x.r] || {}; x.m = m; x.t = net(x.t); if (!x.t) return null;
       if (l === 'C') { x.q = mat[cle] || (m.q === 'x' ? 'x' : ''); x.par = x.q ? (m.q === x.q && m.by ? m.by : 'moi') : ''; } else if (m.q) { x.q = m.q; x.par = m.by || 'moi'; }
-      if (l !== 'C' && m.s) x.s = m.s; if (m.enc) x.enc = 1; if (m.d && !x.due) x.due = m.d; x.confie = m.c || ''; E.push(x); return x; }
+      if (l !== 'C' && m.s) x.s = m.s; if (m.enc) x.enc = 1; if (m.d && !x.due) x.due = m.d; E.push(x); return x; }
     arr(read('sfm_chantier_done_v1', [])).forEach(function (x) { if (x) fin[x.id] = 1; });
     function chantier(id, t, cat, o) { C[id] = add('C', id, Object.assign({ t: t, s: sph[id] === 'pro' || sph[id] === 'perso' ? sph[id] : catSphere(cat), due: plan[id] || '', enc: enc[id] ? 1 : 0, info: cat && cat !== 'Autre' ? cat : '' }, o)); }
     Object.keys(st).forEach(function (id) { var s = st[id]; if (s && s.chantier && !s.done && !fin[id]) chantier(id, s.text, s.category, { lien: s.link || '' }); });
@@ -45933,9 +45933,11 @@ body.orga-open { overflow: hidden; }
       if (!g) { g = { t: x.t, r: x.r, refs: [], X: [], s: '', due: '', info: '', lien: '' }; G[k].push(g); L.push(g); }
       if (g.refs.indexOf(x.r) < 0) g.refs.push(x.r); g.X.push(x);
       if (x.s && !g.s) g.s = x.s; if (x.info && !g.info) g.info = x.info; if (x.lien && !g.lien) g.lien = x.lien;
-      ['enc', 'objectif', 'urg', 'neuve', 'bilan', 'confie'].forEach(function (c) { if (x[c]) g[c] = x[c]; });
+      ['enc', 'objectif', 'urg', 'neuve', 'bilan'].forEach(function (c) { if (x[c]) g[c] = x[c]; });
     });
+    var CF = arr(read(K_CONFIE, [])).filter(function (a) { return a && !a.done && arr(a.pour).length; });
     L.forEach(function (g) {
+      g.confie = CF.filter(function (a) { return a.pour.some(function (r) { return g.refs.indexOf(r) >= 0; }); }).pop() || null;
       var moi = g.X.filter(function (x) { return x.q && x.par === 'moi'; })[0], aut = g.X.filter(function (x) { return x.q; })[0], ch = moi || aut, c = g.X.filter(function (x) { return x.l === 'C'; })[0];
       var ds = g.X.map(function (x) { return x.due; }).filter(Boolean).sort(); g.due = c && c.due ? c.due : ds[0] || '';
       g.q = ch ? (ch.q === 'x' ? '' : ch.q) : g.X.map(function (x) { return x.q0 || ''; }).filter(Boolean).sort()[0] || ''; g.par = ch ? ch.par : ''; g.q0 = g.q; g.n = ecart(g.due);
@@ -45988,6 +45990,23 @@ body.orga-open { overflow: hidden; }
     g.X.slice().sort(function (a, b) { return RANG[a.l] - RANG[b.l]; }).forEach(function (x) { if (x.lie) return; if (/[CJUPT]/.test(x.l)) window.tacheReporter(x.r, d); });
     poser(g.X.filter(function (x) { return /[BDGO]/.test(x.l); }).map(function (x) { return x.r; }), function (m) { if (d) m.d = d; else delete m.d; });
   }
+  // ── Tâches confiées : { id, text, at, done, pour: [réf], qui, etat, note, vu, repris } ; sans « qui » = assistant personnel ──
+  var K_RELIES = 'sfm_assistants_relies_v1', ETATC = { vue: 'vue', en_cours: 'en cours', attend_ton_oui: 'attend ton oui', prete: 'prête, à vérifier' };
+  function lit(q) { return !!LISENT[q] || !!obj(read(K_RELIES, {}))[q]; } // cet assistant lit-il la liste ?
+  function quiC(c) { return (c && c.qui) || 'aperso'; }
+  function etatC(c) { return c.etat && ETATC[c.etat] ? ETATC[c.etat] : (lit(quiC(c)) ? 'pas encore vue' : 'pas encore relié'); }
+  function reprendre(g) { var A = arr(read(K_CONFIE, [])); A.forEach(function (a) { if (a && !a.done && arr(a.pour).some(function (r) { return g.refs.indexOf(r) >= 0; })) { a.done = true; a.repris = auj(); } }); save(K_CONFIE, A); }
+  function confier(g, q) { reprendre(g); var A = arr(read(K_CONFIE, [])); A.push({ id: uid('a'), text: g.t, at: auj(), done: false, pour: g.refs.slice(), qui: q }); save(K_CONFIE, A); }
+  function suivreConfie(c, t, s) { var g = c && trouverTexte(t, s); if (!g) return; var A = arr(read(K_CONFIE, [])); A.forEach(function (a) { if (a && a.id === c.id) { a.text = t; g.refs.forEach(function (r) { if (a.pour.indexOf(r) < 0) a.pour.push(r); }); } }); save(K_CONFIE, A); } // la tâche change de texte ou de liste : le lien suit
+  function choixQui(g, court) {
+    var L = QUI.filter(function (x) { return x[0] !== 'moi'; }).map(function (x) { return [x[0], x[1] + (lit(x[0]) ? '' : ' (pas encore relié)')]; });
+    return sel([court ? ['', 'Confier à…'] : ['moi', 'Personne, je la garde']].concat(L), g.confie ? quiC(g.confie) : (court ? '' : 'moi'), 'confier', g.r, 'Confier cette tâche à');
+  }
+  function confieHtml(g) {
+    var c = g.confie, h = ''; if (ui.perso && ui.perso.r === g.r) h += '<div class="mt-av">Cette tâche est Perso. ' + e(nomQui(ui.perso.v)) + ' en verra le texte. Tu es d’accord ? ' + b('mt-b plein', 'confier', g.r, 'ok:' + ui.perso.v, 'Oui, confier') + ' ' + b('mt-b', 'confier', g.r, 'non', 'Non') + '</div>';
+    if (!c) return h; var q = quiC(c);
+    return h + '<div class="mt-cf"><span><b>Confiée à : ' + e(nomQui(q)) + '</b><small>' + (lit(q) ? (c.etat ? e(etatC(c).replace(/^./, function (z) { return z.toUpperCase(); })) + (c.vu ? ', ' + e(jourFr(c.vu).replace('en retard, ', 'le ')) : '') : 'Pas encore vue : ce sera à son prochain passage.') : 'Pas encore relié à ta liste : personne ne s’en occupe pour l’instant.') + (c.note ? '<br>' + e(c.note) : '') + '</small></span>' + b('mt-b', 'confier', g.r, 'moi', 'Reprendre') + '</div>';
+  }
   function trouverTexte(t, s) { return lire().L.filter(function (g) { return norm(g.t) === norm(t) && !(s && g.s && s !== g.s); })[0] || null; }
   function spherer(g, v) { var S = obj(read('sfm_chantier_sphere_v1', {})); poser(g.refs, function (m) { m.s = v; }); g.X.forEach(function (x) { if (x.l === 'C') S[x.cle] = v; }); save('sfm_chantier_sphere_v1', S); }
   function cocherRefs(refs, fait) {
@@ -46000,7 +46019,7 @@ body.orga-open { overflow: hidden; }
   // Ce qui suit la tâche : le bilan Fathom d'où elle vient, et le mot confié à l'assistant.
   function suites(g, fait) {
     var M = meta(), F = null; Object.keys(M.f).forEach(function (f) { if (M.f[f].a && g.refs.indexOf(ref('C', M.f[f].a)) >= 0) { F = F || getFathomTasks(); if (F[f]) F[f].done = fait; } }); if (F) saveFathomTasks(F);
-    var A = arr(read(K_CONFIE, [])), ch = false; A.forEach(function (a) { if (a && arr(a.pour).some(function (r) { return g.refs.indexOf(r) >= 0; }) && !!a.done !== fait) { a.done = fait; ch = true; } }); if (ch) save(K_CONFIE, A);
+    var A = arr(read(K_CONFIE, [])), ch = false; A.forEach(function (a) { if (a && !a.repris && arr(a.pour).some(function (r) { return g.refs.indexOf(r) >= 0; }) && !!a.done !== fait) { a.done = fait; ch = true; } }); if (ch) save(K_CONFIE, A);
   }
   function supprimer(g) {
     var t = norm(g.t), ids = {}; g.X.forEach(function (x) { ids[x.l + x.cle] = 1; });
@@ -46035,7 +46054,7 @@ body.orga-open { overflow: hidden; }
   function puces(g, jour) {
     var h = ''; if (g.s) h += '<span class="mt-p ' + g.s + '">' + (g.s === 'pro' ? 'Pro' : 'Perso') + '</span>'; else h += '<span class="mt-p mt-manque">Pro ou perso ?</span>';
     if (g.due && !(jour && g.n === 0)) h += '<span class="mt-p' + (g.n < 0 ? ' mt-retard' : '') + '">📅 ' + e(jourFr(g.due)) + '</span>';
-    if (g.enc) h += '<span class="mt-p mt-enc">En cours</span>'; if (g.confie) h += '<span class="mt-p mt-conf">Confié</span>'; if (g.auto) h += '<span class="mt-p">La date approche</span>'; if (g.objectif) h += '<span class="mt-p">Mon objectif</span>';
+    if (g.enc) h += '<span class="mt-p mt-enc">En cours</span>'; if (g.confie) h += '<span class="mt-p mt-conf' + (lit(quiC(g.confie)) ? (g.confie.etat === 'attend_ton_oui' ? ' oui' : '') : ' non') + '">🤝 ' + e(nomQui(quiC(g.confie))) + ' : ' + e(etatC(g.confie)) + '</span>'; if (g.auto) h += '<span class="mt-p">La date approche</span>'; if (g.objectif) h += '<span class="mt-p">Mon objectif</span>';
     if (g.info) h += '<span class="mt-i">' + e(g.info) + '</span>'; if (/^https:\/\//.test(g.lien)) h += '<a class="mt-i" href="' + e(g.lien) + '" target="_blank" rel="noopener noreferrer">Ouvrir le mail</a>';
     return h;
   }
@@ -46048,13 +46067,14 @@ body.orga-open { overflow: hidden; }
     if (!jour && !ou) {
       if (!g.q) h += '<div class="mt-r">' + quatre(g) + '</div>';
       else if (g.q === 'q2' && !g.due) h += '<div class="mt-r"><label class="mt-d">Quel jour ? <input type="date" min="' + auj() + '" onchange="mtA(\'dater\',\'' + g.r + '\',this.value)"></label></div>';
-      else if (g.q === 'q3' && !g.confie) h += '<div class="mt-r">' + b('mt-b', 'confier', g.r, '', 'Confier à mon assistant') + '</div>';
+      else if (g.q === 'q3' && !g.confie) h += '<div class="mt-r">' + choixQui(g, true) + '</div>';
     }
     if (ou) {
       h += '<div class="mt-o"><div><b>Case</b>' + quatre(g) + (g.q ? b('mt-b', 'classer', g.r, '', 'À classer') : '') + '</div>'
         + '<div><b>Jour</b>' + b('mt-b', 'dater', g.r, auj(), 'Aujourd’hui') + b('mt-b', 'dater', g.r, dailyOffsetDateKey(1), 'Demain') + '<input type="date" aria-label="Choisir un jour" min="' + auj() + '" value="' + e(g.due) + '" onchange="mtA(\'dater\',\'' + g.r + '\',this.value)">' + (g.due ? b('mt-b', 'dater', g.r, '', 'Sans date') : '') + '</div>'
         + '<div><b>Pour</b>' + b('mt-b' + (g.s === 'pro' ? ' on' : ''), 'sphere', g.r, 'pro', 'Pro') + b('mt-b' + (g.s === 'perso' ? ' on' : ''), 'sphere', g.r, 'perso', 'Perso') + '</div>'
-        + '<div>' + b('mt-b' + (g.enc ? ' on' : ''), 'enc', g.r, '', g.enc ? 'En cours ✓' : 'En cours') + (g.confie ? '' : b('mt-b', 'confier', g.r, '', 'Confier à mon assistant'))
+        + '<div><b>Qui</b>' + choixQui(g) + '</div>' + confieHtml(g)
+        + '<div>' + b('mt-b' + (g.enc ? ' on' : ''), 'enc', g.r, '', g.enc ? 'En cours ✓' : 'En cours') + ''
         + (g.X.some(function (x) { return /[BO]/.test(x.l); }) ? '<span class="mt-i">Se modifie dans co-NAÎTRE</span>' : b('mt-b', 'edit', g.r, '', 'Modifier') + b('mt-b rouge', 'suppr', g.r, '', 'Supprimer')) + '</div></div>';
     }
     return h + '</div>';
@@ -46136,9 +46156,9 @@ body.orga-open { overflow: hidden; }
     var R = routines(), T = R.items.filter(function (r) { return !ui.f || r.s === ui.f; }), L = T.filter(function (r) { return !ui.qui || r.qui === ui.qui; }), nb = {}; T.forEach(function (r) { nb[r.qui] = (nb[r.qui] || 0) + 1; });
     var h = '<div class="mt-r mt-fq"><button type="button" class="mt-b' + (ui.qui ? '' : ' on') + '" onclick="mtA(\'rqf\',\'\',\'\')">Tous (' + T.length + ')</button>' + QUI.filter(function (x) { return nb[x[0]]; }).map(function (x) { return b('mt-b' + (ui.qui === x[0] ? ' on' : ''), 'rqf', '', x[0], x[1] + ' (' + nb[x[0]] + ')'); }).join('') + '</div>';
     h += '<p class="mt-reg">L’assistant prépare, tu dis oui, et seulement ensuite ça part. Ces routines ne comptent pas dans tes choses à faire, sauf les tiennes.</p>';
-    if (ui.qui && !LISENT[ui.qui]) h += '<div class="mt-av">' + e(nomQui(ui.qui)) + ' n’est pas encore relié : il ne voit pas cette liste.</div>';
+    if (ui.qui && !lit(ui.qui)) h += '<div class="mt-av">' + e(nomQui(ui.qui)) + ' n’est pas encore relié : il ne voit pas cette liste.</div>';
     h += '<section class="mt-case mt-rt"><div class="mt-rl tete"><span>Routine</span><span>Quand</span><span>Qui</span><span></span></div>' + L.map(function (r) {
-      return '<div class="mt-rl"><span class="mt-rn"><small>' + r.n + '</small>' + (ui.edit === 'R' + r.n ? '<input type="text" class="mt-ed" id="mtEdit" maxlength="200" value="' + e(r.t) + '" onkeydown="if(event.key===\'Enter\')this.blur()" onblur="mtA(\'rtxt\',\'' + r.n + '\',this.value)">' : '<button type="button" class="mt-t" title="Modifier le texte" onclick="mtA(\'edit\',\'R' + r.n + '\',\'\')">' + e(r.t) + (r.s === 'perso' ? ' <span class="mt-p perso">Perso</span>' : '') + (LISENT[r.qui] ? '' : ' <span class="mt-p">pas encore relié</span>') + '</button>') + '</span>'
+      return '<div class="mt-rl"><span class="mt-rn"><small>' + r.n + '</small>' + (ui.edit === 'R' + r.n ? '<input type="text" class="mt-ed" id="mtEdit" maxlength="200" value="' + e(r.t) + '" onkeydown="if(event.key===\'Enter\')this.blur()" onblur="mtA(\'rtxt\',\'' + r.n + '\',this.value)">' : '<button type="button" class="mt-t" title="Modifier le texte" onclick="mtA(\'edit\',\'R' + r.n + '\',\'\')">' + e(r.t) + (r.s === 'perso' ? ' <span class="mt-p perso">Perso</span>' : '') + (lit(r.qui) ? '' : ' <span class="mt-p">pas encore relié</span>') + '</button>') + '</span>'
         + sel(RYTHME, r.f, 'rf', r.n, 'Quand') + sel(quiListe(r.s), r.qui, 'rq', r.n, 'Qui') + b('mt-x', 'rsup', r.n, '', '✕', ' aria-label="Supprimer la routine ' + e(r.t) + '"') + '</div>'; }).join('') + (L.length ? '' : '<div class="mt-vide">Aucune routine.</div>') + '</section>';
     if (ui.f !== 'pro') {
       var re = arr(read('sfm_perso_rec_v1', [])).filter(function (x) { return x && net(x.nom); }).sort(function (a, c) { return String(a.next || '9999').localeCompare(String(c.next || '9999')); }), ab = arr(read('sfm_perso_abos_v1', [])).filter(function (x) { return x && net(x.nom); });
@@ -46181,7 +46201,7 @@ body.orga-open { overflow: hidden; }
   }
   function prosps() { var g = acqDailyGroups(), ids = {}, cl = {}; acqDailyClientes().forEach(function (d) { cl[d._id] = 1; }); ['aFixer', 'sansRdv', 'impaye', 'nouvelles', 'codes'].forEach(function (k) { arr(g[k]).forEach(function (d) { ids[d._id] = 1; }); }); arr(acqRelDaily().items).forEach(function (x) { ids[x.id] = 1; }); return Object.keys(ids).filter(function (i) { return !cl[i]; }).length; }
   function sur(f) { try { return f() || 0; } catch (x) { return 0; } }
-  function suiviOui() { return owner() ? arr(obj(obj(read('sfm_assistant_vue_v1', {})).suivi).suivi).filter(function (x) { return x && x.etat === 'attend_ton_oui' && net(x.titre); }) : []; }
+  function suiviOui() { return owner() ? arr(obj(obj(read('sfm_assistant_vue_v1', {})).suivi).suivi).filter(function (x) { return x && x.etat === 'attend_ton_oui' && net(x.titre); }).concat(arr(read(K_CONFIE, [])).filter(function (c) { return c && !c.done && c.etat === 'attend_ton_oui'; }).map(function (c) { return { titre: c.text, detail: nomQui(quiC(c)) + (c.note ? ' : ' + c.note : '') }; })) : []; }
   function compte() {
     var at = function (L) { return L.filter(function (i) { return !i.d.status || i.d.status === 'en_attente'; }).length; }, nc = null; sur(function () { nc = ncCollect(); });
     var N = { rdv: sur(function () { return at(dashUrgentMergedList()); }), clientes: sur(function () { return acqDailyClientes().length; }), prosp: sur(prosps), resa: sur(function () { return at(dashPendingResaMergedList()); }), mails: sur(function () { return +($('dailyUrgentContent').getAttribute('data-n') || 0); }),
@@ -46193,7 +46213,7 @@ body.orga-open { overflow: hidden; }
     ['rdv', 'clientes', 'prosp', 'resa', 'mails', 'noco', 'famille', 'oui'].forEach(function (k) { var l = $('ajL-' + k); if (!l) return; var sup = k === 'resa' && $('dhmWrap-homeReservations') && $('dhmWrap-homeReservations').style.display !== 'none', on = N[k] > 0 || sup, ou = ui.traiter === k; l.style.display = on ? '' : 'none'; l.classList.toggle('ou', ou); l.querySelector('.aj-n').textContent = N[k] || ''; l.querySelector('.aj-n').style.display = N[k] ? '' : 'none'; var bt = l.querySelector('button'); bt.setAttribute('aria-expanded', ou); });
     var v = $('ajRien'); if (v) v.style.display = N.total || $('ajL-resa').style.display !== 'none' ? 'none' : ''; $('ajTot').textContent = N.total || ''; $('ajTot').style.display = N.total ? '' : 'none';
     var t = $('ajTard'); if (t) t.textContent = N.tard ? 'Les clientes pas connectées s’affichent ici à partir de ' + N.tard + ' h.' : '';
-    if (ui.traiter === 'oui') mettre($('ajOui'), suiviOui().map(function (x) { return '<div class="mt-s"><span><b>' + (x.numero ? e(x.numero) + '. ' : '') + e(x.titre) + '</b><small>' + e(net(x.detail).slice(0, 400)) + '</small></span>' + (/^https:\/\//.test(x.lien || '') ? '<a class="mt-b" href="' + e(x.lien) + '" target="_blank" rel="noopener noreferrer">Ouvrir</a>' : '') + '</div>'; }).join('') + '<p>Réponds-lui dans votre conversation, par exemple « oui pour 1 ». Rien ne part sans ton accord. <a href="https://claude.ai/code/project/chan_01YCrz8KUAZ3Qp2eZFmHkA55" target="_blank" rel="noopener noreferrer">Parler à mon assistant</a></p>');
+    if (ui.traiter === 'oui') mettre($('ajOui'), suiviOui().map(function (x) { return '<div class="mt-s"><span><b>' + (x.numero ? e(x.numero) + '. ' : '') + e(x.titre) + '</b><small>' + e(net(x.detail).slice(0, 400)) + '</small></span>' + (/^https:\/\//.test(x.lien || '') ? '<a class="mt-b" href="' + e(x.lien) + '" target="_blank" rel="noopener noreferrer">Ouvrir</a>' : '') + '</div>'; }).join('') + '<p>Réponds à l’assistant concerné dans votre conversation, par exemple « oui pour 1 ». Rien ne part sans ton accord. <a href="https://claude.ai/code/project/chan_01YCrz8KUAZ3Qp2eZFmHkA55" target="_blank" rel="noopener noreferrer">Parler à mon assistant personnel</a></p>');
   }
   function mesRou() { return routines().items.filter(function (r) { return r.qui === 'moi' && !rouFaite(r); }); }
   function duJour(X, k) { return X.L.filter(function (g) { return g.due && (k === auj() ? g.due <= k : g.due === k); }).sort(function (a, c) { return String(a.q || 'q9').localeCompare(String(c.q || 'q9')) || a.due.localeCompare(c.due); }); }
@@ -46288,11 +46308,17 @@ body.orga-open { overflow: hidden; }
     g = trouver(r); if (!g) { dire('Cette tâche a changé, je réaffiche la liste'); return maj(true); }
     if (a === 'fini') { var ob = g.X.some(function (x) { return /[BO]/.test(x.l) || x.objectif; }); if (ob) { terminer(g); maj(true); prevenir(); dire('Terminée', function () { cocherRefs(g.refs, false); suites(g, false); maj(true); }); } else faire('Terminée', function () { return terminer(g); }); try { if (actif('view-daily_overview')) renderDailyBilansBox(); } catch (x) {} return; }
     if (a === 'classer') { ui.ouvre = ''; var av = g.q0, pa = g.par || 'moi'; if (g.X.some(function (x) { return x.l === 'B'; })) { classer(g, v); maj(true); prevenir(); return dire(v ? 'Rangée dans « ' + CASES[v][0] + ' »' : 'Remise dans « À classer »', function () { classer(trouver(r) || g, av, pa); maj(true); }); } return faire(v ? 'Rangée dans « ' + CASES[v][0] + ' »' : 'Remise dans « À classer »', function () { classer(g, v); }); }
-    if (a === 'dater') return faire(v ? 'Prévue pour ' + (ecart(v) > 1 ? 'le ' : '') + jourFr(v) : 'Date retirée', function () { dater(g, v); });
+    if (a === 'dater') return faire(v ? 'Prévue pour ' + (ecart(v) > 1 ? 'le ' : '') + jourFr(v) : 'Date retirée', function () { var c = g.confie; dater(g, v); suivreConfie(c, g.t, g.s); });
     if (a === 'sphere') return faire('Étiquette ' + (v === 'pro' ? 'Pro' : 'Perso'), function () { spherer(g, v); });
     if (a === 'enc') return faire(g.enc ? 'Plus en cours' : 'En cours', function () { var E = obj(read('sfm_chantier_encours_v1', {})), on = !g.enc; g.X.forEach(function (x) { if (x.l === 'C') { if (on) E[x.cle] = auj(); else delete E[x.cle]; } }); save('sfm_chantier_encours_v1', E); poser(g.refs, function (m) { if (on) m.enc = 1; else delete m.enc; }); });
-    if (a === 'confier') return faire('Confié : ton assistant prépare, tu valides', function () { var A = arr(read(K_CONFIE, [])); A.push({ id: uid('a'), text: g.t, at: auj(), done: false, pour: g.refs }); save(K_CONFIE, A); poser(g.refs, function (m) { m.c = auj(); }); });
-    if (a === 'renommer') { var nt = net(($('mtEdit') || {}).value).slice(0, 300); ui.edit = ''; if (!nt || nt === g.t) return maj(true); return faire('Tâche modifiée', function () { renommer(g, nt); ui.ouvre = ''; }); }
+    if (a === 'confier') { // v : un assistant, « moi » pour la reprendre, « ok:… » quand elle confirme pour une tâche perso
+      var okp = /^ok:/.test(v), q = v.replace(/^ok:/, ''); ui.perso = null; if (q === 'non' || !q) return maj(true);
+      if (q === 'moi') { if (!g.confie) return maj(true); return faire('Tu l’as reprise', function () { reprendre(g); }); }
+      if (!QUI.some(function (x) { return x[0] === q; }) || g.confie && quiC(g.confie) === q) return maj(true);
+      if (g.s === 'perso' && !okp && !/^(aperso|strat)$/.test(q)) { ui.perso = { r: g.r, v: q }; ui.ouvre = g.r; return maj(true); }
+      return faire(lit(q) ? 'Confiée à : ' + nomQui(q) : nomQui(q) + ' : pas encore relié, personne ne la verra pour l’instant', function () { confier(g, q); });
+    }
+    if (a === 'renommer') { var nt = net(($('mtEdit') || {}).value).slice(0, 300); ui.edit = ''; if (!nt || nt === g.t) return maj(true); return faire('Tâche modifiée', function () { var c = g.confie; renommer(g, nt); suivreConfie(c, nt, g.s); ui.ouvre = ''; }); }
     if (a === 'suppr') { ui.ouvre = ''; return faire('Tâche supprimée', function () { supprimer(g); }); }
   };
 
@@ -46312,10 +46338,21 @@ body.orga-open { overflow: hidden; }
     var g = trouver(r); if (!g) return null; var av = g.s; if (av === v) return { texte: g.t, avant: av, etat: 'deja' }; if (av && !force) return { texte: g.t, avant: av, etat: 'garde' };
     spherer(g, v); return { texte: g.t, avant: av, etat: 'ok' };
   };
+  var AUT = { assistant: 'aperso', stratege: 'strat' };
+  window.mesTachesRelie = function (aut) { var q = AUT[aut] || aut, R = obj(read(K_RELIES, {})); if (!R[q]) { R[q] = auj(); save(K_RELIES, R); } };
+  // Où en est une tâche confiée : seul l'assistant à qui elle est confiée peut répondre. Sans état : dit seulement si elle est à lui.
+  window.mesTachesConfiee = function (r, aut, etat, note) {
+    var q = AUT[aut] || aut, g = trouver(r), refs = g ? g.refs : [r], A = arr(read(K_CONFIE, [])), M = A.filter(function (a) { return a && quiC(a) === q && (ref('A', a.id) === r || arr(a.pour).some(function (x) { return refs.indexOf(x) >= 0; })); }), c = M.filter(function (a) { return !a.done; }).pop();
+    if (!c) return M.some(function (a) { return a.repris; }) ? { etat: 'repris' } : null; if (etat === undefined) return { etat: 'ok', texte: c.text }; if (!ETATC[etat]) return { etat: 'refuse' };
+    c.etat = etat; c.note = net(note).slice(0, 300); c.vu = auj(); save(K_CONFIE, A); return { etat: 'ok', texte: c.text };
+  };
+  window.mesTachesRoutineDe = function (r, aut) { return /^R-\d+$/.test(r) && routines().items.some(function (x) { return 'R-' + x.n === r && x.qui === (AUT[aut] || aut); }); };
+  window.mesTachesConfiees = function () { var A = arr(read(K_CONFIE, [])).filter(function (a) { return a && net(a.text); }), lim = dailyOffsetDateKey(-7), act = {}; A.forEach(function (a) { if (!a.done) arr(a.pour).forEach(function (r) { act[quiC(a) + r] = 1; }); });
+    return QUI.slice(1).map(function (x) { return { q: x[0], nom: x[1], L: A.filter(function (a) { return !a.done && a.qui && quiC(a) === x[0] && arr(a.pour).length; }).map(function (a) { var g = trouver(a.pour[0]); return { t: a.text, at: a.at, r: g ? g.r : a.pour[0], due: g ? g.due : '', etat: a.etat ? ETATC[a.etat] : '', note: a.note || '' }; }), R: A.filter(function (a) { return a.repris && a.repris >= lim && quiC(a) === x[0] && !arr(a.pour).some(function (r) { return act[x[0] + r]; }); }).map(function (a) { return { t: a.text, r: a.pour[0] }; }) }; }).filter(function (x) { return x.L.length || x.R.length; }); };
   window.mesTachesExiste = function (t) { return !!trouverTexte(t, ''); };
   window.mesTachesSuites = function (refs, fait) { suites({ refs: refs }, fait); };
   window.mesTachesProjet = function (r, fait) { var P = obj(read(K_PROJ, {})), t = ''; Object.keys(obj(P.tasks)).forEach(function (k) { arr(P.tasks[k]).forEach(function (y) { if (!t && y && !!y.done !== fait && ref('G', k + '|' + net(y.text)) === r) { y.done = fait; t = y.text; } }); }); if (t) save(K_PROJ, P); return t; };
-  window.mesTachesPourListes = function () { var X = lire(); return { L: X.L, tri: X.tri, mails: !X.M.tri, sug: suggestions(X), cases: CASES, routines: routines().items.map(function (r) { return { n: r.n, t: r.t, f: (RYTHME.filter(function (x) { return x[0] === r.f; })[0] || ['', ''])[1], qui: r.qui, nom: nomQui(r.qui), s: r.s, fait: rouFaite(r) }; }), quis: QUI }; };
+  window.mesTachesPourListes = function () { var X = lire(); return { L: X.L, tri: X.tri, mails: !X.M.tri, nomConfie: function (g) { return g.confie ? nomQui(quiC(g.confie)) : ''; }, sug: suggestions(X), cases: CASES, routines: routines().items.map(function (r) { return { n: r.n, t: r.t, f: (RYTHME.filter(function (x) { return x[0] === r.f; })[0] || ['', ''])[1], qui: r.qui, nom: nomQui(r.qui), s: r.s, fait: rouFaite(r) }; }), quis: QUI }; };
   // L'équipe ne voit jamais une tâche Perso, ni une tâche dont on ne sait pas si elle est Pro ou Perso.
   window.mtVisible = function (l, x) {
     if (owner()) return true; if (!x) return false; if (x.rid) return true; var s = '', id = l === 'C' ? x.id : x.fromChantierId, m;
@@ -46483,10 +46520,16 @@ body.orga-open { overflow: hidden; }
   // Exécute un ordre et renvoie sa ligne de journal.
   function executer(o, auteur) {
     var r = str(o.ref, 40), j = { id: o.id, at: new Date().toISOString(), qui: auteur, action: o.action, etat: 'introuvable', texte: str(o.texte, 300), pourquoi: str(o.pourquoi, 200) }, x;
-    if ((auteur === 'compta') !== !!FACT[o.action]) { j.etat = 'refuse'; j.texte = ''; }
+    var aLui = auteur !== 'assistant' && auteur !== 'stratege' && o.action === 'terminer' && window.mesTachesConfiee && (mesTachesRoutineDe(r, auteur) || (obj(mesTachesConfiee(r, auteur)).etat === 'ok'));
+    if (o.action === 'presence' || o.action === 'suivi_tache') {
+      j.pourquoi = ''; mesTachesRelie(auteur); if (o.action === 'presence') { j.etat = 'ok'; j.texte = ''; return j; }
+      x = mesTachesConfiee(r, auteur, str(o.etat, 20), str(o.note, 300)); if (x) { j.etat = x.etat; j.texte = str(x.texte); j.ref = r; }
+    }
+    else if (/^(cm|pub|coaching|dev)$/.test(auteur) && !aLui) { j.etat = 'refuse'; j.texte = ''; }
+    else if (!aLui && (auteur === 'compta') !== !!FACT[o.action]) { j.etat = 'refuse'; j.texte = ''; }
     else if (o.action === 'vt_releve') { j.texte = arr(o.cours).length + ' cours'; j.pourquoi = ''; j.etat = window.faVtReleve ? faVtReleve(o, rate(o.id)) : 'erreur'; }
     else if (FACT[o.action]) { j.texte = j.ref = str(o.numero, 60); j.pourquoi = ''; j.etat = window.faRecueOrdre ? faRecueOrdre(o) : 'erreur'; }
-    else if (auteur === 'vente' && o.action !== 'relancee' && !ETAPE[o.action]) j.etat = 'refuse';
+    else if (auteur === 'vente' && !aLui && o.action !== 'relancee' && !ETAPE[o.action]) j.etat = 'refuse';
     else if (o.action === 'relancee') {
       x = prospecte(r); j.texte = '';
       if (x) { j.ref = r; j.texte = str(ACQ_LEADS[x].nom, 80).split(' ')[0] || 'Sans nom'; if (acqRelOk(ACQ_LEADS[x]) && !acqRelItems(ACQ_LEADS[x]).length) j.etat = 'deja'; else { j.avant = acqRelanceFaite(x, auteur === 'vente' ? 'assistant vente' : 'assistant', str(o.canal, 20), rate(o.id)); j.etat = j.avant ? 'ok' : 'erreur'; } }
@@ -46516,7 +46559,7 @@ body.orga-open { overflow: hidden; }
   function appliquer(fichiers) {
     var fait = obj(read(K_FAIT, {})), J = arr(read(K_JOURNAL, [])), n = 0, lim = new Date(Date.now() - 45 * 86400000).toISOString().slice(0, 10);
     arr(fichiers).forEach(function (f) {
-      var c = obj(f && f.contenu), qui = c.auteur === 'stratege' || c.auteur === 'vente' || c.auteur === 'compta' ? c.auteur : 'assistant';
+      var c = obj(f && f.contenu), qui = /^(stratege|vente|compta|cm|pub|coaching|dev)$/.test(c.auteur) ? c.auteur : 'assistant';
       arr(c.ordres).slice(0, 500).forEach(function (o) {
         if (!o || typeof o !== 'object' || !str(o.id, 120) || n >= 100) return;
         o.id = str(o.id, 120); var cle = 'o' + hash(o.id); if (fait[cle]) return;
@@ -46530,7 +46573,7 @@ body.orga-open { overflow: hidden; }
     if (!n) return 0;
     Object.keys(fait).forEach(function (k) { if (fait[k] < lim) delete fait[k]; });
     save(K_FAIT, fait); save(K_JOURNAL, J.slice(-250)); redessiner();
-    var ok = J.slice(-n).filter(function (l) { return l.etat === 'ok'; }).length;
+    var ok = J.slice(-n).filter(function (l) { return l.etat === 'ok' && l.action !== 'presence' && l.action !== 'suivi_tache'; }).length;
     if (ok) { try { showToast('🤝 Ton assistant a mis à jour ' + ok + ' tâche' + (ok > 1 ? 's' : '')); } catch (e) {} }
     return n;
   }
@@ -46561,7 +46604,7 @@ body.orga-open { overflow: hidden; }
   function quand(iso) { var d = new Date(iso); return isNaN(d) ? '' : (d.toDateString() === new Date().toDateString() ? 'aujourd\'hui' : 'le ' + d.toLocaleDateString('fr-FR')) + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); }
   function titre(t) { return '<div style="font-size:12px;font-weight:800;color:#3F5D46;margin:14px 0 6px">' + t + '</div>'; }
   function phrase(l) {
-    var q = l.qui === 'stratege' ? 'Ton stratège' : (l.qui === 'vente' ? 'Ton assistant vente' : (l.qui === 'compta' ? 'Ton assistant comptable' : 'Ton assistant')), t = '« ' + esc(l.texte) + ' »';
+    var q = l.qui === 'stratege' ? 'Ton stratège' : (l.qui === 'vente' ? 'Ton assistant vente' : (l.qui === 'compta' ? 'Ton assistant comptable' : ({ cm: 'Ton community manager', pub: 'Ton assistant pub', coaching: 'Ton assistant coaching', dev: 'Ton développeur' }[l.qui] || 'Ton assistant'))), t = '« ' + esc(l.texte) + ' »';
     if (l.action === 'ajouter') return q + ' a ajouté ' + t + (l.date ? ' pour le ' + esc(rdvFrDate(l.date)) : '');
     if (l.action === 'terminer') return q + ' a coché ' + t;
     if (l.action === 'relancee') return q + ' a relancé ' + esc(l.texte) + ' : retirée de tes nouvelles prospectes';
@@ -46575,7 +46618,7 @@ body.orga-open { overflow: hidden; }
     return q + ' a changé l\'importance de ' + t;
   }
   function html() {
-    var V = obj(read(K_VUE, {})), S = obj(V.suivi), J = arr(read(K_JOURNAL, [])).filter(function (l) { return l && (l.etat === 'ok' || l.etat === 'annule'); }).slice().reverse(), C = arr(read(K_CONFIE, [])).filter(function (x) { return x && !x.done; });
+    var V = obj(read(K_VUE, {})), S = obj(V.suivi), J = arr(read(K_JOURNAL, [])).filter(function (l) { return l && (l.etat === 'ok' || l.etat === 'annule') && l.action !== 'presence' && l.action !== 'suivi_tache'; }).slice().reverse(), C = arr(read(K_CONFIE, [])).filter(function (x) { return x && !x.done && !x.qui; });
     var h = '<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div style="font-size:16px;font-weight:800;color:#2C4432">🤝 Suivi de mon assistant</div>'
       + '<a href="' + CHAT + '" target="_blank" rel="noopener noreferrer" style="padding:7px 12px;border:1.5px solid #B7D0AE;background:#E3EEDF;color:#2C4432;border-radius:10px;font-size:12.5px;font-weight:700;text-decoration:none">💬 Parler à mon assistant</a></div>';
     if (panne) h += '<div style="font-size:12.5px;color:#7A5A12;margin-top:8px">' + panne + '</div>';
@@ -46642,10 +46685,10 @@ body.orga-open { overflow: hidden; }
       .catch(function () { busy = false; attente = EVERY * 3; });
   }
   window.assistantCharger = function () { if (owner() && ownerSince && Date.now() - ownerSince >= STABLE) charger(true); };
-  window.assistantConfieListe = function () { return arr(read(K_CONFIE, [])).filter(function (x) { return x && !x.done && str(x.text); }); };
+  window.assistantConfieListe = function () { return arr(read(K_CONFIE, [])).filter(function (x) { return x && !x.done && !x.qui && str(x.text); }); };
   // Ce que le tableau a fait des derniers ordres, relu par les assistants dans le fichier des listes.
   window.assistantBilanOrdres = function () {
-    var F = { ok: 'fait', deja: 'déjà dans la liste (ou déjà relancée, ou case déjà cochée, ou facture déjà rangée), rien changé', introuvable: 'tâche introuvable ou déjà faite', refuse: 'ordre refusé (action, liste ou date non valable)', erreur: 'erreur', garde: 'choix d\'Anaïs gardé, rien changé', annule: 'ANNULÉ PAR ANAÏS : ne pas le refaire' };
+    var F = { ok: 'fait', deja: 'déjà dans la liste (ou déjà relancée, ou case déjà cochée, ou facture déjà rangée), rien changé', introuvable: 'tâche introuvable ou déjà faite', refuse: 'ordre refusé (action, liste ou date non valable)', erreur: 'erreur', repris: 'tâche reprise par Anaïs : ne plus s\'en occuper', garde: 'choix d\'Anaïs gardé, rien changé', annule: 'ANNULÉ PAR ANAÏS : ne pas le refaire' };
     return arr(read(K_JOURNAL, [])).slice(-150).map(function (l) { return l.id + ' : ' + (F[l.etat] || l.etat); });
   };
   window.__assistantTest = { appliquer: appliquer };
@@ -46723,8 +46766,10 @@ body.orga-open { overflow: hidden; }
     if (UNE) {
       var AJ = UNE.L.filter(function (g) { return g.due && g.due <= today && tx(g.t); }), RT = AJ.filter(function (g) { return g.due < today; }).length, RM = UNE.routines.filter(function (r) { return r.qui === 'moi' && !r.fait; }).length;
       out = '\nAUJOURD\'HUI : ' + (AJ.length ? AJ.length + (AJ.length > 1 ? ' tâches restantes' : ' tâche restante') + (RT ? ', dont ' + RT + ' en retard' : '') : 'plus aucune tâche, sa journée est finie') + '.' + (RM ? ' À part, routines à elle pas encore cochées : ' + RM + '.' : '') + '\n' + out;
-      out += '\n# MES TÂCHES : UNE SEULE LISTE, 4 CASES\nChaque tâche n\'apparaît qu\'une fois. 1 = important et urgent (Anaïs le fait, 5 au plus) ; 2 = important, pas urgent (un jour pour chacune) ; 3 = urgent, pas important (à confier) ; 4 = ni l\'un ni l\'autre.\n';
-      var lg = function (g) { return tx(g.t) + sup([g.due ? due(g.due) : '', g.enc ? 'EN COURS' : '', g.confie ? 'confiée à l\'assistant personnel' : '', g.par === 'moi' ? 'case choisie par Anaïs' : '', tx(g.info), 'réf ' + g.r]); };
+      out += (window.mesTachesConfiees ? mesTachesConfiees() : []).map(function (z) {
+        return '\n### TÂCHES CONFIÉES PAR ANAÏS À : ' + z.nom.toUpperCase() + '\n' + z.L.map(function (x) { return '- ' + tx(x.t) + sup(['confiée le ' + fr(x.at), x.due ? due(x.due) : '', x.etat ? 'état : ' + x.etat : 'pas encore vue', tx(x.note), 'réf ' + x.r]) + '\n'; }).join('') + z.R.map(function (x) { return '- REPRISE PAR ANAÏS, ne plus s\'en occuper : ' + tx(x.t) + sup(['réf ' + x.r]) + '\n'; }).join('');
+      }).join('') + '\n# MES TÂCHES : UNE SEULE LISTE, 4 CASES\nChaque tâche n\'apparaît qu\'une fois. 1 = important et urgent (Anaïs le fait, 5 au plus) ; 2 = important, pas urgent (un jour pour chacune) ; 3 = urgent, pas important (à confier) ; 4 = ni l\'un ni l\'autre.\n';
+      var lg = function (g) { return tx(g.t) + sup([g.due ? due(g.due) : '', g.enc ? 'EN COURS' : '', g.confie ? 'confiée à : ' + UNE.nomConfie(g) : '', g.par === 'moi' ? 'case choisie par Anaïs' : '', tx(g.info), 'réf ' + g.r]); };
       [['pro', 'PRO'], ['perso', 'PERSO'], ['', 'PRO OU PERSO, À PRÉCISER']].forEach(function (z) {
         var LS = UNE.L.filter(function (g) { return g.s === z[0] && tx(g.t); }); if (!LS.length && !z[0]) return;
         out += '\n## MES TÂCHES ' + z[1] + '\n';
