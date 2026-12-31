@@ -348,6 +348,7 @@ canvas#sigPad {
         <p id="p12"><strong>1.2 Suivi et communication —</strong> Le Prestataire assure un suivi régulier et une communication transparente avec la Cliente pendant toute la durée du contrat.</p>
         <p id="p13"><strong>1.3 Confidentialité —</strong> Le Prestataire s'engage à respecter la confidentialité des informations personnelles et de santé fournies par la Cliente.</p>
         <p id="p14"><strong>1.4 Garantie de résultat —</strong> Si la Cliente n'atteint pas le premier objectif fixé dans les 4 mois, le Prestataire s'engage à accompagner la Cliente pendant 3 mois supplémentaires sans frais additionnels, sous réserve que la Cliente ait respecté le programme et ses engagements.</p>
+        <p id="p15"><strong>1.5 Congés —</strong> La coach prend 5 semaines de congés par an. Pendant ces périodes, les bilans prévus en visio sont réalisés par messages vocaux. Le suivi continue et le tarif mensuel reste inchangé.</p>
       </div>
 
       <div class="c-section">
@@ -591,6 +592,9 @@ function buildContractTexts(ctx) {
 
   t.p14 = '<strong>1.4 Garantie de résultat —</strong> Si ' + roleLabelLower + ' n\'atteint pas le premier objectif fixé dans les 4 mois, le Prestataire s\'engage à accompagner ' + roleLabelLower + ' pendant 3 mois supplémentaires sans frais additionnels, sous réserve que ' + roleLabelLower + ' ait respecté le programme et ses engagements.';
 
+  // Congés : absente des contrats signés avant l'ajout de la clause (un contrat signé ne change pas)
+  t.p15 = ctx.sansConges ? '' : '<strong>1.5 Congés —</strong> La coach prend 5 semaines de congés par an. Pendant ces périodes, les bilans prévus en visio sont réalisés par messages vocaux. Le suivi continue et le tarif mensuel reste inchangé.';
+
   t.p21 = '<strong>2.1 Collaboration active —</strong> ' + roleLabel + ' s\'engage à fournir au Prestataire toutes les informations nécessaires à la réalisation du coaching et à se présenter au coaching hebdomadaire. Le succès du programme dépend également de l\'engagement personnel ' + deClient + ' à suivre les recommandations de son coach.';
 
   t.p22 = '<strong>2.2 Paiement —</strong> ' + roleLabel + ' s\'engage à payer les honoraires convenus en contrepartie de la prestation fournie.';
@@ -634,8 +638,14 @@ function buildContractTexts(ctx) {
   return t;
 }
 
+function ctrSansConges() {
+  if (!ctrData) return false;
+  if (ctrData.signedAt) return new Date(ctrData.signedAt).getTime() < Date.parse('2026-12-31T09:45:00Z') /* mise en ligne de la clause congés */;
+  return ctrData.status === 'signe';
+}
+
 function currentCtx() {
-  return { sexe: sexe, formuleComplete: (formule === 'complete' || formule === 'bilanmensuel'), bilanMensuel: (formule === 'bilanmensuel'), essaiJours: ctrEssai.jours, essaiTexte: ctrEssai.texte, paiement: ctrPaiement };
+  return { sexe: sexe, formuleComplete: (formule === 'complete' || formule === 'bilanmensuel'), bilanMensuel: (formule === 'bilanmensuel'), essaiJours: ctrEssai.jours, essaiTexte: ctrEssai.texte, paiement: ctrPaiement, sansConges: ctrSansConges() };
 }
 
 function applyContractTexts() {
@@ -652,6 +662,7 @@ function applyContractTexts() {
   setHtml('p12', t.p12);
   setHtml('p13', t.p13);
   setHtml('p14', t.p14);
+  var pg = document.getElementById('p15'); if (pg) { pg.innerHTML = t.p15 || ''; pg.style.display = t.p15 ? '' : 'none'; }
   setHtml('p21', t.p21);
   setHtml('p22', t.p22);
   setText('p4services', t.p4services);
@@ -775,9 +786,10 @@ function buildPDF(skipSave, apercu) {
     doc.setFontSize(8.5);
     doc.setTextColor(50,50,70);
     const lines = doc.splitTextToSize(txt, cw);
-    chk(lines.length*4.2+2);
+    const gap = t.p15 ? 1.4 : 2; // avec la clause congés : paragraphes un peu resserrés pour que le texte tienne sur une page
+    chk(lines.length*4.2+gap);
     doc.text(lines, ml, y);
-    y+=lines.length*4.2+2;
+    y+=lines.length*4.2+gap;
   }
 
   function drawLogoFooter(pageNum, total) {
@@ -834,6 +846,7 @@ function buildPDF(skipSave, apercu) {
   para('1.2 Suivi et communication — Suivi régulier et communication transparente pendant toute la durée du contrat.');
   para('1.3 Confidentialité — Respect de la confidentialité des informations personnelles et de santé.');
   para(stripTags(t.p14));
+  if (t.p15) para(stripTags(t.p15));
 
   secTitle(t.h2title);
   para(t.roleLabel + ' s\'engage à fournir les informations nécessaires et à se présenter au coaching hebdomadaire.');
